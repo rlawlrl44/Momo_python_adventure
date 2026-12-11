@@ -122,21 +122,42 @@ async function api(request, env, url) {
   }
   if(url.pathname === '/api/room' && request.method === 'GET'){
     const zone=Number(url.searchParams.get('zone'));if(!Number.isInteger(zone)||zone<0||zone>=zoneCount)return bad('맵을 확인해 주세요.');
+    const current=await db.prepare('SELECT zone FROM presence WHERE player_id=? AND seen_at>?').bind(user.id,now()-30000).first();
+    if(!current||current.zone!==zone)return bad('현재 있는 맵의 대화만 볼 수 있어요.',403);
     return json(await room(db,zone));
   }
   if(url.pathname === '/api/chat' && request.method === 'POST'){
     const input=await bodyJSON(request),zone=Number(input.zone),body=String(input.body||'').trim();
     if(!Number.isInteger(zone)||zone<0||zone>=zoneCount||!body||body.length>140)return bad('메시지는 1~140자로 입력해 주세요.');
+    const current=await db.prepare('SELECT zone FROM presence WHERE player_id=? AND seen_at>?').bind(user.id,now()-30000).first();
+    if(!current||current.zone!==zone)return bad('현재 있는 맵에서만 대화할 수 있어요.',403);
     const last=await db.prepare('SELECT created_at FROM messages WHERE player_id=? ORDER BY id DESC LIMIT 1').bind(user.id).first();
     if(last && now()-last.created_at<2500)return bad('잠시 후 다시 보내 주세요.',429);
     await db.prepare('INSERT INTO messages(player_id,zone,body,created_at) VALUES(?,?,?,?)').bind(user.id,zone,body,now()).run();
     return json({ok:true});
   }
+  if(url.pathname === '/api/friend-chat' && (request.method === 'GET'||request.method === 'POST')){
+    const input=request.method==='POST'?await bodyJSON(request):null;
+    const friendId=String(input?.friend_id||url.searchParams.get('friend_id')||'');
+    if(!/^[a-f0-9]{32}$/.test(friendId))return bad('친구를 선택해 주세요.');
+    const friendship=await db.prepare("SELECT 1 AS allowed FROM friends WHERE from_id=? AND to_id=? AND status='accepted'").bind(user.id,friendId).first();
+    if(!friendship)return bad('친구가 된 뒤 대화할 수 있어요.',403);
+    if(request.method==='POST'){
+      const body=String(input.body||'').trim();
+      if(!body||body.length>140)return bad('메시지는 1~140자로 입력해 주세요.');
+      const last=await db.prepare('SELECT created_at FROM friend_messages WHERE sender_id=? ORDER BY id DESC LIMIT 1').bind(user.id).first();
+      if(last&&now()-last.created_at<1500)return bad('잠시 후 다시 보내 주세요.',429);
+      await db.prepare('INSERT INTO friend_messages(sender_id,recipient_id,body,created_at) VALUES(?,?,?,?)').bind(user.id,friendId,body,now()).run();
+      return json({ok:true});
+    }
+    const messages=await db.prepare('SELECT id,sender_id,body,created_at FROM friend_messages WHERE (sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?) ORDER BY id DESC LIMIT 40').bind(user.id,friendId,friendId,user.id).all();
+    return json({messages:(messages.results||[]).reverse().map(message=>({id:message.id,own:message.sender_id===user.id,body:message.body,created_at:message.created_at}))});
+  }
   if(url.pathname === '/api/friends' && request.method === 'GET'){
     const incoming=await db.prepare("SELECT f.from_id,p.nickname FROM friends f JOIN players p ON p.id=f.from_id WHERE f.to_id=? AND f.status='pending' ORDER BY f.created_at DESC LIMIT 30").bind(user.id).all();
-    const friends=await db.prepare("SELECT p.nickname,pr.zone,pr.seen_at FROM friends f JOIN players p ON p.id=f.to_id LEFT JOIN presence pr ON pr.player_id=p.id WHERE f.from_id=? AND f.status='accepted' ORDER BY p.nickname LIMIT 100").bind(user.id).all();
+    const friends=await db.prepare("SELECT p.id,p.nickname,pr.zone,pr.seen_at FROM friends f JOIN players p ON p.id=f.to_id LEFT JOIN presence pr ON pr.player_id=p.id WHERE f.from_id=? AND f.status='accepted' ORDER BY p.nickname LIMIT 100").bind(user.id).all();
     const outgoing=await db.prepare("SELECT p.nickname FROM friends f JOIN players p ON p.id=f.to_id WHERE f.from_id=? AND f.status='pending' ORDER BY p.nickname LIMIT 30").bind(user.id).all();
-    return json({incoming:incoming.results||[],outgoing:outgoing.results||[],friends:(friends.results||[]).map(x=>({nickname:x.nickname,online:x.seen_at>now()-30000,zone:x.zone}))});
+    return json({incoming:incoming.results||[],outgoing:outgoing.results||[],friends:(friends.results||[]).map(x=>({id:x.id,nickname:x.nickname,online:x.seen_at>now()-30000,zone:x.zone}))});
   }
   if(url.pathname === '/api/friends' && request.method === 'POST'){
     const input=await bodyJSON(request),name=String(input.nickname||'').trim();

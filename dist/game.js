@@ -1,12 +1,13 @@
 'use strict';
-const cv=document.getElementById('world'), ctx=cv.getContext('2d'), ui=Object.fromEntries(['map','shop','special-shop','equipment','board','friends','chat-toggle','chat-close','chat-panel','chat-title','chat-presence','chat-messages','chat-form','chat-input','chat-error','coin','avatar','skill-select','attack','skill-tip','modal','panel','close','near','toast','level','rank','xp','health','area','objective','jump','talk'].map(k=>[k,document.getElementById(k)]));
+const cv=document.getElementById('world'), ctx=cv.getContext('2d'), ui=Object.fromEntries(['map','shop','special-shop','equipment','board','friends','chat-toggle','chat-close','chat-panel','chat-title','chat-presence','chat-messages','chat-form','chat-input','chat-error','room-chat-tab','friend-chat-tab','friend-choice','friend-select','coin','avatar','skill-select','attack','skill-tip','modal','panel','close','near','toast','level','rank','xp','health','area','objective','jump','talk'].map(k=>[k,document.getElementById(k)]));
 const key='momo-quest-rpg-v1';
 function read(k){try{return localStorage.getItem(k);}catch{return null;}}
 function save(k,v){try{localStorage.setItem(k,v);return true;}catch{return false;}}
 function restore(){try{return restoreProgress(JSON.parse(read(key)));}catch{return fresh();}}
 const state=restore(), active=()=>zones[state.zone], px={x:103,y:GROUND,vy:0,on:true,face:1,hp:3,hurt:0,attackUntil:0,attackKind:'tap'};
 const hideOpenPortalLabel=new Set(zones.map((_,i)=>i).filter(i=>state.qs[i]===3||(i===0&&state.bags[0]===7)));
-let signedIn=false,nickname='',syncTimer=null,syncChain=Promise.resolve(),peers=[];
+let signedIn=false,nickname='',syncTimer=null,syncChain=Promise.resolve(),peers=[],pollStarted=false,chatMode='room',friendId='';
+const bubbles=new Map(),bubbleSeen=new Map();
 function queueSync(){
  if(!signedIn)return;
  clearTimeout(syncTimer);syncTimer=setTimeout(()=>{syncTimer=null;void flushSync();},450);
@@ -62,7 +63,7 @@ function travel(i){
  if(!canTravel(state,i))return false; const back=i<state.zone;state.zone=i;
  Object.assign(px,{x:back?active().span-175:103,y:GROUND,vy:0,on:true,hurt:0,hp:3});
  defeated=new Set();drops=[];burst=null;
- peers=[];void refreshWorld();
+ peers=[];bubbles.clear();bubbleSeen.clear();void refreshWorld();
  camera=clamp(px.x-screenWidth()*.35,0,active().span-screenWidth());commit();hide();status();flash(active().name);chime(355);return true;
 }
 function node(tag,text='',cls=''){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;}
@@ -90,7 +91,10 @@ function setProfile(profile){
  save(key,JSON.stringify(state));save(key+'.nickname',nickname);status();
  ui.close.hidden=false;if(ui.modal.open)ui.modal.close();
  if(state.animal===null)chooseCharacter();else flash(nickname+'님, '+active().name+'에 돌아왔어요.',3000);
- void refreshWorld();setInterval(()=>{if(signedIn){state.position={x:Math.round(px.x)};commit();void refreshWorld();}},12000);
+ void refreshWorld();if(!pollStarted){pollStarted=true;
+  setInterval(()=>{if(signedIn){state.position={x:Math.round(px.x)};commit();void refreshWorld();}},12000);
+  setInterval(()=>{if(signedIn){void refreshRoom().catch(()=>{});if(chatMode==='friend'&&!ui['chat-panel'].hidden)void refreshFriendChat().catch(err=>ui['chat-error'].textContent=err.message);}},2000);
+ }
 }
 function showChatGPTLogin(message=''){
  signedIn=false;ui['chat-panel'].hidden=true;
@@ -124,20 +128,57 @@ async function refreshWorld(){
  try{
   const zone=state.zone;
   await apiRequest('presence',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({zone,x:Math.round(px.x)})});
-  const result=await apiRequest('room?zone='+zone);
-  if(zone!==state.zone)return;
-  peers=result.players.filter(player=>player.nickname!==nickname);
-  ui['chat-presence'].textContent='같은 맵: '+result.players.length+'명 접속 · 최대 100명';
-  ui['chat-title'].textContent=active().name+' 대화방';
-  const list=ui['chat-messages'];list.replaceChildren();
-  for(const message of result.messages){const li=node('li');if(message.nickname===nickname)li.classList.add('mine');li.append(node('strong',message.nickname),node('span',message.body));list.append(li);}list.scrollTop=list.scrollHeight;
- }catch(err){ui['chat-error'].textContent=err.message;}
+  await refreshRoom();
+ }catch(err){if(chatMode==='room')ui['chat-error'].textContent=err.message;}
 }
-ui['chat-toggle'].addEventListener('click',()=>{if(!signedIn)return;ui['chat-panel'].hidden=!ui['chat-panel'].hidden;ui['chat-toggle'].setAttribute('aria-expanded',String(!ui['chat-panel'].hidden));if(!ui['chat-panel'].hidden){void refreshWorld();ui['chat-input'].focus();}});
+async function refreshRoom(){
+ if(!signedIn)return;
+ const zone=state.zone,result=await apiRequest('room?zone='+zone);
+ if(zone!==state.zone)return;
+ peers=result.players.filter(player=>player.nickname!==nickname);
+ for(const message of result.messages){
+  if(message.id<=(bubbleSeen.get(message.nickname)||0)||Date.now()-message.created_at>6000)continue;
+  bubbleSeen.set(message.nickname,message.id);bubbles.set(message.nickname,{text:message.body,until:performance.now()+3000});
+ }
+ if(chatMode!=='room')return;
+ ui['chat-presence'].textContent='같은 맵: '+result.players.length+'명 접속 · 최대 100명';
+ ui['chat-title'].textContent=active().name+' 대화';
+ const list=ui['chat-messages'];list.replaceChildren();
+ for(const message of result.messages){const li=node('li');if(message.nickname===nickname)li.classList.add('mine');li.append(node('strong',message.nickname),node('span',message.body));list.append(li);}list.scrollTop=list.scrollHeight;
+}
+async function refreshFriendChat(){
+ if(!signedIn||chatMode!=='friend'||!friendId)return;
+ const selected=friendId,result=await apiRequest('friend-chat?friend_id='+encodeURIComponent(selected));
+ if(selected!==friendId||chatMode!=='friend')return;
+ const name=ui['friend-select'].selectedOptions[0]?.textContent||'친구';
+ ui['chat-title'].textContent=name+'님과 대화';ui['chat-presence'].textContent='이 대화는 나와 '+name+'님만 볼 수 있어요.';
+ const list=ui['chat-messages'];list.replaceChildren();
+ for(const message of result.messages){const li=node('li');if(message.own)li.classList.add('mine');li.append(node('strong',message.own?'나':name),node('span',message.body));list.append(li);}list.scrollTop=list.scrollHeight;
+}
+async function setChatMode(mode,chosenFriend=''){
+ chatMode=mode;ui['chat-panel'].hidden=false;ui['chat-toggle'].setAttribute('aria-expanded','true');ui['chat-error'].textContent='';ui['chat-messages'].replaceChildren();
+ for(const [id,value] of [['room-chat-tab','room'],['friend-chat-tab','friend']])ui[id].setAttribute('aria-pressed',String(value===mode));
+ ui['friend-choice'].hidden=mode!=='friend';
+ ui['chat-input'].placeholder=mode==='room'?'같은 맵에 메시지 입력 (Enter로 보내기)':'친구에게 메시지 입력 (Enter로 보내기)';
+ if(mode==='room'){ui['chat-form'].querySelector('button').disabled=false;await refreshWorld();return;}
+ const data=await apiRequest('friends'),select=ui['friend-select'];select.replaceChildren();
+ for(const friend of data.friends){const option=node('option',friend.nickname);option.value=friend.id;select.append(option);}
+ friendId=data.friends.some(friend=>friend.id===chosenFriend)?chosenFriend:data.friends.some(friend=>friend.id===friendId)?friendId:data.friends[0]?.id||'';
+ select.value=friendId;ui['chat-form'].querySelector('button').disabled=!friendId;
+ if(friendId)await refreshFriendChat();else {ui['chat-title'].textContent='친구 대화';ui['chat-presence'].textContent='친구 탭에서 친구를 추가하고 서로 수락해 주세요.';}
+}
+ui['room-chat-tab'].addEventListener('click',()=>void setChatMode('room').catch(err=>ui['chat-error'].textContent=err.message));
+ui['friend-chat-tab'].addEventListener('click',()=>void setChatMode('friend').catch(err=>ui['chat-error'].textContent=err.message));
+ui['friend-select'].addEventListener('change',()=>{friendId=ui['friend-select'].value;void refreshFriendChat().catch(err=>ui['chat-error'].textContent=err.message);});
+ui['chat-toggle'].addEventListener('click',()=>{if(!signedIn)return;if(ui['chat-panel'].hidden){void setChatMode('room').catch(err=>ui['chat-error'].textContent=err.message);ui['chat-input'].focus();}else {ui['chat-panel'].hidden=true;ui['chat-toggle'].setAttribute('aria-expanded','false');}});
 ui['chat-close'].addEventListener('click',()=>{ui['chat-panel'].hidden=true;ui['chat-toggle'].setAttribute('aria-expanded','false');});
 ui['chat-form'].addEventListener('submit',async e=>{
  e.preventDefault();const body=ui['chat-input'].value.trim();if(!body)return;
- try{await apiRequest('chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({zone:state.zone,body})});ui['chat-input'].value='';ui['chat-error'].textContent='';await refreshWorld();}
+ try{
+  if(chatMode==='friend'){if(!friendId)return;await apiRequest('friend-chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({friend_id:friendId,body})});await refreshFriendChat();}
+  else {await apiRequest('chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({zone:state.zone,body})});await refreshRoom();}
+  ui['chat-input'].value='';ui['chat-error'].textContent='';
+ }
  catch(err){ui['chat-error'].textContent=err.message;}
 });
 async function openFriends(){
@@ -150,7 +191,7 @@ async function openFriends(){
   const data=await apiRequest('friends');list.replaceChildren();
   if(!data.incoming.length&&!data.friends.length&&!data.outgoing.length)list.append(node('p','아직 친구가 없어요.'));
   for(const request of data.incoming){const row=node('div',request.nickname+'님의 친구 요청 · ','friend-row');row.append(action('수락',async()=>{await apiRequest('friends/accept',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({from_id:request.from_id})});await load();}));list.append(row);}
-  for(const friend of data.friends)list.append(node('p',friend.nickname+' · '+(friend.online?'접속 중'+(zones[friend.zone]?' · '+zones[friend.zone].name:''):'오프라인'),'friend-row'));
+  for(const friend of data.friends){const row=node('div','','friend-row');row.append(node('span',friend.nickname+' · '+(friend.online?'접속 중'+(zones[friend.zone]?' · '+zones[friend.zone].name:''):'오프라인')),action('대화하기',()=>{hide();void setChatMode('friend',friend.id).catch(err=>ui['chat-error'].textContent=err.message);}));list.append(row);}
   for(const waiting of data.outgoing)list.append(node('p',waiting.nickname+' · 수락 대기 중','friend-row'));
  }catch(err){feedback.textContent=err.message;}}
  await load();
@@ -449,7 +490,8 @@ function render(){
  if(cv.width!==sw||cv.height!==sh){cv.width=sw;cv.height=sh;}
  ctx.setTransform(cv.width/w,0,0,cv.height/460,0,0);
  ctx.imageSmoothingEnabled=true;
- paintedWorld.draw(ctx,{w,camera,z:active(),i:state.zone,p:px,t:now,npcX,gateX:gateX(),q:state.qs[state.zone],s:state,enemyX,defeated,drops,burst,hideOpenPortalLabel,peers,walk:input.left.size>0||input.right.size>0});
+ const visibleBubbles={};for(const [name,bubble] of bubbles){if(bubble.until>now)visibleBubbles[name]=bubble.text;else bubbles.delete(name);}
+ paintedWorld.draw(ctx,{w,camera,z:active(),i:state.zone,p:px,t:now,nickname,bubbles:visibleBubbles,npcX,gateX:gateX(),q:state.qs[state.zone],s:state,enemyX,defeated,drops,burst,hideOpenPortalLabel,peers,walk:input.left.size>0||input.right.size>0});
 }
 function frame(t){
  const dt=Math.min(2,(t-(prev||t))/16.666);prev=t;now=t;if(toastUntil&&t>toastUntil){ui.toast.textContent='';toastUntil=0;}

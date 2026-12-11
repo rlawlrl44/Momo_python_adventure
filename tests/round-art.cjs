@@ -16,6 +16,10 @@ const completed=fresh();completed.qs[0]=3;completed.bags[0]=7;
 const view={i:0,z:zones[0],s:completed,p:{x:200,y:389,face:1,vy:0,hurt:0,on:true},q:3,t:9e5,w:960,camera:0,npcX:195,gateX:zones[0].span-107,enemyX:e=>e[0],walk:false};
 captured.length=0;paint(context,{...view,hideOpenPortalLabel:new Set([0])});assert.equal(captured.includes('열린 포털'),false);
 captured.length=0;paint(context,{...view,hideOpenPortalLabel:new Set()});assert.equal(captured.includes('열린 포털'),true);
+captured.length=0;
+paint(context,{...view,nickname:'모모',bubbles:{모모:'같이 풀어보자!',루루:'안녕!'},peers:[{nickname:'루루',x:270,animal:'cat',equipped:{charm:'fruit-mochi'}}]});
+assert.ok(captured.includes('모모')&&captured.includes('루루'));
+assert.ok(captured.includes('같이 풀어보자!')&&captured.includes('안녕!'));
 for(let i=0;i<zones.length;i++)for(const q of [0,1,2,3]){
  const z=zones[i],s=fresh(),p={x:240,y:389,face:-1,vy:-4,hurt:0,on:q%2===0};
  assert.doesNotThrow(()=>paint(context,{i,z,s,p,q,t:9e5,w:q%2?650:960,camera:125,npcX:195,gateX:z.span-107,enemyX:e=>e[0],walk:true}));
