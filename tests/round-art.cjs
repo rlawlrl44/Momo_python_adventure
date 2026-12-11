@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),{readFileSync}=require('node:fs');
+const {zones,fresh,shopItems}=require('../dist/world.js');
+const art=vm.runInNewContext(readFileSync(require.resolve('../dist/round-art.js'),'utf8')+';paintedWorld;');
+const paint=art.draw;
+const captured=[];
+const context={
+ beginPath(){},ellipse(){},fill(){},stroke(){},roundRect(){},moveTo(){},lineTo(){},quadraticCurveTo(){},bezierCurveTo(){},closePath(){},save(){},translate(){},scale(){},restore(){},rotate(){},fillRect(){},clearRect(){},arc(){},
+ createLinearGradient(){return{addColorStop(){}}},measureText(s){return{width:s.length*8}},fillText(s){captured.push(s)}
+};
+for(const item of shopItems){
+ const canvas={width:110,height:110,getContext:()=>context};
+ assert.doesNotThrow(()=>art.itemIcon(canvas,item.id));
+ assert.doesNotThrow(()=>art.previewAvatar(canvas,'tiger',{[item.slot]:item.id}));
+}
+const completed=fresh();completed.qs[0]=3;completed.bags[0]=7;
+const view={i:0,z:zones[0],s:completed,p:{x:200,y:389,face:1,vy:0,hurt:0,on:true},q:3,t:9e5,w:960,camera:0,npcX:195,gateX:zones[0].span-107,enemyX:e=>e[0],walk:false};
+captured.length=0;paint(context,{...view,hideOpenPortalLabel:new Set([0])});assert.equal(captured.includes('열린 포털'),false);
+captured.length=0;paint(context,{...view,hideOpenPortalLabel:new Set()});assert.equal(captured.includes('열린 포털'),true);
+for(let i=0;i<zones.length;i++)for(const q of [0,1,2,3]){
+ const z=zones[i],s=fresh(),p={x:240,y:389,face:-1,vy:-4,hurt:0,on:q%2===0};
+ assert.doesNotThrow(()=>paint(context,{i,z,s,p,q,t:9e5,w:q%2?650:960,camera:125,npcX:195,gateX:z.span-107,enemyX:e=>e[0],walk:true}));
+ p.attackUntil=9e5+200;p.face=1;s.animal='tiger';s.equipped.accessory='green-bag';
+ assert.doesNotThrow(()=>paint(context,{i,z,s,p,q,t:9e5,w:960,camera:125,npcX:195,gateX:z.span-107,enemyX:e=>e[0],walk:false}));
+}
+console.log('Rounded renderer smoke-tested for all zones and quest states.');

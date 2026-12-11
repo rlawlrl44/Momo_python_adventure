@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="금융 데이터로 파이썬을 배우고 코드를 바로 실행하는 개인 실습실.">
+<title>모모의 파이썬 원정대</title>
+<link rel="stylesheet" href="./style.css">
+<script defer src="./lessons.js"></script><script defer src="./python-help.js"></script><script defer src="./app.js"></script>
+</head>
+<body>
+<header><div class="wrap hero">
+<div class="hero-text"><span class="eyebrow">오늘의 모험 · 금융 데이터 마을</span><h1>모모의 파이썬 원정대</h1><p>코드를 실행해 미션을 풀고, 콩토끼 모모와 함께 레벨을 올려요.</p></div>
+<div class="player" aria-label="원정대 레벨">
+<img src="./momo.svg" alt="초록 망토와 주황 가방을 멘 콩토끼 모모">
+<div><div class="player-row"><strong id="level">Lv. 1</strong><span id="rank">새싹 탐험가</span></div><progress id="xpbar" max="90" value="0" aria-label="다음 레벨까지 경험치"></progress><p id="xp">0 / 90 XP</p></div>
+</div>
+</div></header>
+<main class="wrap">
+<div class="toolbar"><div><label for="lessons">미션 선택</label><select id="lessons"></select></div><span id="quest" class="quest">미션 보상 · 30 XP</span></div>
+<div class="layout">
+<section class="card task" aria-labelledby="lesson-title"><p id="date" class="eyebrow"></p><h2 id="lesson-title"></h2><p id="intro"></p><h3>오늘의 문제</h3><p id="question"></p><h3>막히면 힌트 열기</h3><div id="hints"></div>
+</section>
+<section class="card work" aria-labelledby="editor-label">
+<div class="section-row"><h2 id="editor-label">Python 코드</h2><button id="reset" type="button">초기 코드로</button></div>
+<p class="note" id="editor-help">데이터 준비 코드는 들어 있어요. 맨 아래에 풀이를 쓰고 Ctrl+Enter로 실행하세요.</p>
+<textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-labelledby="editor-label" aria-describedby="editor-help" wrap="off"></textarea>
+<div class="actions"><button id="run" class="primary" type="button">코드 실행</button><button id="stop" type="button" disabled>중지</button><span id="status" role="status">실행 대기</span></div>
+<div class="section-row output-header"><h2>실행 결과</h2><button id="clear" type="button">결과 지우기</button></div>
+<div id="result" role="region" aria-label="실행 결과" tabindex="0"><pre id="output">여기에 결과가 표시돼요.</pre><div id="plots"></div></div><div id="error-help" class="python-error" role="alert" hidden></div>
+<aside class="check"><h3>모모에게 결과 보여주기</h3>
+<p>먼저 코드를 실행한 뒤, 나온 숫자로 미션을 확인해요. 맞히면 미션당 30 XP를 한 번 받아요.</p>
+<form id="answer-form"><label for="answer" id="answer-label"></label><div class="answer-row"><input id="answer" inputmode="decimal" autocomplete="off" placeholder="숫자만 입력" required><button id="check" type="submit" disabled>정답 확인</button></div></form>
+<p id="feedback" aria-live="polite" class="feedback"></p></aside>
+</section>
+</div>
+<footer>코드는 브라우저에서 실행돼요. 첫 실행은 Python과 라이브러리를 불러오느라 조금 걸릴 수 있어요. 작성 코드와 레벨은 현재 브라우저에만 저장돼요. 기존 실습 노트와 자동으로 동기화되지는 않아요.</footer>
+</main></body></html>
