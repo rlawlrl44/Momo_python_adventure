@@ -14,6 +14,12 @@ const tau=2*Math.PI, ink='#655746';
 // Keep the simple canvas fallback for browsers that have not loaded an asset yet.
 const outfitIds=['blue-coat','pink-coat','mint-coat','coral-coat','purple-cape','sunny-vest','sky-overalls','penguin-pajamas','leopard-dress','trench-coat','dino-suit','cloud-hoodie'];
 const outfitImages={};
+const bossImages={};
+if(typeof Image!=='undefined')for(const id of ['grammar','structure','clock','function','module','fileghost','robot','eda']){
+ const art=new Image();bossImages[id]=art;
+ art.onload=()=>window.dispatchEvent(new Event('momo-outfit-art-ready'));
+ art.src='./bosses/'+id+'.webp';
+}
 if(typeof Image!=='undefined')for(const id of outfitIds){
  const art=new Image();outfitImages[id]=art;
  art.onload=()=>window.dispatchEvent(new Event('momo-outfit-art-ready'));
@@ -171,10 +177,13 @@ function momo(c,x,y,a){
  const outfit=a.equipped?.outfit;
  const garment=readyOutfit(outfit);
  if(garment){
-  // The face is drawn afterwards, so collars sit behind the chin. The same
-  // artwork remains readable on the small avatar and on the fitting-room card.
-  const long=['leopard-dress','trench-coat','purple-cape'].includes(outfit);
-  c.drawImage(garment,-34,long?-30:-29,68,long?47:43);
+  // Keep the animal's body and feet unchanged. The same garment art is clipped
+  // to its existing silhouette, without stretching its original proportions.
+  c.save();c.beginPath();c.moveTo(-18,-29);c.lineTo(-30,-20);c.lineTo(-28,-9);
+  c.lineTo(-21,-8);c.lineTo(-23,6);c.quadraticCurveTo(0,14,23,6);
+  c.lineTo(21,-8);c.lineTo(28,-9);c.lineTo(30,-20);c.lineTo(18,-29);c.closePath();c.clip();
+  const width=56,height=width*garment.naturalHeight/garment.naturalWidth;
+  c.drawImage(garment,-width/2,-38,width,height);c.restore();
  }else if(outfit==='leopard-dress'){
   shape(c,'#e9bb61','#694a37',b=>{b.moveTo(-17,-19);b.lineTo(17,-19);b.lineTo(24,3);b.quadraticCurveTo(0,12,-24,3);},2);
   c.save();c.beginPath();c.moveTo(-17,-19);c.lineTo(17,-19);c.lineTo(24,3);c.quadraticCurveTo(0,12,-24,3);c.closePath();c.clip();
@@ -392,13 +401,26 @@ function townStation(c,x,y,kind,t){
 }
 function boss(c,x,y,hp,t,max=12,kind=0){
  c.save();c.translate(x,y);ellipse(c,0,4,66,12,'#34554a55');
+ const art=bossImages[['grammar','structure','clock','function','module','fileghost','robot','eda'][kind]];
+ const painted=art?.complete&&art.naturalWidth;
+ if(painted){const h=154,w=h*art.naturalWidth/art.naturalHeight;c.drawImage(art,-w/2,-h+5,w,h);}
+ else{
  const wobble=Math.sin(t/220)*3;
- shape(c,kind===2?'#6378a9':kind===1?'#78a795':'#9974bc','#65527d',b=>{b.moveTo(-56,-5);b.bezierCurveTo(-68,-72,-37,-112+wobble,0,-119+wobble);b.bezierCurveTo(39,-114+wobble,68,-72,56,-5);b.quadraticCurveTo(0,14,-56,-5);},3);
- if(kind===1)for(let j=0;j<4;j++)rounded(c,-39+j*22,-100+j%2*10,17,15,3,'#f4e9d2','#688e83');
- if(kind===2)line(c,'#f0d5b1',3,b=>{b.moveTo(-32,-90);b.lineTo(-5,-104);b.lineTo(18,-75);b.lineTo(42,-110);});
+ const bossColors=['#9777bc','#b68b62','#7799b7','#bd829d','#7c9d8e','#c6b9d7','#7d91a6','#79ab99'];
+ shape(c,bossColors[kind]||bossColors[0],'#65527d',b=>{b.moveTo(-56,-5);b.bezierCurveTo(-68,-72,-37,-112+wobble,0,-119+wobble);b.bezierCurveTo(39,-114+wobble,68,-72,56,-5);b.quadraticCurveTo(0,14,-56,-5);},3);
+ if(kind===0){for(const [x,y,glyph] of [[-38,-98,'?'],[30,-110,';'],[0,-113,':']]){c.fillStyle='#ffebaf';c.font='bold 19px monospace';c.fillText(glyph,x,y);}}
+ if(kind===1){for(let j=0;j<3;j++)rounded(c,-38+j*25,-112,22,24,4,'#e9d5aa','#795c4b');for(const dx of [-28,0,25])ellipse(c,dx,-101,3,3,'#ac8654');}
+ if(kind===2){ellipse(c,0,-88,31,29,'#fff5dc','#75839d',3);for(let j=0;j<12;j++){const a=j*tau/12;ellipse(c,Math.cos(a)*24,-88+Math.sin(a)*22,1.3,1.3,'#705c73');}line(c,'#75516f',3,b=>{b.moveTo(0,-88);b.lineTo(0,-108);b.moveTo(0,-88);b.lineTo(14,-81);});}
+ if(kind===3){rounded(c,-38,-113,76,31,9,'#f9e4dd','#9c6b85');c.fillStyle='#965a7a';c.font='bold 23px monospace';c.textAlign='center';c.fillText('f(x)',0,-90);}
+ if(kind===4){for(let n=0;n<3;n++)rounded(c,-37+n*8,-111+n*8,74-n*16,65-n*16,7,null,'#f1e4ae',2);sparkle(c,0,-84,6,'#fff3bb');}
+ if(kind===5){rounded(c,-27,-111,54,57,6,'#faf7f2','#8996b8');c.fillStyle='#b9919f';c.font='bold 19px monospace';c.textAlign='center';c.fillText('404',0,-76);}
+ if(kind===6){rounded(c,-42,-117,84,78,13,'#c3d0dc','#58677d',3);for(const dx of [-29,29])ellipse(c,dx,-102,4,4,'#e0af6f');line(c,'#e8bc80',3,b=>{b.moveTo(0,-117);b.lineTo(0,-128);});sparkle(c,0,-131,5,'#fff5bd');}
+ if(kind===7){shape(c,'#f4d37e','#a57860',b=>{b.moveTo(-39,-113);b.lineTo(-29,-136);b.lineTo(-14,-117);b.lineTo(0,-143);b.lineTo(16,-117);b.lineTo(30,-136);b.lineTo(39,-113);},2);rounded(c,-35,-113,70,13,4,'#e6bf69','#a57860');for(const [dx,h] of [[-20,12],[-5,21],[10,16],[25,29]])rounded(c,dx-5,-48-h,9,h,2,'#e3e1aa');}
  ellipse(c,-21,-62+wobble,7,10,'#fff9e5');ellipse(c,21,-62+wobble,7,10,'#fff9e5');ellipse(c,-20,-60+wobble,3,6,'#4b3d61');ellipse(c,20,-60+wobble,3,6,'#4b3d61');
  ellipse(c,0,-34+wobble,15,10,'#63496c');sparkle(c,-49,-104,7,'#f7d98f');sparkle(c,52,-99,6,'#e7c4f1');
- rounded(c,-43,-132,86,11,5,'#fff9e5','#725b83');rounded(c,-40,-129,80*(hp/max),5,2,'#e99fbb');c.restore();
+ }
+ const barY=painted?-159:-132;
+ rounded(c,-43,barY,86,11,5,'#fff9e5','#725b83');rounded(c,-40,barY+3,80*Math.max(0,Math.min(1,hp/max)),5,2,'#e99fbb');c.restore();
 }
 function tag(c,txt,x,y,emphasis=false){
  c.font='750 14px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';const w=c.measureText(txt).width+22;
@@ -493,17 +515,17 @@ function draw(c,o){
   c.restore();
  }
  if(i>0)portal(c,48,389,true,t);
- const isBoss=[5,11,17].includes(i),won=s.bossWins?.includes(i),reward=i===2&&!s.crown?'crown':isBoss&&won?'flag':'';
- if(isBoss&&!won){boss(c,gateX,389,s.bossHPs?.[i]||24,t,i===5?24:i===11?40:66,i===5?0:i===11?1:2);tag(c,z.boss,gateX,190);}
- else portal(c,gateX,389,q===3||(i===0&&s.bags[0]===7),t,reward);
- const ready=q===3||(i===0&&s.bags[0]===7);
- const gateLabel=i===2&&!s.crown?'별빛 왕관':isBoss?(won?'완료 깃발':q===3?'보스 공격':'보스 방패'):ready?'열린 포털':'잠긴 포털';
+ const isBoss=bossZones.includes(i),won=s.bossWins?.includes(i),reward=isBoss&&won?'flag':'';
+ if(isBoss&&!won){boss(c,gateX,389,s.bossHPs?.[i]||bossMax(i),t,bossMax(i),Math.floor(i/6));tag(c,z.boss,gateX,190);}
+ else portal(c,gateX,389,q===3,t,reward);
+ const ready=q===3;
+ const gateLabel=isBoss?(won?'완료 깃발':q===3?'보스 공격':'보스 방패'):ready?'열린 포털':'잠긴 포털';
  if(!(gateLabel==='열린 포털'&&o.hideOpenPortalLabel?.has(i)))tag(c,gateLabel,gateX,290);
  resident(c,npcX,389,i,t);
  tag(c,q===0?'! '+z.npc:q===2?'★ '+z.npc:z.npc,npcX,302,q===0||q===2);
  const attackPhase=Math.max(0,(hero.attackUntil-t)/380);
  momo(c,hero.x,hero.y,{time:t,face:hero.face,vy:hero.vy,hurt:hero.hurt,walk:o.walk,grounded:hero.on,animal:s.animal,equipped:s.equipped,attackPhase});
- if(s.bossWins?.length)tag(c,s.bossWins.includes(17)?'시계열 정복자':s.bossWins.includes(11)?'EDA 보스 파괴자':'초급 보스 파괴자',hero.x,hero.y-120);
+ if(s.bossWins?.length)tag(c,'제'+(Math.floor(Math.max(...s.bossWins)/6)+1)+'단계 보스 돌파자',hero.x,hero.y-120);
  namePlate(c,o.nickname,hero.x,hero.y+22);
  if(o.bubbles?.[o.nickname])speechBubble(c,o.bubbles[o.nickname],hero.x,hero.y-(s.bossWins?.length?150:s.equipped?.charm?115:80),camera,camera+w);
  for(const peer of (o.peers||[]).filter(p=>p.x>camera-30&&p.x<camera+w+30).slice(0,12)){

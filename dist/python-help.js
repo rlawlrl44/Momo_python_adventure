@@ -22,7 +22,7 @@ function explainPythonError(raw, source=''){
    else if(/invalid character/.test(detail)){why='파이썬 문법에서 쓸 수 없는 기호가 있어요.';hint='스마트 따옴표나 전각 괄호가 보이면 키보드의 작은따옴표, 큰따옴표 또는 일반 괄호로 바꿔 보세요.';}
  }else if(type==='IndentationError'||type==='TabError'){
    why='줄 앞의 들여쓰기 깊이가 파이썬 문법과 맞지 않아요.';
-   hint='if, for, def 다음 줄은 보통 공백 4칸으로 들여쓰고, 같은 블록은 같은 깊이로 맞춰요. 탭과 공백을 섞지 마세요.';
+   hint=/expected an indented block/i.test(detail)?'바로 윗줄의 끝이 :인지 확인하고, 다음 실행 줄 맨 앞에 공백 4칸을 넣으세요. 편집기에서 그 줄을 클릭하고 Tab을 한 번 누르면 됩니다. 예: if x > 0:\n    print(x)':/unexpected indent/i.test(detail)?'표시된 줄 앞의 불필요한 공백을 지우세요. 같은 단계의 줄은 맨 앞 공백 수를 똑같이 맞추고, Shift+Tab으로 4칸씩 내어쓸 수 있어요.':/unindent does not match/i.test(detail)?'같은 if/for/def 블록의 줄은 공백 4칸, 그 안의 블록은 8칸으로 맞춰요. 줄 앞의 탭 문자가 섞였으면 아래 ‘탭을 공백으로 정리’ 버튼을 누르세요.':'표시된 줄 앞에 탭과 공백이 섞였어요. 아래 ‘탭을 공백으로 정리’를 누른 뒤, if/for/def 다음 줄은 Tab 한 번(공백 4칸), 같은 블록의 줄은 같은 깊이로 맞춰 실행하세요.';
  }else if(type==='NameError'||type==='UnboundLocalError'){
    why=name?'파이썬이 ‘'+name+'’이라는 이름에 들어 있는 값을 찾지 못했어요.':'정의되기 전에 변수나 함수를 사용했어요.';
    const suggested=detail.match(/Did you mean:\s*['"]([^'"]+)['"]/i)?.[1]??({pritn:'print',prit:'print',prnt:'print',lenght:'len',sroted:'sorted'}[name]);

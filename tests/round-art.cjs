@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),{readFileSync}=require('node:fs');
-const {zones,fresh,shopItems}=require('../dist/world.js');
-const art=vm.runInNewContext(readFileSync(require.resolve('../dist/round-art.js'),'utf8')+';paintedWorld;');
+const {zones,fresh,shopItems,bossZones,bossMax}=require('../dist/world.js');
+const art=vm.runInNewContext(readFileSync(require.resolve('../dist/round-art.js'),'utf8')+';paintedWorld;',{bossZones,bossMax});
 const paint=art.draw;
 const captured=[];
 const context={

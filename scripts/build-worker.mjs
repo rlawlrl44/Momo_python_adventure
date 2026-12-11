@@ -1,5 +1,6 @@
 import {readdirSync,readFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {join,extname} from 'node:path';
+import {createRequire} from 'node:module';
 const root=new URL('../',import.meta.url);
 const publicDir=new URL('../dist/',import.meta.url);
 const assets={};
@@ -14,8 +15,9 @@ function collect(directory,prefix=''){
 }
 collect(publicDir.pathname);
 if(!assets['index.html'])throw new Error('Game page is missing');
+const {zones}=createRequire(import.meta.url)('../dist/world.js');
 const source=readFileSync(new URL('../worker/index.js',import.meta.url),'utf8');
-const built=source.replace('const ASSETS = __ASSETS__;',`const ASSETS = ${JSON.stringify(assets)};`);
+const built=source.replace('const ASSETS = __ASSETS__;',`const ASSETS = ${JSON.stringify(assets)};`).replace('__FOE_COUNTS__',JSON.stringify(zones.map(z=>z.foes.length)));
 const target=new URL('../dist/server/',import.meta.url);mkdirSync(target,{recursive:true});
 writeFileSync(new URL('index.js',target),built);
 writeFileSync(new URL('package.json',target),'{"type":"module"}\n');

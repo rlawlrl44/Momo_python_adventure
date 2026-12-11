@@ -1,10 +1,10 @@
 // The build script embeds the existing game assets in this Worker.
 const ASSETS = __ASSETS__;
 const encoder = new TextEncoder();
-const zoneCount = 18;
+const zoneCount = 48;
 const prices = {'blue-coat':20,'pink-coat':25,'red-bow':15,'yellow-hat':25,'star-glasses':20,'green-bag':15,'mint-coat':25,'purple-cape':30,'sunny-vest':25,'blue-cap':20,'flower-pin':15,'moon-crown':30,'heart-necklace':15,'cloud-bag':25,'star-wand':30,'leaf-sword':18,'rainbow-staff':38,'moon-hammer':32,'coral-coat':28,'sky-overalls':27,'straw-hat':22,'star-clip':18,'pearl-necklace':22,'orange-satchel':20,'dujjonku':25,'wax-ball':35,'spring-bibimbap':28,'bukangi':40,'fruit-mochi':38,'pizza-sulgi':32,'meringue-roll':30,'godiva-crepe':45,'penguin-pajamas':35,'leopard-dress':38,'trench-coat':34,'dino-suit':42,'cloud-hoodie':30,'dino-hood':28,'butterfly-headband':22,'ugly-boots':28,'narrow-shades':24,'heart-shades':25,'photo-bunny':22,'photo-mustache':18,'scarf-charm':20};
 const dropItems=['blue-coat','pink-coat','red-bow','yellow-hat','star-glasses','green-bag','mint-coat','purple-cape','sunny-vest','blue-cap','flower-pin','moon-crown','heart-necklace','cloud-bag','star-wand','leaf-sword','rainbow-staff','moon-hammer','coral-coat','sky-overalls','straw-hat','star-clip','pearl-necklace','orange-satchel','penguin-pajamas','leopard-dress','trench-coat','dino-suit','cloud-hoodie','dino-hood','butterfly-headband','ugly-boots','narrow-shades','heart-shades','photo-bunny','photo-mustache','scarf-charm'];
-const foeCounts=[0,2,3,2,3,6,6,6,6,6,6,6,6,5,6,6,5,6];
+const foeCounts=__FOE_COUNTS__;
 const json = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }
 });
@@ -22,7 +22,8 @@ function safeState(input) {
   state.qs = Array.from({length:zoneCount},(_,i)=>[0,1,2,3].includes(state.qs[i])?state.qs[i]:0);
   state.bags = Array.from({length:zoneCount},(_,i)=>Number.isInteger(state.bags[i])?state.bags[i]&7:0);
   state.rewardClaims = Array.isArray(state.rewardClaims) ? [...new Set(state.rewardClaims.filter(i => Number.isInteger(i) && i >= 0 && i < zoneCount))] : [];
-  state.bossWins=Array.isArray(state.bossWins)?[...new Set(state.bossWins.filter(i=>[5,11,17].includes(i)))]:[];
+  if(Array.isArray(state.legacyReview))state.legacyReview=state.legacyReview.filter(x=>x&&Number.isInteger(x.i)&&x.i>=0&&x.i<18).slice(0,18).map(x=>({i:x.i,title:String(x.title||'').slice(0,120),story:String(x.story||'').slice(0,600),answer:x.answer}));
+  state.bossWins=Array.isArray(state.bossWins)?[...new Set(state.bossWins.filter(i=>i%6===5&&i<zoneCount))]:[];
   state.bossHPs=state.bossHPs&&typeof state.bossHPs==='object'?state.bossHPs:{};
   state.monsterDrops=Array.isArray(state.monsterDrops)?[...new Set(state.monsterDrops.filter(x=>typeof x==='string'&&/^\d{1,2}:\d{1,2}$/.test(x)))]:[];
   state.coins = Number.isSafeInteger(state.coins) && state.coins >= 0 ? Math.min(state.coins, 100000) : 0;
@@ -32,7 +33,7 @@ function safeState(input) {
   for(const slot of ['outfit','head','accessory','weapon','charm'])if(!state.owned.includes(state.equipped[slot]))state.equipped[slot]=null;
   return state;
 }
-const blank = () => ({ zone: 0, qs: Array(zoneCount).fill(0), bags: Array(zoneCount).fill(0), crown: false, finale: false, bossDefeated: false, bossWins:[],bossHPs:{},monsterDrops:[], animal: null, coins: 0, owned: [], equipped: { outfit: null, head: null, accessory: null, weapon: null, charm: null }, rewardClaims: [], position: { x: 103 } });
+const blank = () => ({ curriculumVersion:2,zone: 0, qs: Array(zoneCount).fill(0), bags: Array(zoneCount).fill(0), crown: false, finale: false, bossDefeated: false, bossWins:[],bossHPs:{},monsterDrops:[], animal: null, coins: 0, owned: [], equipped: { outfit: null, head: null, accessory: null, weapon: null, charm: null }, rewardClaims: [], position: { x: 103 } });
 function originOK(request) {
   const origin = request.headers.get('origin');
   return !origin || origin === new URL(request.url).origin;
@@ -57,7 +58,7 @@ async function room(db, zone, after=0) {
   const cutoff=now()-chatLifetime;
   const messages = after?await db.prepare('SELECT m.id,m.body,m.created_at,p.nickname FROM messages m JOIN players p ON p.id=m.player_id WHERE m.zone=? AND m.id>? AND m.created_at>? ORDER BY m.id LIMIT 40').bind(zone,after,cutoff).all():await db.prepare('SELECT m.id,m.body,m.created_at,p.nickname FROM messages m JOIN players p ON p.id=m.player_id WHERE m.zone=? AND m.created_at>? ORDER BY m.id DESC LIMIT 40').bind(zone,cutoff).all();
   const players = await db.prepare('SELECT p.nickname,p.state_json,pr.x FROM presence pr JOIN players p ON p.id=pr.player_id WHERE pr.zone=? AND pr.seen_at>? ORDER BY p.nickname LIMIT 100').bind(zone,now()-60000).all();
-  return { messages: after?(messages.results||[]):(messages.results||[]).reverse(), players:(players.results||[]).map(row=>{const state=stateOf(row);return {nickname:row.nickname,x:row.x,animal:state.animal,equipped:state.equipped,title:state.bossWins.includes(17)?'시계열 정복자':state.bossWins.includes(11)?'EDA 보스 파괴자':state.bossWins.includes(5)?'초급 보스 파괴자':''};}) };
+  return { messages: after?(messages.results||[]):(messages.results||[]).reverse(), players:(players.results||[]).map(row=>{const state=stateOf(row);return {nickname:row.nickname,x:row.x,animal:state.animal,equipped:state.equipped,title:state.bossWins.length?'제'+(Math.floor(Math.max(...state.bossWins)/6)+1)+'단계 보스 돌파자':''};}) };
 }
 async function purgeExpiredChats(db){
  const cutoff=now()-chatLifetime;
@@ -149,7 +150,7 @@ async function api(request, env, url) {
   }
   if(url.pathname==='/api/ranking' && request.method==='GET'){
     const rows=await db.prepare("SELECT p.nickname,p.state_json,(SELECT COUNT(*) FROM json_each(p.state_json,'$.qs') WHERE value=3) AS cleared FROM players p ORDER BY cleared DESC,COALESCE((SELECT MAX(rowid) FROM quest_rewards WHERE player_id=p.id),9223372036854775807) ASC,p.nickname COLLATE NOCASE ASC LIMIT 20").all();
-    return json({players:(rows.results||[]).map((row,index)=>{const s=stateOf(row);return {rank:index+1,nickname:row.nickname,level:1+row.cleared,animal:s.animal,equipped:s.equipped,title:index===0?'PYTHON 마스터 !!':s.bossWins.includes(17)?'시계열 정복자':s.bossWins.includes(11)?'EDA 보스 파괴자':s.bossWins.includes(5)?'초급 보스 파괴자':''};})});
+    return json({players:(rows.results||[]).map((row,index)=>{const s=stateOf(row);return {rank:index+1,nickname:row.nickname,level:1+row.cleared,animal:s.animal,equipped:s.equipped,title:index===0?'PYTHON 마스터 !!':s.bossWins.length?'제'+(Math.floor(Math.max(...s.bossWins)/6)+1)+'단계 보스 돌파자':''};})});
   }
   if(url.pathname==='/api/omok' && (request.method==='GET'||request.method==='POST')){
     const presence=await db.prepare('SELECT zone FROM presence WHERE player_id=? AND seen_at>?').bind(user.id,now()-60000).first();

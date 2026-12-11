@@ -60,6 +60,9 @@ const bridge=bridgeTasks.map(([name,npc,title,item,code,answer,hint],i)=>({name,
 bridge.push({name:'자료 마을 · EDA 입구',boss:'빈칸 투성이 데이터 덩어리',npc:'탐정 쿠키',title:'자료 마을 보스의 빈칸 암호',item:'자료 단서',span:1900,sky:['#638cb0','#c2d4d2'],grass:'#82a4a1',soil:'#627478',back:'#6b9ba2',far:'#a4babb',desc:'자료 단서를 모으고 빈칸을 세면 EDA 입구가 열려.',finish:'이제 EDA 던전으로 가서 자료의 모양과 차이를 살펴보자.',story:'관측값에서 빠진 값(None)을 제외하고 남은 숫자의 평균을 출력해 줘.',code:'values = [10, None, 20, 30, None]\nvalid = [v for v in values if v is not None]\n\n# valid의 평균을 출력해 주세요.\n',hints:['valid에는 숫자만 남아 있어.','sum(valid) / len(valid)'],answer:20,platforms:[[460,312,140],[850,285,150],[1280,300,150]],items:[[520,285],[910,258],[1340,273]],foes:[[560,40],[760,45],[990,40],[1170,45],[1400,45],[1620,50]]});
 zones.splice(6,0,...bridge);
 zones[17].boss='내일도 똑같겠지? 봇';
+const oldQuestList=zones.slice();
+const makeNewCurriculum=typeof module!=='undefined'?require('./curriculum.js').makeCurriculum:makeCurriculum;
+zones.splice(0,zones.length,...makeNewCurriculum(oldQuestList));
 const shopItems=[
  {id:'blue-coat',name:'하늘색 코트',slot:'outfit',price:20},
  {id:'pink-coat',name:'복숭아 코트',slot:'outfit',price:25},
@@ -97,14 +100,15 @@ const shopItems=[
  ,{id:'dino-hood',name:'공룡 후드 모자',slot:'head',price:28},{id:'butterfly-headband',name:'나비 머리띠',slot:'head',price:22},{id:'ugly-boots',name:'폭신 어그 부츠',slot:'accessory',price:28}
  ,{id:'narrow-shades',name:'날렵한 선글라스',slot:'accessory',price:24},{id:'heart-shades',name:'하트 선글라스',slot:'accessory',price:25},{id:'photo-bunny',name:'네컷 토끼 귀 소품',slot:'head',price:22},{id:'photo-mustache',name:'네컷 콧수염 소품',slot:'accessory',price:18},{id:'scarf-charm',name:'리본 스카프',slot:'accessory',price:20}
 ];
-const bossZones=[5,11,17],bossMax=i=>i===5?24:i===11?40:66;
-const fresh=()=>({zone:0,qs:zones.map(()=>0),bags:zones.map(()=>0),crown:false,finale:false,bossDefeated:false,bossHP:24,bossHPs:{},bossWins:[],monsterDrops:[],animal:null,coins:0,owned:[],equipped:{outfit:null,head:null,accessory:null,weapon:null,charm:null},rewardClaims:[],position:{x:103}});
+const bossZones=zones.map((z,i)=>z.boss?i:null).filter(i=>i!==null),bossMax=i=>24+Math.floor(i/6)*12;
+const fresh=()=>({curriculumVersion:2,legacyReview:[],zone:0,qs:zones.map(()=>0),bags:zones.map(()=>0),crown:false,finale:false,bossDefeated:false,bossHP:24,bossHPs:{},bossWins:[],monsterDrops:[],animal:null,coins:0,owned:[],equipped:{outfit:null,head:null,accessory:null,weapon:null,charm:null},rewardClaims:[],position:{x:103}});
 function canTravel(s,i){
- return Number.isInteger(i)&&i>=0&&i<zones.length&&(i<3||s.crown)&&s.qs.slice(0,i).every((q,n)=>q===3||(n===0&&count(s,0)===3))&&bossZones.every(b=>i<=b||s.bossWins?.includes(b));
+ return Number.isInteger(i)&&i>=0&&i<zones.length&&s.qs.slice(0,i).every(q=>q===3)&&bossZones.every(b=>i<=b||s.bossWins?.includes(b));
 }
 function restoreProgress(data){
  if(!Array.isArray(data?.qs)||!Array.isArray(data?.bags)||data.qs.length<3||data.bags.length<3)return fresh();
  const s=fresh();
+ s.legacyReview=Array.isArray(data.legacyReview)?data.legacyReview.filter(x=>Number.isInteger(x.i)&&x.i>=0&&x.i<oldQuestList.length).slice(0,18):data.curriculumVersion===2?[]:oldQuestList.map((z,i)=>data.qs[i]>=2?{i,title:z.title,story:z.story,answer:z.answer}:null).filter(Boolean);
  for(let i=0;i<zones.length;i++){
   if([0,1,2,3].includes(data.qs[i]))s.qs[i]=data.qs[i];
   if(Number.isInteger(data.bags[i]))s.bags[i]=data.bags[i]&7;
@@ -114,13 +118,13 @@ function restoreProgress(data){
   if(s.qs[i]===3&&!s.rewardClaims.includes(i))s.rewardClaims.push(i);
   if(s.qs[i]===2&&s.rewardClaims.includes(i))s.qs[i]=3;
  }
- s.crown=data.crown===true&&s.qs.slice(0,3).every(q=>q===3);
+ s.crown=data.crown===true;
  s.bossWins=Array.isArray(data.bossWins)?[...new Set(data.bossWins.filter(i=>bossZones.includes(i)))]:[];
  if(data.bossDefeated===true&&s.qs[5]===3&&!s.bossWins.includes(5))s.bossWins.push(5);
  s.bossHPs={};for(const i of bossZones){const hp=Number(data.bossHPs?.[i]);s.bossHPs[i]=s.bossWins.includes(i)?0:Number.isInteger(hp)&&hp>0&&hp<=bossMax(i)?hp:bossMax(i);}
- s.bossDefeated=s.bossWins.includes(17);s.bossHP=s.bossHPs[s.zone]??12;
+ s.bossDefeated=s.bossWins.includes(bossZones.at(-1));s.bossHP=s.bossHPs[s.zone]??12;
  s.monsterDrops=Array.isArray(data.monsterDrops)?[...new Set(data.monsterDrops.filter(x=>typeof x==='string'&&/^\d{1,2}:\d{1,2}$/.test(x)))]:[];
- s.finale=data.finale===true&&s.bossDefeated&&s.crown;
+ s.finale=data.finale===true&&s.bossDefeated;
  s.animal=animals.includes(data.animal)?data.animal:(data.animal===null?null:'rabbit');
  s.owned=Array.isArray(data.owned)?[...new Set(data.owned.filter(id=>shopItems.some(item=>item.id===id)))]:[];
  s.coins=Number.isSafeInteger(data.coins)&&data.coins>=0?data.coins:s.qs.filter(q=>q===3).length*20;
@@ -138,7 +142,8 @@ function count(s,i){return zones[i]?.questType==='climb'?(s.bags[i]&1?3:0):[0,1,
 function checkQuest(s,i,output){
  if(s.qs[i]!==1||count(s,i)!==3)return false;
  const line=String(output).trim().split(/\r?\n/).at(-1)?.trim()||'';
- if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(line)||Number(line)!==zones[i].answer)return false;
+ const expected=String(zones[i].answer).trim();
+ if(line!==expected&&!(expected!==''&&Number.isFinite(Number(expected))&&Number.isFinite(Number(line))&&Math.abs(Number(line)-Number(expected))<1e-8))return false;
  s.qs[i]=2;return true;
 }
 function claim(s,i){if(s.qs[i]!==2||s.rewardClaims.includes(i))return false;s.qs[i]=3;s.rewardClaims.push(i);s.coins+=20;return true;}

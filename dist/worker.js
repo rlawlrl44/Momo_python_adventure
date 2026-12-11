@@ -1,5 +1,7 @@
 const root = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
 let runtime;
+let coreReady=false;
+const optionalReady=new Set();
 let spent = 0, clipped = false;
 function write(line) {
   const chunk = String(line).slice(0, 6000) + '\n';
@@ -14,10 +16,28 @@ self.onmessage = async ({data}) => {
   spent = 0; clipped = false;
   let globals;
   try {
+    if(/^\s*%pip\b/m.test(data.code))throw new Error('Colab의 %pip 명령은 브라우저 편집기에서 실행할 수 없어요. 위 환경 준비 코드는 Colab에서 실행하고, 여기에는 파이썬 풀이만 입력해 주세요.');
     if (!runtime) {
       postMessage({type:'status', text:'Python 처음 불러오는 중…'});
       importScripts(root+'pyodide.js');
       runtime = await loadPyodide({indexURL:root});
+    }
+    if(!coreReady){
+      postMessage({type:'status', text:'NumPy · Pandas · Matplotlib을 처음 준비하는 중…'});
+      await runtime.loadPackage(['numpy','pandas','matplotlib']);
+      coreReady=true;
+    }
+    if(!optionalReady.has('seaborn')&&/\b(?:import\s+seaborn|from\s+seaborn\s+import)\b/.test(data.code)){
+      postMessage({type:'status',text:'Seaborn을 준비하는 중…'});
+      await runtime.loadPackage('micropip');
+      await runtime.runPythonAsync('import micropip; await micropip.install("seaborn")');
+      optionalReady.add('seaborn');
+    }
+    if(!optionalReady.has('plotly')&&/\b(?:import\s+plotly|from\s+plotly\s+import)\b/.test(data.code)){
+      postMessage({type:'status',text:'Plotly를 준비하는 중…'});
+      await runtime.loadPackage('micropip');
+      await runtime.runPythonAsync('import micropip; await micropip.install("plotly")');
+      optionalReady.add('plotly');
     }
     runtime.setStdout({batched:write});
     runtime.setStderr({batched:write});
@@ -27,6 +47,9 @@ self.onmessage = async ({data}) => {
     globals = runtime.toPy({});
     await runtime.runPythonAsync(`import os, sys
 os.environ['MPLBACKEND'] = 'Agg'
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
 def display(*values):
     for value in values:
         print(value.to_string() if hasattr(value, "to_string") else value)
