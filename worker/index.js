@@ -1,7 +1,7 @@
 // The build script embeds the existing game assets in this Worker.
 const ASSETS = __ASSETS__;
 const encoder = new TextEncoder();
-const zoneCount = 48;
+const zoneCount=advanced.baseCount+advanced.stageCount;
 const prices = {'blue-coat':20,'pink-coat':25,'red-bow':15,'yellow-hat':25,'star-glasses':20,'green-bag':15,'mint-coat':25,'purple-cape':30,'sunny-vest':25,'blue-cap':20,'flower-pin':15,'moon-crown':30,'heart-necklace':15,'cloud-bag':25,'star-wand':30,'leaf-sword':18,'rainbow-staff':38,'moon-hammer':32,'coral-coat':28,'sky-overalls':27,'straw-hat':22,'star-clip':18,'pearl-necklace':22,'orange-satchel':20,'dujjonku':25,'wax-ball':35,'spring-bibimbap':28,'bukangi':40,'fruit-mochi':38,'pizza-sulgi':32,'meringue-roll':30,'godiva-crepe':45,'penguin-pajamas':35,'leopard-dress':38,'trench-coat':34,'dino-suit':42,'cloud-hoodie':30,'dino-hood':28,'butterfly-headband':22,'ugly-boots':28,'narrow-shades':24,'heart-shades':25,'photo-bunny':22,'photo-mustache':18,'scarf-charm':20};
 const dropItems=['blue-coat','pink-coat','red-bow','yellow-hat','star-glasses','green-bag','mint-coat','purple-cape','sunny-vest','blue-cap','flower-pin','moon-crown','heart-necklace','cloud-bag','star-wand','leaf-sword','rainbow-staff','moon-hammer','coral-coat','sky-overalls','straw-hat','star-clip','pearl-necklace','orange-satchel','penguin-pajamas','leopard-dress','trench-coat','dino-suit','cloud-hoodie','dino-hood','butterfly-headband','ugly-boots','narrow-shades','heart-shades','photo-bunny','photo-mustache','scarf-charm'];
 const foeCounts=__FOE_COUNTS__;
@@ -21,9 +21,10 @@ function safeState(input) {
   state.zone = Number.isInteger(state.zone) && state.zone >= 0 && state.zone < zoneCount ? state.zone : 0;
   state.qs = Array.from({length:zoneCount},(_,i)=>[0,1,2,3].includes(state.qs[i])?state.qs[i]:0);
   state.bags = Array.from({length:zoneCount},(_,i)=>Number.isInteger(state.bags[i])?state.bags[i]&7:0);
-  state.rewardClaims = Array.isArray(state.rewardClaims) ? [...new Set(state.rewardClaims.filter(i => Number.isInteger(i) && i >= 0 && i < zoneCount))] : [];
+  state.rewardClaims = Array.isArray(state.rewardClaims) ? [...new Set(state.rewardClaims.filter(i => Number.isInteger(i) && i >= 0 && i < advanced.baseCount))] : [];
   if(Array.isArray(state.legacyReview))state.legacyReview=state.legacyReview.filter(x=>x&&Number.isInteger(x.i)&&x.i>=0&&x.i<18).slice(0,18).map(x=>({i:x.i,title:String(x.title||'').slice(0,120),story:String(x.story||'').slice(0,600),answer:x.answer}));
-  state.bossWins=Array.isArray(state.bossWins)?[...new Set(state.bossWins.filter(i=>i%6===5&&i<zoneCount))]:[];
+  state.bossWins=Array.isArray(state.bossWins)?[...new Set(state.bossWins.filter(i=>i>=0&&i%6===5&&i<advanced.baseCount))]:[];
+  state.advancedClaims=advanced.cleanClaims(state.advancedClaims);
   state.bossHPs=state.bossHPs&&typeof state.bossHPs==='object'?state.bossHPs:{};
   state.monsterDrops=Array.isArray(state.monsterDrops)?[...new Set(state.monsterDrops.filter(x=>typeof x==='string'&&/^\d{1,2}:\d{1,2}$/.test(x)))]:[];
   state.coins = Number.isSafeInteger(state.coins) && state.coins >= 0 ? Math.min(state.coins, 100000) : 0;
@@ -101,6 +102,8 @@ async function api(request, env, url) {
     const incoming=safeState((await bodyJSON(request)).progress);
     if(!incoming)return bad('저장할 진행 기록을 확인해 주세요.');
     const old=stateOf(user);
+    incoming.advancedClaims=old.advancedClaims||[];
+    if(advanced.isDungeon(incoming.zone)&&!advanced.unlocked(old,advanced.stageOf(incoming.zone)))incoming.zone=old.zone;
     const claims=await db.prepare('SELECT zone FROM quest_rewards WHERE player_id=?').bind(user.id).all();
     for(const {zone} of claims.results||[]){incoming.qs[zone]=3;if(!incoming.rewardClaims.includes(zone))incoming.rewardClaims.push(zone);}
     for(let i=0;i<zoneCount;i++)incoming.qs[i]=Math.max(old.qs[i],incoming.qs[i]);
@@ -116,17 +119,39 @@ async function api(request, env, url) {
     for(const slot of ['outfit','head','accessory','weapon','charm'])if(!incoming.owned.includes(incoming.equipped?.[slot]))incoming.equipped[slot]=null;
     const earned=Math.max(0,incoming.coins-(old.coins-cost));
     incoming.coins=Math.min(100000,old.coins-cost+Math.min(30,earned));
-    await db.prepare('UPDATE players SET state_json=? WHERE id=?').bind(JSON.stringify(incoming),user.id).run();
+    const saved=await db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?').bind(JSON.stringify(incoming),user.id,user.state_json).run();
+    if(saved.meta?.changes!==1)return bad('진행을 동시에 저장 중이에요. 잠시 후 다시 시도해 주세요.',409);
     return json({ok:true,progress:incoming});
   }
-  if(url.pathname === '/api/reward' && request.method === 'POST'){
+  if(url.pathname === '/api/advanced/reward' && request.method === 'POST'){
+    const {id,output}=await bodyJSON(request),q=advanced.quest(id);
+    if(!q)return bad('심화 문제를 확인해 주세요.');
+    let row=user;
+    for(let attempt=0;attempt<4;attempt++){
+      const progress=stateOf(row);
+      if(!advanced.unlocked(progress,q.stage))return bad('먼저 이 단계의 보스를 클리어해 주세요.',403);
+      progress.advancedClaims=advanced.cleanClaims(progress.advancedClaims);
+      if(progress.advancedClaims.includes(id))return json({claimed:false,progress});
+      if(advanced.next(progress,q.stage)?.id!==id)return bad('아직 진행 중인 문제를 먼저 풀어 주세요.',409);
+      if(!advanced.validAnswer(output,q.answer))return bad('결과가 문제의 답과 일치하지 않아요.');
+      progress.advancedClaims.push(id);
+      progress.coins=Math.min(100000,progress.coins+30);
+      const saved=await db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?').bind(JSON.stringify(progress),row.id,row.state_json).run();
+      if(saved.meta?.changes===1)return json({claimed:true,progress});
+      row=await db.prepare('SELECT * FROM players WHERE id=?').bind(row.id).first();
+      if(!row)break;
+    }
+    return bad('동시에 저장 중이에요. 잠시 후 보상을 다시 눌러 주세요.',409);
+  }
+  if(url.pathname === '/api/reward'  && request.method === 'POST'){
     const input=await bodyJSON(request),zone=Number(input.zone);
-    if(!Number.isInteger(zone)||zone<0||zone>=zoneCount)return bad('퀘스트를 확인해 주세요.');
+    if(!Number.isInteger(zone)||zone<0||zone>=advanced.baseCount)return bad('퀘스트를 확인해 주세요.');
     const current=stateOf(user),provided=safeState(input.progress);
     if(current.qs[zone]<2 && provided?.qs[zone]!==2)return bad('문제를 완료한 뒤 보상을 받을 수 있어요.');
     const inserted=await db.prepare('INSERT OR IGNORE INTO quest_rewards(player_id,zone) VALUES(?,?)').bind(user.id,zone).run();
     const fresh=inserted.meta?.changes===1;
     const updated=fresh?(provided||current):current;
+    updated.advancedClaims=current.advancedClaims||[];
     updated.qs[zone]=3;if(!updated.rewardClaims.includes(zone))updated.rewardClaims.push(zone);
     updated.coins=fresh?Math.max(current.coins,updated.coins)+20:current.coins;
     await db.prepare('UPDATE players SET state_json=? WHERE id=?').bind(JSON.stringify(updated),user.id).run();
@@ -138,15 +163,17 @@ async function api(request, env, url) {
     const current=await db.prepare('SELECT zone FROM presence WHERE player_id=? AND seen_at>?').bind(user.id,now()-45000).first();
     if(current?.zone!==zone)return bad('현재 맵에서만 아이템을 얻을 수 있어요.',403);
     const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(user.nickname+':'+zone+':'+foe)));
-    if(hash[0]%10>=3)return json({dropped:false});
+    if(advanced.isDungeon(zone)?(crypto.getRandomValues(new Uint16Array(1))[0]>=26522):hash[0]%10>=3)return json({dropped:false});
     const progress=stateOf(user),item=Array.from({length:dropItems.length},(_,n)=>dropItems[(hash[1]+n)%dropItems.length]).find(id=>!progress.owned.includes(id));
     if(!item)return json({dropped:false});
     const inserted=await db.prepare('INSERT OR IGNORE INTO monster_drops(player_id,zone,foe,item_id) VALUES(?,?,?,?)').bind(user.id,zone,foe,item).run();
     if(inserted.meta?.changes!==1)return json({dropped:false});
-    progress.monsterDrops.push(zone+':'+foe);
-    if(!progress.owned.includes(item))progress.owned.push(item);
-    await db.prepare('UPDATE players SET state_json=? WHERE id=?').bind(JSON.stringify(progress),user.id).run();
-    return json({dropped:true,item,progress});
+    await db.prepare(`UPDATE players SET state_json=json_set(state_json,
+      '$.monsterDrops',json_insert(COALESCE(json_extract(state_json,'$.monsterDrops'),'[]'),'$[#]',?),
+      '$.owned',CASE WHEN EXISTS (SELECT 1 FROM json_each(state_json,'$.owned') WHERE value=?) THEN json_extract(state_json,'$.owned')
+                    ELSE json_insert(COALESCE(json_extract(state_json,'$.owned'),'[]'),'$[#]',?) END)
+      WHERE id=?`).bind(zone+':'+foe,item,item,user.id).run();
+    return json({dropped:true,item,progress:stateOf(await db.prepare('SELECT state_json FROM players WHERE id=?').bind(user.id).first())});
   }
   if(url.pathname==='/api/ranking' && request.method==='GET'){
     const rows=await db.prepare("SELECT p.nickname,p.state_json,(SELECT COUNT(*) FROM json_each(p.state_json,'$.qs') WHERE value=3) AS cleared FROM players p ORDER BY cleared DESC,COALESCE((SELECT MAX(rowid) FROM quest_rewards WHERE player_id=p.id),9223372036854775807) ASC,p.nickname COLLATE NOCASE ASC LIMIT 20").all();
@@ -188,6 +215,7 @@ async function api(request, env, url) {
   if(url.pathname === '/api/presence' && request.method === 'POST'){
     const input=await bodyJSON(request),zone=Number(input.zone),x=Number(input.x);
     if(!Number.isInteger(zone)||zone<0||zone>=zoneCount||!Number.isFinite(x))return bad('위치를 확인해 주세요.');
+    if(advanced.isDungeon(zone)&&!advanced.unlocked(stateOf(user),advanced.stageOf(zone)))return bad('먼저 이 단계의 보스를 클리어해 주세요.',403);
     const existing=await db.prepare('SELECT player_id FROM presence WHERE player_id=? AND seen_at>?').bind(user.id,now()-60000).first();
     if(!existing){const count=await db.prepare('SELECT COUNT(*) AS total FROM presence WHERE seen_at>?').bind(now()-60000).first();if(count.total>=100)return bad('현재 100명이 접속 중이에요. 잠시 후 다시 들어와 주세요.',503);}
     await db.prepare('INSERT INTO presence(player_id,zone,x,seen_at) VALUES(?,?,?,?) ON CONFLICT(player_id) DO UPDATE SET zone=excluded.zone,x=excluded.x,seen_at=excluded.seen_at').bind(user.id,zone,Math.max(20,Math.min(1900,Math.round(x))),now()).run();
@@ -280,7 +308,7 @@ async function api(request, env, url) {
   }
   return bad('요청한 기능을 찾지 못했어요.',404);
 }
-const types={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',svg:'image/svg+xml',png:'image/png',webp:'image/webp'};
+const types={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',svg:'image/svg+xml',png:'image/png',webp:'image/webp',txt:'text/plain; charset=utf-8'};
 export default {
  async fetch(request,env){
   const url=new URL(request.url);
@@ -290,6 +318,6 @@ export default {
   const path=url.pathname==='/'?'index.html':decodeURIComponent(url.pathname.slice(1));
   const asset=ASSETS[path];if(!asset)return new Response('Not found',{status:404});
   const binary=Uint8Array.from(atob(asset),c=>c.charCodeAt(0));
-  return new Response(binary,{headers:{'content-type':types[path.split('.').at(-1)]||'application/octet-stream','cache-control':'public, max-age=300'}});
+  return new Response(binary,{headers:{'content-type':types[path.split('.').at(-1)]||'application/octet-stream','cache-control':/\.(html|js|css)$/.test(path)?'no-cache':'public, max-age=300'}});
  }
 };

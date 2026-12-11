@@ -9,7 +9,7 @@ function collect(directory,prefix=''){
   if(entry.name==='server')continue;
   const filename=prefix+entry.name,path=join(directory,entry.name);
   if(entry.isDirectory()){collect(path,filename+'/');continue;}
-  if(!['.html','.js','.css','.svg','.png','.webp'].includes(extname(entry.name)))continue;
+  if(!['.html','.js','.css','.svg','.png','.webp','.txt'].includes(extname(entry.name)))continue;
   assets[filename]=readFileSync(path).toString('base64');
  }
 }
@@ -17,7 +17,8 @@ collect(publicDir.pathname);
 if(!assets['index.html'])throw new Error('Game page is missing');
 const {zones}=createRequire(import.meta.url)('../dist/world.js');
 const source=readFileSync(new URL('../worker/index.js',import.meta.url),'utf8');
-const built=source.replace('const ASSETS = __ASSETS__;',`const ASSETS = ${JSON.stringify(assets)};`).replace('__FOE_COUNTS__',JSON.stringify(zones.map(z=>z.foes.length)));
+const advanced=readFileSync(new URL('../dist/advanced.js',import.meta.url),'utf8');
+const built=advanced+'\n'+source.replace('const ASSETS = __ASSETS__;',`const ASSETS = ${JSON.stringify(assets)};`).replace('__FOE_COUNTS__',JSON.stringify(zones.map(z=>z.foes.length)));
 const target=new URL('../dist/server/',import.meta.url);mkdirSync(target,{recursive:true});
 writeFileSync(new URL('index.js',target),built);
 writeFileSync(new URL('package.json',target),'{"type":"module"}\n');

@@ -28,10 +28,11 @@ function flushSync(){
 function commit(){state.position={x:Math.round(px.x)};if(!save(key,JSON.stringify(state)))flash('이 브라우저에서는 진행을 저장할 수 없어요.');queueSync();}
 let camera=0, jump=false, downHeld=false, now=0, toastUntil=0, prev=0, worker=null, token=0, sound, lastAttack=-2000, burst=null, dropUntil=0,altJumpTimer=null;
 let defeated=new Set(),drops=[];
-const skills=[{id:'tap',name:'반짝 콩알',level:2,range:100,damage:1,color:'#ffe3a1',cooldown:680},{id:'star',name:'별빛 파동',level:3,range:140,damage:2,color:'#cfa7f4',cooldown:820},{id:'breeze',name:'바람 소용돌이',level:5,range:175,damage:3,color:'#8ee7d6',cooldown:920},{id:'rainbow',name:'무지개 폭발',level:7,range:215,damage:4,color:'#ff9ac2',cooldown:1100},{id:'meteor',name:'데이터 유성우',level:10,range:250,damage:5,color:'#ffc574',cooldown:1250},{id:'storm',name:'시간의 폭풍',level:14,range:285,damage:6,color:'#a8d8ff',cooldown:1450}];
+const skills=[{id:'tap',name:'반짝 콩알',level:1,range:100,damage:1,color:'#ffe3a1',cooldown:680},{id:'star',name:'별빛 파동',level:2,range:140,damage:2,color:'#cfa7f4',cooldown:820},{id:'breeze',name:'바람 소용돌이',level:3,range:175,damage:3,color:'#8ee7d6',cooldown:920},{id:'rainbow',name:'무지개 폭발',level:4,range:215,damage:4,color:'#ff9ac2',cooldown:1100},{id:'meteor',name:'데이터 유성우',level:5,range:250,damage:5,color:'#ffc574',cooldown:1250},{id:'storm',name:'시간의 폭풍',level:6,range:285,damage:6,color:'#a8d8ff',cooldown:1450}];
 const input={left:new Set(),right:new Set()};const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
-const npcX=195, gateX=()=>active().span-107, finalZone=zones.length-1, foeHP=[];
-const foeMax=()=>Math.max(1,Math.ceil(1+state.zone/3));
+const npcX=195, gateX=()=>active().span-107, finalZone=advanced.baseCount-1, foeHP=[];
+const bountyZone=()=>advanced.isDungeon(state.zone)?advanced.bossFor(advanced.stageOf(state.zone)):state.zone;
+const foeMax=()=>Math.max(1,Math.ceil(1+bountyZone()/3));
 function resetFoes(){foeHP.splice(0,foeHP.length,...active().foes.map(()=>foeMax()));}
 resetFoes();
 function flash(msg,ms=2200){ui.toast.textContent=msg;toastUntil=performance.now()+ms;}
@@ -41,17 +42,17 @@ function chime(freq=520){
 function status(){
  const i=state.zone,z=active(),q=state.qs[i],n=count(state,i),xp=experience(state),lv=1+Math.floor(xp/90);
  ui.level.textContent='Lv. '+lv;ui.rank.textContent=state.bossWins.length?'제'+(Math.floor(Math.max(...state.bossWins)/6)+1)+'단계 보스 돌파자':'새싹 탐험가';
- ui.coin.textContent='🪙 '+state.coins;
+ ui.coin.textContent=String(state.coins);ui.coin.setAttribute('aria-label','보유 코인 '+state.coins+'개');
  const unlocked=skills.filter(skill=>lv>=skill.level),chosen=ui['skill-select'].value;
- ui['skill-select'].replaceChildren(...(unlocked.length?unlocked.map(skill=>{const option=node('option',skill.name+' · Lv. '+skill.level);option.value=skill.id;return option;}):[Object.assign(node('option','Lv. 2에 해금'),{value:''})]));
+ ui['skill-select'].replaceChildren(...(unlocked.length?unlocked.map(skill=>{const option=node('option',skill.name+' · Lv. '+skill.level);option.value=skill.id;return option;}):[Object.assign(node('option','Lv. 1에 해금'),{value:''})]));
  ui['skill-select'].value=unlocked.some(skill=>skill.id===chosen)?chosen:(unlocked.at(-1)?.id||'');
  ui['skill-select'].disabled=ui.attack.disabled=document.getElementById('basic-attack').disabled=!unlocked.length;
- ui['skill-tip'].textContent=unlocked.length?'Ctrl 기본 공격 · F 선택 스킬 · 숫자 1~'+unlocked.length+'로 선택 · 몬스터 코인과 장비 획득':'Lv. 2부터 Ctrl 기본 공격이 열려요.';
+ ui['skill-tip'].textContent=unlocked.length?'Ctrl 기본 공격 · F 선택 스킬 · 숫자 1~'+unlocked.length+'로 선택 · 몬스터 코인과 장비 획득':'Lv. 1부터 Ctrl 기본 공격이 열려요.';
  ui.avatar.textContent=({rabbit:'🐰',tiger:'🐯',lion:'🦁',fox:'🦊',bear:'🐻',cat:'🐱'})[state.animal]||'🐰';
  ui.xp.value=state.finale?90:xp%90;ui.xp.title='누적 '+xp+' XP';ui.health.setAttribute('aria-valuenow',px.hp);ui.health.dataset.danger=String(px.hp===1);
  ui.health.setAttribute('aria-valuetext','하트 3개 중 '+px.hp+'개 남음');
  ui.health.querySelectorAll('.heart').forEach((heart,n)=>heart.classList.toggle('empty',n>=px.hp));
- ui.area.textContent=z.name;ui.objective.textContent=q===0?z.npc+'에게 퀘스트 받기':q===1?(n<3?(z.questType==='climb'?'높은 발판 끝의 보물 찾기':z.item+' '+n+' / 3'):'NPC에게 돌아가 코딩 시작'):q===2?'정답 확인 후 보상 받기':bossZones.includes(i)?(state.bossWins.includes(i)?'보스 처치! 깃발 앞에서 ↑':z.boss+' · 남은 HP '+state.bossHPs[i]):'오른쪽 포털 앞에서 ↑로 이동';
+ ui.area.textContent=z.name;ui.objective.textContent=advanced.isDungeon(i)?'안내원에게 ↑ · '+(advanced.next(state,advanced.stageOf(i))?'새 심화 문제 풀기':'준비된 문제 모두 완료'):q===0?z.npc+'에게 퀘스트 받기':q===1?(n<3?(z.questType==='climb'?'높은 발판 끝의 보물 찾기':z.item+' '+n+' / 3'):'NPC에게 돌아가 코딩 시작'):q===2?'정답 확인 후 보상 받기':bossZones.includes(i)?(state.bossWins.includes(i)?'보스 처치! 깃발 앞에서 ↑':z.boss+' · 남은 HP '+state.bossHPs[i]):'오른쪽 포털 앞에서 ↑로 이동';
 }
 function screenWidth(){return matchMedia('(max-width:680px)').matches?650:960;}
 function portalMarker(x,type){return {x,r:68,type};}
@@ -63,7 +64,7 @@ function nearby(){
  if(state.zone>0)a.push(portalMarker(48,'back'));
  return a.filter(m=>Math.abs(px.x-m.x)<m.r&&px.y>GROUND-75).sort((x,y)=>Math.abs(px.x-x.x)-Math.abs(px.x-y.x))[0];
 }
-function hints(){const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({npc:active().npc+' · ↑',gate:bossZones.includes(state.zone)?(state.bossWins.includes(state.zone)?'보스 깃발 · ↑':'보스 · 방패를 풀고 공격'):'포털 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'2026 스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
+function hints(){const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({npc:active().npc+' · ↑',gate:advanced.isDungeon(state.zone)?'던전 출구 · ↑':bossZones.includes(state.zone)?(state.bossWins.includes(state.zone)?'보스 깃발 · ↑':'보스 · 방패를 풀고 공격'):'포털 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'2026 스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
 function resetKeys(){input.left.clear();input.right.clear();jump=false;downHeld=false;clearTimeout(altJumpTimer);}
 function travel(i){
  if(!canTravel(state,i))return false; const back=i<state.zone;state.zone=i;
@@ -318,7 +319,7 @@ function questJournal(){
   list.append(entry);
  }
  for(let i=0;i<zones.length;i++){
-  if(state.qs[i]!==3&&state.qs[i]!==2&&i!==state.zone)continue;
+  if(advanced.isDungeon(i)||state.qs[i]!==3&&state.qs[i]!==2&&i!==state.zone)continue;
   if(state.qs[i]>=2&&state.legacyReview?.some(old=>old.i===i))continue;
   const z=zones[i],entry=node('details','','journal-entry'),heading=node('summary',z.name+' · '+(state.qs[i]>=2?'완료':'진행 중'));
   entry.append(heading,node('p',z.title+' · '+z.story),node('strong','수정되지 않는 문제 데이터'),node('pre',z.setup||''));
@@ -326,6 +327,17 @@ function questJournal(){
   if(saved)entry.append(node('strong','내가 작성한 코드'),node('pre',saved));
   if(state.qs[i]>=2){entry.append(node('p','목표 답: '+z.answer));if(z.solution)entry.append(node('strong','풀이 예시'),node('pre',z.solution));}
   list.append(entry);
+ }
+ for(let stage=0;stage<advanced.stageCount;stage++){
+  const records=(state.advancedClaims||[]).map(advanced.quest).filter(p=>p?.stage===stage);
+  if(!records.length)continue;
+  const group=node('details','','journal-entry');group.append(node('summary',advanced.names[stage]+' 심화 · '+records.length+'문제 완료'));
+  group.addEventListener('toggle',()=>{if(!group.open||group.children.length>1)return;for(const q of records){
+    const item=node('details','','journal-entry');item.append(node('summary',q.title),node('p',q.story),node('pre',q.setup));
+    const saved=read(key+'.advanced.'+q.id);if(saved)item.append(node('strong','이 기기에서 작성한 코드'),node('pre',saved));
+    item.append(node('strong','풀이 예시'),node('pre',q.solution),node('p','목표 답: '+q.answer));group.append(item);
+  }});
+  list.append(group);
  }
  if(!list.children.length)list.append(node('p','첫 퀘스트를 시작하면 여기에 기록이 나타나요.'));
  ui.panel.append(list);
@@ -341,7 +353,8 @@ function map(){
  const colors=[['#e9f5dc','#9bcbb0','#729b7c'],['#e8f2ed','#a3caba','#6e9e9e'],['#e7ecf5','#a3b8d1','#7386b2']];
  const groups=curriculumChapters.map((chapter,i)=>[chapter.name+'의 길',...colors[i%3]]);
  const spots=[[90,220],[245,135],[395,220],[555,125],[710,215],[855,125]];
- let page=Math.floor(state.zone/6);
+ let page=advanced.isDungeon(state.zone)?advanced.stageOf(state.zone):Math.floor(state.zone/6);
+ const dungeonSlot=node('div','','dungeon-choice');ui.panel.append(dungeonSlot);
  function drawPage(){
   const [title,sky,hill,shade]=groups[page],c=canvas.getContext('2d'),unlocked=zones.map((z,i)=>({z,i})).filter(({i})=>Math.floor(i/6)===page&&canTravel(state,i));
   c.clearRect(0,0,920,330);
@@ -365,6 +378,8 @@ function map(){
    const [x,y]=spots[i%6],pin=action('',()=>travel(i),'map-pin'),dot=node('span',i===state.zone?'★':'●','map-pin-dot'),name=node('span',z.name,'map-pin-name');
    pin.style.left=x/920*100+'%';pin.style.top=y/330*100+'%';pin.setAttribute('aria-label',z.name+(i===state.zone?' · 현재 위치':' · 이동'));pin.setAttribute('aria-current',i===state.zone?'location':'false');pin.append(dot,name);pins.append(pin);
   }
+  const unlockedDungeon=advanced.unlocked(state,page);
+  dungeonSlot.replaceChildren(unlockedDungeon?action(advanced.names[page]+' 심화 던전 입장',()=>travel(advanced.baseCount+page)):node('p','이 단계의 보스를 클리어하면 심화 던전이 열려요.'));
   caption.textContent='현재 위치: '+active().name+' · 이 페이지에서 방문 가능한 지역 '+unlocked.length+'곳';
   for(const button of chapters.children)button.setAttribute('aria-pressed',String(Number(button.dataset.page)===page));
  }
@@ -504,20 +519,21 @@ function attack(skillId){
  active().foes.forEach((foe,index)=>{
   if(defeated.has(index)||Math.abs(px.x-enemyX(foe,now))>skill.range||Math.abs(px.y-GROUND)>95)return;
   foeHP[index]=Math.max(0,foeHP[index]-skill.damage);if(foeHP[index]>0)return;
-  defeated.add(index);drops.push({x:enemyX(foe,now),value:2+Math.floor(state.zone/3)});hits++;void maybeDrop(index);
+  defeated.add(index);drops.push({x:enemyX(foe,now),value:2+Math.floor(bountyZone()/3)+advanced.bonusCoin(state.zone,index)});hits++;void maybeDrop(index);
  });
  if(bossZones.includes(state.zone)&&state.qs[state.zone]===3&&!state.bossWins.includes(state.zone)&&Math.abs(px.x-gateX())<skill.range+35&&Math.abs(px.y-GROUND)<100){
   const i=state.zone;state.bossHPs[i]=Math.max(0,state.bossHPs[i]-skill.damage);
   if(state.bossHPs[i]===0){state.bossWins.push(i);state.bossDefeated=i===finalZone;state.coins+=20+i*2;flash(active().boss+' 처치! 새로운 칭호 획득!',3500);}
   else flash(active().boss+' 남은 HP '+state.bossHPs[i],1800);
   commit();status();chime(920);
+  if(state.bossWins.includes(i))bossChoices(i);
  }
  if(hits)flash('슬라임 '+hits+'마리 처치! 떨어진 코인을 주워요.',1700);
 }
 async function maybeDrop(index){
  const i=state.zone,key=i+':'+index;if(state.monsterDrops.includes(key)||i===0)return;
  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(nickname+':'+i+':'+index)));
- if(bytes[0]%10>=3)return;
+ if(!advanced.isDungeon(i)&&bytes[0]%10>=3)return;
  try{const result=await apiRequest('drop',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({zone:i,foe:index})});
   if(result.dropped){state.monsterDrops.push(key);if(!state.owned.includes(result.item))state.owned.push(result.item);commit();flash('장비 드롭! '+shopItems.find(item=>item.id===result.item)?.name+' · 장비창에서 확인',3000);}
  }catch{}
@@ -525,6 +541,37 @@ async function maybeDrop(index){
 ui.attack.addEventListener('click',()=>attack());
 document.getElementById('basic-attack').addEventListener('click',()=>attack('tap'));
 document.getElementById('drop-platform').addEventListener('click',()=>{dropUntil=performance.now()+420;});
+function bossChoices(i){
+ const stage=Math.floor(i/6);
+ show('보스 클리어',i===finalZone?'원정대 깃발을 올렸어!':'다음 길이 열렸어요!','심화 던전은 선택이에요. 지금 들어가거나 다음 단계로 넘어가고 나중에 지도에서 돌아올 수 있어요.');
+ if(i===finalZone&&!state.finale){state.finale=true;commit();status();}
+ const enter=action('심화 던전 입장',async()=>{
+  enter.disabled=true;await flushSync();if(!travel(advanced.baseCount+stage))enter.disabled=false;
+ });
+ ui.panel.append(enter,i<finalZone?action('다음 단계',()=>travel(i+1)):action('계속 탐험하기',hide,''));
+}
+function advancedBoard(stage){
+ const q=advanced.next(state,stage),cleared=(state.advancedClaims||[]).filter(id=>id.startsWith('a'+stage+'-')).length;
+ if(q){notebook(state.zone,q);return;}
+ show('선택형 심화 던전', '새 문제가 없어요', '준비된 '+cleared+'문제를 모두 풀었어요. 완료한 문제는 Q 퀘스트 기록에서 다시 볼 수 있어요.');
+ ui.panel.append(action('보스 맵으로 돌아가기',()=>travel(advanced.bossFor(stage))));
+}
+function advancedSolved(q,code,out,editor,run){
+ editor.readOnly=true;run.disabled=true;
+ const card=node('div','','answer-review');
+ card.append(node('strong','맞았어요!'),node('p','내가 출력한 답: '+q.answer),node('pre',code),node('strong','풀이 예시'),node('pre',q.solution));
+ const claim=action('보상 받기 · Enter · 30코인',async()=>{
+  if(claim.disabled)return;claim.disabled=true;
+  try{
+   await flushSync();
+   const r=await apiRequest('advanced/reward',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:q.id,output:out})});
+   Object.assign(state,restoreProgress(r.progress));save(key,JSON.stringify(state));status();
+   card.append(node('p',r.claimed?'30코인을 받았어요.':'이미 보상을 받은 문제예요.'),action('다음 심화 문제',()=>advancedBoard(q.stage)),action('던전 계속 둘러보기',hide,''));
+   claim.remove();chime(720);
+  }catch(err){claim.disabled=false;flash(err.message);}
+ });
+ claim.dataset.rewardClaim='true';card.append(claim);ui.panel.append(card);claim.focus();
+}
 function interact(){
  if(ui.modal.open)return;
  const p=nearby(),i=state.zone,z=active(),q=state.qs[i];
@@ -534,10 +581,12 @@ function interact(){
  if(p.type==='omok'){void openOmok();return;}
  if(p.type==='ranking'){void openRanking();return;}
  if(p.type==='photo'){openPhoto();return;}
+ if(advanced.isDungeon(i)){const stage=advanced.stageOf(i);if(p.type==='npc')advancedBoard(stage);else if(p.type==='back'||p.type==='gate')travel(advanced.bossFor(stage));return;}
  if(p.type==='back'){travel(i-1);return;}
  if(p.type==='gate'){
   if(q!==3){flash('이 지역의 퀘스트를 먼저 완료해요.');return;}
   if(bossZones.includes(i)&&!state.bossWins.includes(i)){flash('코드로 방패를 풀고 스킬로 보스의 HP를 줄여 주세요.',2500);return;}
+  if(bossZones.includes(i)){bossChoices(i);return;}
    if(i<finalZone){travel(i+1);return;}
   if(!state.finale){state.finale=true;commit();status();chime(880);}
   show('최종 보스 완료','원정대 깃발을 올렸어!', '기초 문법부터 EDA까지 여덟 단계를 마쳤어요. 지도와 Q 복습창에서 언제든 다시 둘러볼 수 있어요.');
@@ -557,14 +606,14 @@ function interact(){
  if(q===2){reopenCorrectAnswer(i);return;}
  show('완료한 퀘스트',z.npc,z.finish);
 }
-function notebook(i){
- const z=zones[i];
- show('코딩 퀘스트 · Lv. '+(i+1)+' · '+z.name,z.title,z.story);
+function notebook(i,extra){
+ const z=extra||zones[i],draft=extra?key+'.advanced.'+z.id:key+'.v2.code.'+i;
+ show(extra?advanced.names[z.stage]+' 심화 던전 · 30코인':'코딩 퀘스트 · Lv. '+(i+1)+' · '+z.name,z.title,z.story);
  const fixed=node('section','','quest-fixed'),setup=node('pre',z.setup||'','quest-setup');
  fixed.append(node('strong','문제 데이터 · 수정되지 않아요'),setup);
  const colab=node('details','','colab-setup');colab.append(node('summary','모든 퀘스트 공통 · Colab 환경 준비 코드'),node('pre','%pip install koreanize-matplotlib -q  # 그래프 한글 글꼴\nimport os  # 폴더와 파일\nimport numpy as np  # 숫자 배열\nimport pandas as pd  # 표\nimport matplotlib.pyplot as plt  # 그래프\nimport seaborn as sns  # 통계 그래프\nimport plotly.express as px  # 대화형 그래프\nimport koreanize_matplotlib  # 한글 글꼴'));
- const editor=node('textarea');editor.value=read(key+'.v2.code.'+i)??z.code;editor.setAttribute('aria-label','Python 풀이 입력창');editor.spellcheck=false;editor.autocapitalize='off';
- editor.addEventListener('input',()=>save(key+'.v2.code.'+i,editor.value));
+ const editor=node('textarea');editor.value=read(draft)??z.code??'';editor.setAttribute('aria-label','Python 풀이 입력창');editor.spellcheck=false;editor.autocapitalize='off';
+ editor.addEventListener('input',()=>save(draft,editor.value));
  const hints=z.hints.map((hint,n)=>{const details=node('details');details.append(node('summary',n===0?'힌트 1 · 어떻게 생각할까?':'힌트 2 · 코드에 옮기기'),node('p',hint));return details;});
  const res=node('pre','여기에 실행 결과가 나와요.');res.setAttribute('aria-label','실행 결과');
  const errBox=node('div','','python-error');errBox.hidden=true;errBox.setAttribute('role','alert');
@@ -586,8 +635,10 @@ function notebook(i){
     if(!out)res.textContent=support?'준비되면 여기서 결과를 다시 볼 수 있어요.':'아직 출력된 결과가 없어요.';
     finish(support?'서두르지 않아도 괜찮아요.':'고친 다음 Ctrl+Enter로 다시 해봐요.');
    }
+   if(m.type==='plot'&&typeof m.src==='string'&&/^[A-Za-z0-9+/=]+$/.test(m.src)){const img=node('img');img.alt='코드로 만든 그래프';img.src='data:image/png;base64,'+m.src;res.after(img);img.style.maxWidth='100%';}
    if(m.type==='done'){
-    if(checkQuest(state,i,out)){commit();status();chime(650);clearTimeout(timer);showCorrectAnswer(i,code,out,editor,run);}
+    if(extra&&advanced.validAnswer(out,z.answer)){clearTimeout(timer);label.textContent='정답을 확인했어요.';advancedSolved(z,code,out,editor,run);}
+    else if(!extra&&checkQuest(state,i,out)){commit();status();chime(650);clearTimeout(timer);showCorrectAnswer(i,code,out,editor,run);}
     else finish('모모: 코드는 잘 실행됐어요. 마지막 숫자가 우리가 찾던 값인지 같이 확인해봐요.');
    }
   };
@@ -606,11 +657,54 @@ function notebook(i){
 }
 ui.talk.addEventListener('click',interact);ui.near.addEventListener('click',interact);ui.map.addEventListener('click',map);ui.shop.addEventListener('click',()=>openShop());ui['special-shop'].addEventListener('click',()=>openShop(null,true));ui.equipment.addEventListener('click',openEquipment);
 ui.jump.addEventListener('pointerdown',e=>{e.preventDefault();jump=true;});ui.jump.addEventListener('click',e=>{if(e.detail===0)jump=true;});
-for(const b of document.querySelectorAll('[data-hold]')){
- const set=input[b.dataset.hold];
- b.addEventListener('pointerdown',e=>{e.preventDefault();if(ui.modal.open)return;b.setPointerCapture(e.pointerId);set.add(e.pointerId);});
- for(const type of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(type,e=>set.delete(e.pointerId));
+function releaseDirection(pointerId){
+ input.left.delete(pointerId);
+ input.right.delete(pointerId);
 }
+for(const button of document.querySelectorAll('[data-hold]')){
+ const held=input[button.dataset.hold];
+ button.addEventListener('pointerdown',event=>{
+  if(ui.modal.open||event.button!==0||(event.pointerType==='touch'&&'ontouchstart' in window))return;
+  event.preventDefault();
+  releaseDirection(event.pointerId);
+  button.setPointerCapture(event.pointerId);
+  held.add(event.pointerId);
+ });
+ button.addEventListener('pointermove',event=>{
+  if(!held.has(event.pointerId))return;
+  const rect=button.getBoundingClientRect();
+  if(!event.buttons||event.clientX<rect.left||event.clientX>rect.right||
+     event.clientY<rect.top||event.clientY>rect.bottom)held.delete(event.pointerId);
+ });
+ button.addEventListener('lostpointercapture',event=>held.delete(event.pointerId));
+ button.addEventListener('contextmenu',event=>event.preventDefault());
+}
+for(const event of ['pointerup','pointercancel']){
+ window.addEventListener(event,e=>releaseDirection(e.pointerId),true);
+}
+function clearTouchDirections(){
+  for(const held of [input.left,input.right])
+   for(const id of held)if(typeof id==='number'||id==='touch')held.delete(id);
+}
+// Rebuild directional input from fingers still on their original buttons.
+function syncDirectionTouches(event){
+ for(const held of [input.left,input.right])held.delete('touch');
+ if(ui.modal.open)return;
+ for(const finger of event.touches){
+  const button=finger.target.closest?.('[data-hold]');
+  if(!button)continue;
+  const rect=button.getBoundingClientRect();
+  if(finger.clientX>=rect.left&&finger.clientX<=rect.right&&
+     finger.clientY>=rect.top&&finger.clientY<=rect.bottom){
+   input[button.dataset.hold].add('touch');
+  }
+ }
+}
+for(const name of ['touchstart','touchmove','touchend','touchcancel']){
+ window.addEventListener(name,syncDirectionTouches,{capture:true,passive:true});
+}
+window.addEventListener('pagehide',resetKeys);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetKeys();});
 const direction = e=>['ArrowLeft','KeyA'].includes(e.code)?'left':['ArrowRight','KeyD'].includes(e.code)?'right':null;
 addEventListener('keydown',e=>{
  if(ui.modal.open){
@@ -661,10 +755,12 @@ function step(dt){
  for(let n=drops.length-1;n>=0;n--)if(Math.abs(drops[n].x-px.x)<30&&px.y>GROUND-72){
   const amount=drops[n].value;drops.splice(n,1);state.coins+=amount;commit();status();flash('🪙 '+amount+'코인 획득!',1400);chime(820);
  }
- const w=screenWidth();camera+=(clamp(px.x-w*.38,0,z.span-w)-camera)*Math.min(.17*dt,1);hints();
+ const w=screenWidth(),targetCamera=clamp(px.x-w*.38,0,z.span-w);
+ camera=w===650?targetCamera:camera+(targetCamera-camera)*Math.min(.17*dt,1);
+ hints();
 }
 function render(){
- const w=screenWidth(),dpr=Math.min(2,Math.max(1,devicePixelRatio||1));
+ const w=screenWidth(),dpr=Math.min(w===650?1.25:2,Math.max(1,devicePixelRatio||1));
  const sw=Math.round(w*dpr),sh=Math.round(460*dpr);
  if(cv.width!==sw||cv.height!==sh){cv.width=sw;cv.height=sh;}
  ctx.setTransform(cv.width/w,0,0,cv.height/460,0,0);
@@ -673,6 +769,7 @@ function render(){
  paintedWorld.draw(ctx,{w,camera,z:active(),i:state.zone,p:px,t:now,nickname,bubbles:visibleBubbles,npcX,gateX:gateX(),q:state.qs[state.zone],s:state,enemyX,defeated,foeHP,drops,burst,hideOpenPortalLabel,peers,walk:input.left.size>0||input.right.size>0});
 }
 function frame(t){
+ if(prev&&t-prev>350)clearTouchDirections();
  const dt=Math.min(2,(t-(prev||t))/16.666);prev=t;now=t;if(toastUntil&&t>toastUntil){ui.toast.textContent='';toastUntil=0;}
  if(!ui.modal.open)step(dt);render();requestAnimationFrame(frame);
 }

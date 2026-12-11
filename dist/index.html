@@ -2,10 +2,10 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="모모를 직접 움직여 마을과 숲, 수정 동굴을 탐험하는 2D 파이썬 퀘스트 게임.">
 <title>모모의 원정대 · 잃어버린 숫자의 숲</title>
-<link rel="stylesheet" href="./game.css">
-<script defer src="./python-help.js"></script><script defer src="./curriculum.js"></script><script defer src="./world.js"></script><script defer src="./round-art.js"></script><script defer src="./game.js"></script>
+<link rel="stylesheet" href="./game.css?v=4.1.0">
+<script defer src="./python-help.js"></script><script defer src="./curriculum.js"></script><script defer src="./advanced.js"></script><script defer src="./world.js"></script><script defer src="./round-art.js?v=4.1.0"></script><script defer src="./game.js?v=4.1.0"></script>
 </head><body><main class="shell">
-<header class="top"><div><span class="series">MOMO QUEST</span><h1>모모의 원정대</h1></div><div class="header-actions"><span id="coin" aria-live="polite">🪙 0</span><button id="quests" type="button">퀘스트 · Q</button><button id="shop" type="button">상점</button><button id="special-shop" type="button">2026 스페셜</button><button id="equipment" type="button">장비창</button><button id="board" type="button">도움 게시판</button><button id="friends" type="button">친구</button><button id="chat-toggle" type="button" aria-expanded="false">채팅</button><button id="map" type="button">지도 · M</button></div></header>
+<header class="top"><div><span class="series">MOMO QUEST</span><h1>모모의 원정대</h1></div><div class="header-actions"><span id="coin" aria-live="polite" aria-label="보유 코인 0개">0</span><button id="quests" type="button">퀘스트 · Q</button><button id="shop" type="button">상점</button><button id="special-shop" type="button">2026 스페셜</button><button id="equipment" type="button">장비창</button><button id="board" type="button">도움 게시판</button><button id="friends" type="button">친구</button><button id="chat-toggle" type="button" aria-expanded="false">채팅</button><button id="map" type="button">지도 · M</button></div></header>
 <div class="screen">
 <canvas id="world" width="960" height="460" tabindex="0" aria-label="선택한 동물이 걷고 점프할 수 있는 2D 게임 화면"></canvas>
 <div class="top-ui"><div class="player"><span id="avatar" class="avatar" aria-hidden="true">🐰</span><div><b id="level">Lv. 1</b> <span id="rank">새싹 탐험가</span><div id="health" class="health" role="meter" aria-label="체력" aria-valuemin="0" aria-valuemax="3" aria-valuenow="3" aria-valuetext="하트 3개 중 3개 남음" data-danger="false"><svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.7 12.7C-.9 8.2 5.4 1.9 10 6.4l2 2 2-2c4.6-4.5 10.9 1.8 6.3 6.3Z"/></svg><svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.7 12.7C-.9 8.2 5.4 1.9 10 6.4l2 2 2-2c4.6-4.5 10.9 1.8 6.3 6.3Z"/></svg><svg class="heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.7 12.7C-.9 8.2 5.4 1.9 10 6.4l2 2 2-2c4.6-4.5 10.9 1.8 6.3 6.3Z"/></svg></div><div class="meters"><progress id="xp" value="0" max="90" aria-label="경험치"></progress></div></div></div><div class="quest"><small id="area"></small><strong id="objective"></strong></div></div>
@@ -16,9 +16,9 @@
 <div class="controls" aria-label="게임 조작">
 <div><button type="button" data-hold="left" aria-label="왼쪽으로 이동">◀</button><button type="button" data-hold="right" aria-label="오른쪽으로 이동">▶</button></div>
 <span>Alt 점프 · ↓ 누른 채 Alt 발판 내려가기 · ↑ 대화·포털 · Ctrl 공격 · F 스킬 · 채팅 Esc</span>
-<div class="controls-right"><label for="skill-select">스킬</label><select id="skill-select" aria-label="전투 스킬 선택" disabled><option value="">Lv. 2에 해금</option></select><button id="attack" type="button" disabled>스킬 · F</button><button type="button" id="basic-attack">기본 공격</button><button type="button" id="jump">점프</button><button type="button" id="drop-platform">아래로</button><button type="button" id="talk">대화·포털</button></div></div>
+<div class="controls-right"><label for="skill-select">스킬</label><select id="skill-select" aria-label="전투 스킬 선택" disabled><option value="">Lv. 1에 해금</option></select><button id="attack" type="button" disabled>스킬 · F</button><button type="button" id="basic-attack">기본 공격</button><button type="button" id="jump">점프</button><button type="button" id="drop-platform">아래로</button><button type="button" id="talk">대화·포털</button></div></div>
 <p id="skill-tip" class="skill-tip">퀘스트를 완료하면 스킬이 열려요.</p>
-<footer><span>우리 반 원정대 · ChatGPT 로그인과 닉네임 · 서버에 진행 저장 · 최대 100명 · v3.2.0</span><a href="./notebook.html">기존 실습 노트 모드</a></footer>
+<footer><span>우리 반 원정대 · ChatGPT 로그인과 닉네임 · 서버에 진행 저장 · 최대 100명 · v4.1.0</span><a href="./notebook.html">기존 실습 노트 모드</a><a href="./credits.html">제작·출처</a></footer>
 </main>
 <dialog id="modal"><section><button type="button" id="close" aria-label="닫기">×</button><div id="panel"></div></section></dialog>
 </body></html>

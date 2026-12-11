@@ -2,11 +2,12 @@ const assert=require('node:assert/strict');
 const {spawnSync}=require('node:child_process');
 const w=require('../dist/world.js');
 const s=w.fresh();
-assert.equal(w.zones.length,48);
+assert.equal(w.zones.length,56);
+assert.equal(w.zones[0].name,"달콩 마을");
 assert.deepEqual(w.bossZones,[5,11,17,23,29,35,41,47]);
-assert.equal(new Set(w.zones.map(z=>z.title)).size,48,'every map has a distinct coding objective');
+assert.equal(new Set(w.zones.slice(0,48).map(z=>z.title)).size,48,'every map has a distinct coding objective');
 assert.equal(w.canTravel(s,1),false,'collecting alone cannot skip a coding reward');
-for(let i=0;i<w.zones.length;i++){
+for(let i=0;i<48;i++){
  const z=w.zones[i];assert.equal(z.chapter,Math.floor(i/6));
  assert.ok(z.setup&&z.story&&z.solution&&z.hints.length===2);
  assert.equal(w.canTravel(s,i),true,'path unlocks in order: '+i);
@@ -18,10 +19,10 @@ for(let i=0;i<w.zones.length;i++){
  assert.equal(w.checkQuest(s,i,run.stdout),true,`${z.name}: ${run.stdout} expected ${z.answer}`);
  assert.equal(w.claim(s,i),true);assert.equal(w.claim(s,i),false);
  if(w.bossZones.includes(i)){
-  if(i+1<w.zones.length)assert.equal(w.canTravel(s,i+1),false,'boss must be defeated first');
+  if(i+1<48)assert.equal(w.canTravel(s,i+1),false,'boss must be defeated first');
   s.bossWins.push(i);
  }
- if(i+1<w.zones.length)assert.equal(w.canTravel(s,i+1),true);
+ if(i+1<48)assert.equal(w.canTravel(s,i+1),true);
 }
 assert.equal(s.coins,48*20);assert.equal(w.experience(s),48*90);
 const alternate=w.fresh();w.accept(alternate,0);for(let n=0;n<3;n++)w.pick(alternate,0,n);

@@ -63,6 +63,15 @@ zones[17].boss='내일도 똑같겠지? 봇';
 const oldQuestList=zones.slice();
 const makeNewCurriculum=typeof module!=='undefined'?require('./curriculum.js').makeCurriculum:makeCurriculum;
 zones.splice(0,zones.length,...makeNewCurriculum(oldQuestList));
+const advancedRules=typeof module!=='undefined'?require('./advanced.js'):advanced;
+zones[0].name=oldQuestList[0].name;
+for(let stage=0;stage<advancedRules.stageCount;stage++){
+ const base=zones[advancedRules.bossFor(stage)];
+ const themes=[['#7995ab','#cfdfc8','#88b997','#5c776d'],['#9483ac','#e1cbe6','#b49cca','#775b86'],['#6f9ea9','#dae8c8','#84b9a8','#557b80'],['#9d8bb5','#edcbd5','#bc9fbe','#795e7e']];
+ const [dark,light,grass,soil]=themes[stage%themes.length];
+ zones.push({...base,name:advancedRules.names[stage]+' 심화 던전',boss:undefined,chapter:stage,npc:'심화 안내원 '+['모모','루루','코코','두두','하니','라미','수리','미루'][stage],
+   sky:[dark,light],far:light,back:dark,grass,soil,platforms:[[370,314,150],[760,295,154],[1165,312,190]],items:[],questType:'advanced',foes:[[410,49,1.7],[650,60,1.5],[980,55,1.9],[1270,68,1.9]],span:1530});
+}
 const shopItems=[
  {id:'blue-coat',name:'하늘색 코트',slot:'outfit',price:20},
  {id:'pink-coat',name:'복숭아 코트',slot:'outfit',price:25},
@@ -92,18 +101,19 @@ const shopItems=[
  {id:'wax-ball',name:'왁뿌볼',slot:'weapon',price:35,description:'깨지는 공을 휘두르는 장난감 무기예요.'},
  {id:'spring-bibimbap',name:'봄동비빔밥',slot:'charm',price:28,description:'초록 밥그릇이 머리 위에서 빙글빙글 돌아요.'},
  {id:'bukangi',name:'부캉이',slot:'charm',price:40,description:'파란 아기 상어가 머리 위를 헤엄쳐요.'},
- {id:'fruit-mochi',name:'한정선 찹쌀떡',slot:'charm',price:38,description:'과일 찹쌀떡이 반짝이며 떠다녀요.'},
+ {id:'fruit-mochi',name:'과일 품은 찹쌀떡',slot:'charm',price:38,description:'과일 찹쌀떡이 반짝이며 떠다녀요.'},
  {id:'pizza-sulgi',name:'피자설기',slot:'charm',price:32,description:'치즈가 쭉 늘어나는 설기가 따라다녀요.'},
  {id:'meringue-roll',name:'머랭롤',slot:'charm',price:30,description:'구름 같은 머랭롤이 둥실둥실 떠요.'}
- ,{id:'godiva-crepe',name:'고디바 초코 딸기 크레페',slot:'charm',price:45,description:'딸기와 초콜릿 빛이 반짝이며 떠올라요.'}
+ ,{id:'godiva-crepe',name:'별빛 초코 딸기 크레페',slot:'charm',price:45,description:'딸기와 초콜릿 빛이 반짝이며 떠올라요.'}
  ,{id:'penguin-pajamas',name:'펭귄 잠옷',slot:'outfit',price:35},{id:'leopard-dress',name:'호피무늬 원피스',slot:'outfit',price:38},{id:'trench-coat',name:'베이지 트렌치코트',slot:'outfit',price:34},{id:'dino-suit',name:'공룡 의상',slot:'outfit',price:42},{id:'cloud-hoodie',name:'구름 후드',slot:'outfit',price:30}
- ,{id:'dino-hood',name:'공룡 후드 모자',slot:'head',price:28},{id:'butterfly-headband',name:'나비 머리띠',slot:'head',price:22},{id:'ugly-boots',name:'폭신 어그 부츠',slot:'accessory',price:28}
+ ,{id:'dino-hood',name:'공룡 후드 모자',slot:'head',price:28},{id:'butterfly-headband',name:'나비 머리띠',slot:'head',price:22},{id:'ugly-boots',name:'폭신 털안감 부츠',slot:'accessory',price:28}
  ,{id:'narrow-shades',name:'날렵한 선글라스',slot:'accessory',price:24},{id:'heart-shades',name:'하트 선글라스',slot:'accessory',price:25},{id:'photo-bunny',name:'네컷 토끼 귀 소품',slot:'head',price:22},{id:'photo-mustache',name:'네컷 콧수염 소품',slot:'accessory',price:18},{id:'scarf-charm',name:'리본 스카프',slot:'accessory',price:20}
 ];
 const bossZones=zones.map((z,i)=>z.boss?i:null).filter(i=>i!==null),bossMax=i=>24+Math.floor(i/6)*12;
-const fresh=()=>({curriculumVersion:2,legacyReview:[],zone:0,qs:zones.map(()=>0),bags:zones.map(()=>0),crown:false,finale:false,bossDefeated:false,bossHP:24,bossHPs:{},bossWins:[],monsterDrops:[],animal:null,coins:0,owned:[],equipped:{outfit:null,head:null,accessory:null,weapon:null,charm:null},rewardClaims:[],position:{x:103}});
+const fresh=()=>({curriculumVersion:2,legacyReview:[],zone:0,qs:zones.map(()=>0),bags:zones.map(()=>0),crown:false,finale:false,bossDefeated:false,bossHP:24,bossHPs:{},bossWins:[],monsterDrops:[],animal:null,coins:0,owned:[],equipped:{outfit:null,head:null,accessory:null,weapon:null,charm:null},rewardClaims:[],advancedClaims:[],position:{x:103}});
 function canTravel(s,i){
- return Number.isInteger(i)&&i>=0&&i<zones.length&&s.qs.slice(0,i).every(q=>q===3)&&bossZones.every(b=>i<=b||s.bossWins?.includes(b));
+ if(advancedRules.isDungeon(i))return advancedRules.unlocked(s,advancedRules.stageOf(i));
+ return Number.isInteger(i)&&i>=0&&i<advancedRules.baseCount&&s.qs.slice(0,i).every(q=>q===3)&&bossZones.every(b=>i<=b||s.bossWins?.includes(b));
 }
 function restoreProgress(data){
  if(!Array.isArray(data?.qs)||!Array.isArray(data?.bags)||data.qs.length<3||data.bags.length<3)return fresh();
@@ -113,11 +123,12 @@ function restoreProgress(data){
   if([0,1,2,3].includes(data.qs[i]))s.qs[i]=data.qs[i];
   if(Number.isInteger(data.bags[i]))s.bags[i]=data.bags[i]&7;
  }
- s.rewardClaims=Array.isArray(data.rewardClaims)?[...new Set(data.rewardClaims.filter(i=>Number.isInteger(i)&&i>=0&&i<zones.length))]:[];
- for(let i=0;i<zones.length;i++){
+ s.rewardClaims=Array.isArray(data.rewardClaims)?[...new Set(data.rewardClaims.filter(i=>Number.isInteger(i)&&i>=0&&i<advancedRules.baseCount))]:[];
+ for(let i=0;i<advancedRules.baseCount;i++){
   if(s.qs[i]===3&&!s.rewardClaims.includes(i))s.rewardClaims.push(i);
   if(s.qs[i]===2&&s.rewardClaims.includes(i))s.qs[i]=3;
  }
+ s.advancedClaims=advancedRules.cleanClaims(data.advancedClaims);
  s.crown=data.crown===true;
  s.bossWins=Array.isArray(data.bossWins)?[...new Set(data.bossWins.filter(i=>bossZones.includes(i)))]:[];
  if(data.bossDefeated===true&&s.qs[5]===3&&!s.bossWins.includes(5))s.bossWins.push(5);
@@ -150,5 +161,5 @@ function claim(s,i){if(s.qs[i]!==2||s.rewardClaims.includes(i))return false;s.qs
 function chooseAnimal(s,animal){if(!animals.includes(animal))return false;s.animal=animal;return true;}
 function buy(s,id){const item=shopItems.find(x=>x.id===id);if(!item||s.owned.includes(id)||s.coins<item.price)return false;s.coins-=item.price;s.owned.push(id);s.equipped[item.slot]=id;return true;}
 function equip(s,id){const item=shopItems.find(x=>x.id===id);if(!item||!s.owned.includes(id))return false;s.equipped[item.slot]=s.equipped[item.slot]===id?null:id;return true;}
-const experience=s=>s.qs.filter(q=>q===3).length*90;
+const experience=s=>s.qs.slice(0,advancedRules.baseCount).filter(q=>q===3).length*90;
 if(typeof module!=='undefined')module.exports={zones,animals,shopItems,bossZones,bossMax,fresh,restoreProgress,canTravel,accept,pick,count,checkQuest,claim,chooseAnimal,buy,equip,experience};

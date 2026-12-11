@@ -30,17 +30,17 @@ self.onmessage = async ({data}) => {
     if(!optionalReady.has('seaborn')&&/\b(?:import\s+seaborn|from\s+seaborn\s+import)\b/.test(data.code)){
       postMessage({type:'status',text:'Seaborn을 준비하는 중…'});
       await runtime.loadPackage('micropip');
-      await runtime.runPythonAsync('import micropip; await micropip.install("seaborn")');
+      await runtime.runPythonAsync('import micropip; await micropip.install("seaborn==0.13.2")');
       optionalReady.add('seaborn');
     }
     if(!optionalReady.has('plotly')&&/\b(?:import\s+plotly|from\s+plotly\s+import)\b/.test(data.code)){
       postMessage({type:'status',text:'Plotly를 준비하는 중…'});
       await runtime.loadPackage('micropip');
-      await runtime.runPythonAsync('import micropip; await micropip.install("plotly")');
+      await runtime.runPythonAsync('import micropip; await micropip.install("plotly==6.1.2")');
       optionalReady.add('plotly');
     }
     runtime.setStdout({batched:write});
-    runtime.setStderr({batched:write});
+    runtime.setStderr({batched(line){postMessage({type:'diagnostic',text:String(line).slice(0,1500)});}});
     postMessage({type:'status', text:'필요한 라이브러리 확인 중…'});
     await runtime.loadPackagesFromImports(data.code);
     postMessage({type:'status', text:'코드 실행 중…'});

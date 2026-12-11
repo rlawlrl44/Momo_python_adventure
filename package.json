@@ -1,9 +1,9 @@
 {
   "name": "momo-python-adventure",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "private": true,
   "scripts": {
     "build": "node scripts/build-worker.mjs",
-    "test": "node tests/quest.cjs && node tests/round-art.cjs && node tests/python-help.cjs && node tests/server.cjs"
+    "test": "node tests/quest.cjs && node tests/round-art.cjs && node tests/python-help.cjs && node tests/advanced.cjs && node tests/server.cjs"
   }
 }
