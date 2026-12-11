@@ -2,14 +2,15 @@
 const ASSETS = __ASSETS__;
 const encoder = new TextEncoder();
 const zoneCount = 18;
-const prices = {'blue-coat':20,'pink-coat':25,'red-bow':15,'yellow-hat':25,'star-glasses':20,'green-bag':15,'mint-coat':25,'purple-cape':30,'sunny-vest':25,'blue-cap':20,'flower-pin':15,'moon-crown':30,'heart-necklace':15,'cloud-bag':25,'star-wand':30,'leaf-sword':18,'rainbow-staff':38,'moon-hammer':32,'coral-coat':28,'sky-overalls':27,'straw-hat':22,'star-clip':18,'pearl-necklace':22,'orange-satchel':20,'dujjonku':25,'wax-ball':35,'spring-bibimbap':28,'bukangi':40,'fruit-mochi':38,'pizza-sulgi':32,'meringue-roll':30,'godiva-crepe':45,'penguin-pajamas':35,'leopard-dress':38,'dino-suit':42,'cloud-hoodie':30,'bone-hat':28,'dino-hood':28,'butterfly-headband':22,'ugly-boots':28,'narrow-shades':24,'heart-shades':25,'photo-bunny':22,'photo-mustache':18,'scarf-charm':20};
-const dropItems=['blue-coat','pink-coat','red-bow','yellow-hat','star-glasses','green-bag','mint-coat','purple-cape','sunny-vest','blue-cap','flower-pin','moon-crown','heart-necklace','cloud-bag','star-wand','leaf-sword','rainbow-staff','moon-hammer','coral-coat','sky-overalls','straw-hat','star-clip','pearl-necklace','orange-satchel','penguin-pajamas','leopard-dress','dino-suit','cloud-hoodie','bone-hat','dino-hood','butterfly-headband','ugly-boots','narrow-shades','heart-shades','photo-bunny','photo-mustache','scarf-charm'];
+const prices = {'blue-coat':20,'pink-coat':25,'red-bow':15,'yellow-hat':25,'star-glasses':20,'green-bag':15,'mint-coat':25,'purple-cape':30,'sunny-vest':25,'blue-cap':20,'flower-pin':15,'moon-crown':30,'heart-necklace':15,'cloud-bag':25,'star-wand':30,'leaf-sword':18,'rainbow-staff':38,'moon-hammer':32,'coral-coat':28,'sky-overalls':27,'straw-hat':22,'star-clip':18,'pearl-necklace':22,'orange-satchel':20,'dujjonku':25,'wax-ball':35,'spring-bibimbap':28,'bukangi':40,'fruit-mochi':38,'pizza-sulgi':32,'meringue-roll':30,'godiva-crepe':45,'penguin-pajamas':35,'leopard-dress':38,'trench-coat':34,'dino-suit':42,'cloud-hoodie':30,'dino-hood':28,'butterfly-headband':22,'ugly-boots':28,'narrow-shades':24,'heart-shades':25,'photo-bunny':22,'photo-mustache':18,'scarf-charm':20};
+const dropItems=['blue-coat','pink-coat','red-bow','yellow-hat','star-glasses','green-bag','mint-coat','purple-cape','sunny-vest','blue-cap','flower-pin','moon-crown','heart-necklace','cloud-bag','star-wand','leaf-sword','rainbow-staff','moon-hammer','coral-coat','sky-overalls','straw-hat','star-clip','pearl-necklace','orange-satchel','penguin-pajamas','leopard-dress','trench-coat','dino-suit','cloud-hoodie','dino-hood','butterfly-headband','ugly-boots','narrow-shades','heart-shades','photo-bunny','photo-mustache','scarf-charm'];
 const foeCounts=[0,2,3,2,3,6,6,6,6,6,6,6,6,5,6,6,5,6];
 const json = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }
 });
 const bad = (message, status = 400) => json({ error: message }, status);
 const now = () => Date.now();
+const chatLifetime = 10 * 60 * 1000;
 const bytes = n => crypto.getRandomValues(new Uint8Array(n));
 const hex = arr => [...new Uint8Array(arr)].map(x => x.toString(16).padStart(2, '0')).join('');
 const digest = async str => hex(await crypto.subtle.digest('SHA-256', encoder.encode(str)));
@@ -26,6 +27,9 @@ function safeState(input) {
   state.monsterDrops=Array.isArray(state.monsterDrops)?[...new Set(state.monsterDrops.filter(x=>typeof x==='string'&&/^\d{1,2}:\d{1,2}$/.test(x)))]:[];
   state.coins = Number.isSafeInteger(state.coins) && state.coins >= 0 ? Math.min(state.coins, 100000) : 0;
   state.position = state.position && Number.isInteger(state.position.x) ? { x: Math.max(20, Math.min(1950, state.position.x)) } : { x: 103 };
+  state.owned=Array.isArray(state.owned)?[...new Set(state.owned.filter(id=>Object.hasOwn(prices,id)))]:[];
+  state.equipped=state.equipped&&typeof state.equipped==='object'?state.equipped:{};
+  for(const slot of ['outfit','head','accessory','weapon','charm'])if(!state.owned.includes(state.equipped[slot]))state.equipped[slot]=null;
   return state;
 }
 const blank = () => ({ zone: 0, qs: Array(zoneCount).fill(0), bags: Array(zoneCount).fill(0), crown: false, finale: false, bossDefeated: false, bossWins:[],bossHPs:{},monsterDrops:[], animal: null, coins: 0, owned: [], equipped: { outfit: null, head: null, accessory: null, weapon: null, charm: null }, rewardClaims: [], position: { x: 103 } });
@@ -50,9 +54,17 @@ async function identity(request, db) {
 }
 const stateOf = row => safeState(JSON.parse(row.state_json)) || blank();
 async function room(db, zone, after=0) {
-  const messages = after?await db.prepare('SELECT m.id,m.body,m.created_at,p.nickname FROM messages m JOIN players p ON p.id=m.player_id WHERE m.zone=? AND m.id>? ORDER BY m.id LIMIT 40').bind(zone,after).all():await db.prepare('SELECT m.id,m.body,m.created_at,p.nickname FROM messages m JOIN players p ON p.id=m.player_id WHERE m.zone=? ORDER BY m.id DESC LIMIT 40').bind(zone).all();
+  const cutoff=now()-chatLifetime;
+  const messages = after?await db.prepare('SELECT m.id,m.body,m.created_at,p.nickname FROM messages m JOIN players p ON p.id=m.player_id WHERE m.zone=? AND m.id>? AND m.created_at>? ORDER BY m.id LIMIT 40').bind(zone,after,cutoff).all():await db.prepare('SELECT m.id,m.body,m.created_at,p.nickname FROM messages m JOIN players p ON p.id=m.player_id WHERE m.zone=? AND m.created_at>? ORDER BY m.id DESC LIMIT 40').bind(zone,cutoff).all();
   const players = await db.prepare('SELECT p.nickname,p.state_json,pr.x FROM presence pr JOIN players p ON p.id=pr.player_id WHERE pr.zone=? AND pr.seen_at>? ORDER BY p.nickname LIMIT 100').bind(zone,now()-60000).all();
   return { messages: after?(messages.results||[]):(messages.results||[]).reverse(), players:(players.results||[]).map(row=>{const state=stateOf(row);return {nickname:row.nickname,x:row.x,animal:state.animal,equipped:state.equipped,title:state.bossWins.includes(17)?'시계열 정복자':state.bossWins.includes(11)?'EDA 보스 파괴자':state.bossWins.includes(5)?'초급 보스 파괴자':''};}) };
+}
+async function purgeExpiredChats(db){
+ const cutoff=now()-chatLifetime;
+ for(const table of ['messages','friend_messages']){
+  const old=await db.prepare('SELECT id FROM '+table+' WHERE created_at<=? LIMIT 1').bind(cutoff).first();
+  if(old)await db.prepare('DELETE FROM '+table+' WHERE created_at<=?').bind(cutoff).run();
+ }
 }
 async function api(request, env, url) {
   const db = env.DB;
@@ -136,7 +148,7 @@ async function api(request, env, url) {
     return json({dropped:true,item,progress});
   }
   if(url.pathname==='/api/ranking' && request.method==='GET'){
-    const rows=await db.prepare("SELECT nickname,state_json,(SELECT COUNT(*) FROM json_each(state_json,'$.qs') WHERE value=3) AS cleared FROM players ORDER BY cleared DESC,created_at ASC LIMIT 20").all();
+    const rows=await db.prepare("SELECT p.nickname,p.state_json,(SELECT COUNT(*) FROM json_each(p.state_json,'$.qs') WHERE value=3) AS cleared FROM players p ORDER BY cleared DESC,COALESCE((SELECT MAX(rowid) FROM quest_rewards WHERE player_id=p.id),9223372036854775807) ASC,p.nickname COLLATE NOCASE ASC LIMIT 20").all();
     return json({players:(rows.results||[]).map((row,index)=>{const s=stateOf(row);return {rank:index+1,nickname:row.nickname,level:1+row.cleared,animal:s.animal,equipped:s.equipped,title:index===0?'PYTHON 마스터 !!':s.bossWins.includes(17)?'시계열 정복자':s.bossWins.includes(11)?'EDA 보스 파괴자':s.bossWins.includes(5)?'초급 보스 파괴자':''};})});
   }
   if(url.pathname==='/api/omok' && (request.method==='GET'||request.method==='POST')){
@@ -184,6 +196,7 @@ async function api(request, env, url) {
     const zone=Number(url.searchParams.get('zone')),after=Number(url.searchParams.get('after')||0);if(!Number.isInteger(zone)||zone<0||zone>=zoneCount||!Number.isSafeInteger(after)||after<0)return bad('맵을 확인해 주세요.');
     const current=await db.prepare('SELECT zone FROM presence WHERE player_id=? AND seen_at>?').bind(user.id,now()-60000).first();
     if(!current||current.zone!==zone)return bad('현재 있는 맵의 대화만 볼 수 있어요.',403);
+    await purgeExpiredChats(db);
     return json(await room(db,zone,after));
   }
   if(url.pathname === '/api/chat' && request.method === 'POST'){
@@ -202,6 +215,7 @@ async function api(request, env, url) {
     if(!/^[a-f0-9]{32}$/.test(friendId))return bad('친구를 선택해 주세요.');
     const friendship=await db.prepare("SELECT 1 AS allowed FROM friends WHERE from_id=? AND to_id=? AND status='accepted'").bind(user.id,friendId).first();
     if(!friendship)return bad('친구가 된 뒤 대화할 수 있어요.',403);
+    await purgeExpiredChats(db);
     if(request.method==='POST'){
       const body=String(input.body||'').trim();
       if(!body||body.length>140)return bad('메시지는 1~140자로 입력해 주세요.');
@@ -210,7 +224,7 @@ async function api(request, env, url) {
       await db.prepare('INSERT INTO friend_messages(sender_id,recipient_id,body,created_at) VALUES(?,?,?,?)').bind(user.id,friendId,body,now()).run();
       return json({ok:true});
     }
-    const messages=await db.prepare('SELECT id,sender_id,body,created_at FROM friend_messages WHERE (sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?) ORDER BY id DESC LIMIT 40').bind(user.id,friendId,friendId,user.id).all();
+    const messages=await db.prepare('SELECT id,sender_id,body,created_at FROM friend_messages WHERE ((sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?)) AND created_at>? ORDER BY id DESC LIMIT 40').bind(user.id,friendId,friendId,user.id,now()-chatLifetime).all();
     return json({messages:(messages.results||[]).reverse().map(message=>({id:message.id,own:message.sender_id===user.id,body:message.body,created_at:message.created_at}))});
   }
   if(url.pathname === '/api/friends' && request.method === 'GET'){

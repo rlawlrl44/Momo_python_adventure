@@ -93,8 +93,8 @@ const shopItems=[
  {id:'pizza-sulgi',name:'피자설기',slot:'charm',price:32,description:'치즈가 쭉 늘어나는 설기가 따라다녀요.'},
  {id:'meringue-roll',name:'머랭롤',slot:'charm',price:30,description:'구름 같은 머랭롤이 둥실둥실 떠요.'}
  ,{id:'godiva-crepe',name:'고디바 초코 딸기 크레페',slot:'charm',price:45,description:'딸기와 초콜릿 빛이 반짝이며 떠올라요.'}
- ,{id:'penguin-pajamas',name:'펭귄 잠옷',slot:'outfit',price:35},{id:'leopard-dress',name:'호피무늬 원피스',slot:'outfit',price:38},{id:'dino-suit',name:'공룡 의상',slot:'outfit',price:42},{id:'cloud-hoodie',name:'구름 후드',slot:'outfit',price:30}
- ,{id:'bone-hat',name:'고인돌 뼈다귀 모자',slot:'head',price:28},{id:'dino-hood',name:'공룡 후드 모자',slot:'head',price:28},{id:'butterfly-headband',name:'나비 머리띠',slot:'head',price:22},{id:'ugly-boots',name:'폭신 어그 부츠',slot:'accessory',price:28}
+ ,{id:'penguin-pajamas',name:'펭귄 잠옷',slot:'outfit',price:35},{id:'leopard-dress',name:'호피무늬 원피스',slot:'outfit',price:38},{id:'trench-coat',name:'베이지 트렌치코트',slot:'outfit',price:34},{id:'dino-suit',name:'공룡 의상',slot:'outfit',price:42},{id:'cloud-hoodie',name:'구름 후드',slot:'outfit',price:30}
+ ,{id:'dino-hood',name:'공룡 후드 모자',slot:'head',price:28},{id:'butterfly-headband',name:'나비 머리띠',slot:'head',price:22},{id:'ugly-boots',name:'폭신 어그 부츠',slot:'accessory',price:28}
  ,{id:'narrow-shades',name:'날렵한 선글라스',slot:'accessory',price:24},{id:'heart-shades',name:'하트 선글라스',slot:'accessory',price:25},{id:'photo-bunny',name:'네컷 토끼 귀 소품',slot:'head',price:22},{id:'photo-mustache',name:'네컷 콧수염 소품',slot:'accessory',price:18},{id:'scarf-charm',name:'리본 스카프',slot:'accessory',price:20}
 ];
 const bossZones=[5,11,17],bossMax=i=>i===5?24:i===11?40:66;

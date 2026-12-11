@@ -100,4 +100,24 @@ function renderPythonError(box,raw,source,{openHint}={}){
 function isRunShortcut(e){
  return e.key==='Enter'&&(!!(e.ctrlKey||e.metaKey))&&!e.altKey&&!e.shiftKey&&!e.repeat&&!e.isComposing&&e.keyCode!==229;
 }
-if(typeof module!=='undefined')module.exports={explainPythonError,isRunShortcut,isFrustrationLine};
+function editPythonText(value,start,end,key,shift=false){
+ if(key==='Enter'){
+  const line=value.slice(value.lastIndexOf('\n',start-1)+1,start),indent=(line.match(/^[ \t]*/)||[''])[0].replace(/\t/g,'    ');
+  const spaces=indent+(line.trimEnd().endsWith(':')?'    ':'');
+  const next=value.slice(0,start)+'\n'+spaces+value.slice(end),caret=start+1+spaces.length;
+  return {value:next,start:caret,end:caret};
+ }
+ if(key!=='Tab')return null;
+ const lineStart=value.lastIndexOf('\n',start-1)+1,selected=value.slice(start,end);
+ if(!selected.includes('\n')){
+  if(!shift){const next=value.slice(0,start)+'    '+value.slice(end);return {value:next,start:start+4,end:start+4};}
+  const leading=(value.slice(lineStart).match(/^ {1,4}/)||[''])[0],remove=Math.min(leading.length,4);
+  return {value:value.slice(0,lineStart)+value.slice(lineStart+remove),start:Math.max(lineStart,start-remove),end:Math.max(lineStart,end-remove)};
+ }
+ const blockEnd=end>start&&value[end-1]==='\n'?end-1:end;
+ const lines=value.slice(lineStart,blockEnd).split('\n');
+ const transformed=lines.map(line=>shift?line.replace(/^ {1,4}/,''):'    '+line).join('\n');
+ const next=value.slice(0,lineStart)+transformed+value.slice(blockEnd);
+ return {value:next,start:lineStart,end:lineStart+transformed.length};
+}
+if(typeof module!=='undefined')module.exports={explainPythonError,isRunShortcut,isFrustrationLine,editPythonText};

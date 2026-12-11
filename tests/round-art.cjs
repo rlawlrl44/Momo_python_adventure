@@ -4,7 +4,7 @@ const art=vm.runInNewContext(readFileSync(require.resolve('../dist/round-art.js'
 const paint=art.draw;
 const captured=[];
 const context={
- beginPath(){},ellipse(){},fill(){},stroke(){},roundRect(){},moveTo(){},lineTo(){},quadraticCurveTo(){},bezierCurveTo(){},closePath(){},save(){},translate(){},scale(){},restore(){},rotate(){},fillRect(){},clearRect(){},arc(){},
+ beginPath(){},ellipse(){},fill(){},stroke(){},roundRect(){},moveTo(){},lineTo(){},quadraticCurveTo(){},bezierCurveTo(){},closePath(){},clip(){},save(){},translate(){},scale(){},restore(){},rotate(){},fillRect(){},clearRect(){},arc(){},
  createLinearGradient(){return{addColorStop(){}}},measureText(s){return{width:s.length*8}},fillText(s){captured.push(s)}
 };
 for(const item of shopItems){
@@ -12,6 +12,8 @@ for(const item of shopItems){
  assert.doesNotThrow(()=>art.itemIcon(canvas,item.id));
  assert.doesNotThrow(()=>art.previewAvatar(canvas,'tiger',{[item.slot]:item.id}));
 }
+for(const expression of ['smile','wink','surprise','grin','sleepy'])for(const pose of ['wave','peace','jump','sit'])
+ assert.doesNotThrow(()=>art.previewAvatar({width:130,height:145,getContext:()=>context},'rabbit',{outfit:'leopard-dress',head:'dino-hood'},{expression,pose}));
 const completed=fresh();completed.qs[0]=3;completed.bags[0]=7;
 const view={i:0,z:zones[0],s:completed,p:{x:200,y:389,face:1,vy:0,hurt:0,on:true},q:3,t:9e5,w:960,camera:0,npcX:195,gateX:zones[0].span-107,enemyX:e=>e[0],walk:false};
 captured.length=0;paint(context,{...view,hideOpenPortalLabel:new Set([0])});assert.equal(captured.includes('열린 포털'),false);
