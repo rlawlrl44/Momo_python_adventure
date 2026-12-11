@@ -27,15 +27,39 @@ const zones=[
  code:'prices = [900, 1700, 1100, 1400, 1000]\npicked = []\n\nfor price in prices:\n    if price <= 1200:\n        picked.append(price)\n\n# picked에 들어 있는 가격의 평균을 구하고, 숫자만 출력해 봐.\n',
  hints:['picked에는 예산에 맞는 가격만 들어 있어. print(picked)로 먼저 확인해도 좋아.','처음 우체국 퀘스트와 같아. picked의 가격을 모두 더한 다음, picked에 들어 있는 가격의 개수로 나눠 봐.'],answer:1000,
  platforms:[[438,313,146],[895,287,159],[1347,303,160]],items:[[510,286],[972,260],[1426,276]],foes:[[690,56],[1180,61],[1640,60]]},
- {name:'원정대 광장',npc:'도우미 누리',title:'보스 방패를 푸는 숫자 암호',item:'암호 조각',span:1870,sky:['#82b7cd','#f0dfb0'],grass:'#9cbc82',soil:'#89755d',back:'#86b7aa',far:'#b2d8b6',
+ {name:'EDA 던전 · 분포의 방',boss:'분포를 뒤집는 이상치',npc:'도우미 누리',title:'EDA 보스 방패를 푸는 숫자 암호',item:'암호 조각',span:1870,sky:['#82b7cd','#f0dfb0'],grass:'#9cbc82',soil:'#89755d',back:'#86b7aa',far:'#b2d8b6',
  desc:'광장 끝 보스의 방패를 풀려면 암호 조각 세 개와 파이썬 계산이 필요해. 옆의 컴퓨터 게시판에서는 친구들과 풀이 힌트를 나눌 수 있어.',
  finish:'방패가 풀렸어! 이제 보스에게 가까이 가서 공격을 세 번 맞혀 줘.',
  story:'보스 방패에는 숫자 여섯 개가 적혀 있어. 15 이상이면서 짝수인 숫자만 고른 다음 그 숫자들의 평균을 출력해 줘. 고른 숫자를 담을 selected는 이미 준비했어. for문 안의 조건과 마지막 평균 계산을 완성해 봐.',
  code:'scores = [8, 12, 17, 22, 25, 30]\nselected = []\n\nfor score in scores:\n    # 15 이상이고 짝수인 점수만 selected에 넣어 봐.\n    pass\n\n# selected의 평균을 print()로 출력해 봐.\n',
  hints:['15 이상인 숫자 중 2로 나눠 나머지가 0인 것만 골라. 짝수 검사는 score % 2 == 0이야.','if score >= 15 and score % 2 == 0: 아래에 selected.append(score)를 적어. 그다음 sum(selected) / len(selected)를 출력해.'],answer:26,
- platforms:[[470,314,146],[907,292,152],[1320,315,148]],items:[[535,286],[970,264],[1382,286]],foes:[[720,53],[1140,56]]}
+ platforms:[[470,314,146],[907,292,152],[1320,315,148]],items:[[535,286],[970,264],[1382,286]],foes:[[570,36],[720,53],[960,36],[1140,56],[1380,42],[1580,50]]},
+ {name:'EDA 던전 · 결측의 숲',npc:'데이터 탐정 수리',title:'빠진 값은 몇 개일까?',item:'빈칸 기록',span:1760,sky:['#99c5bf','#dcecc5'],grass:'#72aa91',soil:'#657d73',back:'#84b6ae',far:'#b7d1ae',
+ desc:'빈칸 기록 세 장을 찾고 빠진 데이터의 개수를 세어 봐.',finish:'빠진 값의 수를 찾았어. 다음 방에서도 관찰을 이어 가자.',story:'하루 관측값 중 None은 기록이 빠졌다는 뜻이야. 빠진 값이 몇 개인지 출력해 줘.',code:'values = [12, None, 15, None, 18, 20]\n\n# None의 개수를 출력하세요.\n',hints:['None은 값이 없다는 뜻이야.','values.count(None)을 사용해 봐.'],answer:2,platforms:[[440,310,140],[800,285,140],[1240,300,150]],items:[[500,283],[860,258],[1300,273]],foes:[[600,40],[760,46],[1000,42],[1180,48],[1450,45],[1570,40]]},
+ {name:'EDA 던전 · 중앙값 계단',npc:'계단지기 리리',title:'가운데 값은 무엇일까?',item:'중앙값 보물',questType:'climb',span:1800,sky:['#9fb9da','#ebdbf3'],grass:'#8c9ac2',soil:'#685e84',back:'#8fa8cc',far:'#b7afd6',
+ desc:'계단을 끝까지 올라 보물 상자를 열어 줘. 내려갈 때는 Alt+↓를 눌러 발판 아래로 통과할 수 있어.',finish:'높은 곳에 숨겨진 중앙값 보물을 찾았어!',story:'숫자 7개를 오름차순으로 놓으면 가운데는 네 번째야. 그 값을 출력해 줘.',code:'numbers = [9, 2, 11, 5, 7, 3, 15]\n\n# 정렬한 뒤 중앙값을 출력하세요.\n',hints:['sorted()로 정렬해 봐.','7개 중 네 번째는 인덱스 3이야.'],answer:7,platforms:[[400,330,120],[600,288,120],[810,247,120],[1020,207,120],[1240,168,120],[1460,130,180]],items:[[1535,103]],foes:[[650,32],[930,38],[1180,40],[1390,38],[1650,42]]},
+ {name:'EDA 던전 · 묶음 비교',npc:'비교요정 보리',title:'두 모둠의 평균 차이',item:'비교 카드',span:1780,sky:['#8cb7bd','#dce4ca'],grass:'#83ad83',soil:'#697b68',back:'#77a6a8',far:'#b1cbb0',
+ desc:'비교 카드를 모아 두 모둠의 평균 차이를 살펴보자.',finish:'두 모둠의 차이를 잘 설명했어!',story:'A 모둠과 B 모둠의 평균을 각각 구하고, A 평균에서 B 평균을 뺀 숫자를 출력해 줘.',code:'group_a = [8, 10, 12]\ngroup_b = [4, 6, 8]\n\n# 두 평균의 차이를 출력하세요.\n',hints:['각 리스트의 합계를 개수로 나눠.','sum(group_a)/len(group_a) - sum(group_b)/len(group_b)'],answer:4,platforms:[[450,310,145],[820,288,150],[1260,300,155]],items:[[510,283],[880,261],[1320,273]],foes:[[600,45],[800,44],[1020,40],[1210,45],[1440,45],[1590,42]]},
+ {name:'시계열 던전 · 추세 관측소',npc:'관측가 모아',title:'처음보다 마지막이 얼마나 올랐을까?',item:'날짜 기록',span:1840,sky:['#6c98c2','#dce4ea'],grass:'#91a8b9',soil:'#697688',back:'#688fb1',far:'#a4c2d3',
+ desc:'날짜 기록을 모아 시간에 따른 변화량을 찾아 줘.',finish:'첫날과 마지막 날을 잘 비교했어!',story:'월요일부터 금요일까지의 환율이야. 금요일 값에서 월요일 값을 뺀 변화량만 출력해 줘.',code:'rates = [1390, 1393, 1391, 1398, 1400]\n\n# 마지막 값 - 첫 값\n',hints:['리스트의 첫 번째와 마지막 값을 사용해.','rates[-1] - rates[0]'],answer:10,platforms:[[450,310,145],[850,288,150],[1280,296,155]],items:[[510,283],[910,261],[1340,269]],foes:[[600,48],[790,46],[1040,40],[1200,52],[1470,45],[1660,45]]},
+ {name:'시계열 던전 · 계절의 탑',npc:'계절지기 솔',title:'이동 평균을 구해 볼까?',item:'계절 보물',questType:'climb',span:1860,sky:['#697eb1','#dbcbe1'],grass:'#9a98bd',soil:'#655b85',back:'#777caf',far:'#b0a7d1',
+ desc:'높은 탑의 계단을 올라 보물을 찾고 최근 3일 평균을 구해 줘.',finish:'계절의 탑 보물을 찾아냈어!',story:'최근 3일의 값만 골라 평균을 출력해 줘. 이전 날의 값은 제외해.',code:'visitors = [10, 12, 14, 18, 22]\n\n# 마지막 3개 값의 평균을 출력하세요.\n',hints:['visitors[-3:]은 마지막 세 개야.','sum(visitors[-3:]) / len(visitors[-3:])'],answer:18,platforms:[[430,330,125],[650,290,120],[870,250,120],[1090,210,120],[1320,168,120],[1550,130,190]],items:[[1640,103]],foes:[[720,45],[960,45],[1190,42],[1430,45],[1760,45]]},
+ {name:'시계열 던전 · 예측의 방',boss:'내일도 똑같겠지? 봇',npc:'시간지기 미루',title:'시계열 보스의 다음 값 예측',item:'예측 단서',span:1950,sky:['#515c96','#b9b9df'],grass:'#888bb3',soil:'#514d75',back:'#5f76a1',far:'#929cc6',
+ desc:'규칙을 숨긴 예측의 방이야. 단서를 모아 다음 값을 계산하면 보스의 방패가 풀려.',finish:'예측 방패가 풀렸어! 보스를 이기고 깃발을 올려 줘.',story:'방문자 수는 하루에 3명씩 늘어. 마지막 날 다음 날의 방문자 수를 출력해 줘. 마지막 두 날의 차이를 이용해 봐.',code:'visitors = [10, 13, 16, 19, 22]\n\n# 다음 날의 방문자 수를 출력하세요.\n',hints:['마지막 값에 최근 증가량을 더해.','visitors[-1] + (visitors[-1] - visitors[-2])'],answer:25,platforms:[[470,314,146],[907,292,152],[1320,315,148]],items:[[535,286],[970,264],[1382,286]],foes:[[570,40],[720,53],[960,40],[1140,56],[1380,42],[1610,52]]}
 ];
 const animals=['rabbit','tiger','lion','fox','bear','cat'];
+zones[5].name='숫자 성채 · 첫 보스';zones[5].boss='암호를 먹는 숫자 괴물';
+const bridgeTasks=[
+ ['자료 마을 · 리스트 창고','자료지기 두두','리스트에는 몇 개가 있을까?','상자 라벨','labels = ["A", "B", "C", "D"]\n\n# 라벨 개수를 출력해 주세요.\n',4,'len(labels)을 쓰면 리스트 안에 몇 개가 있는지 알 수 있어.'],
+ ['자료 마을 · 행과 열','표지기 하니','두 번째 행의 값을 읽어 봐','표 조각','rows = [["월", 12], ["화", 15], ["수", 18]]\n\n# 화요일의 숫자만 출력해 주세요.\n',15,'두 번째 행은 rows[1], 숫자는 그 안의 [1]이야.'],
+ ['자료 마을 · 빈칸 찾기','기록가 라미','기록이 빠진 날 찾기','빈칸 기록','values = [12, None, 15, None, 18]\n\n# None이 몇 개인지 출력해 주세요.\n',2,'None은 비어 있는 값이야. values.count(None)을 사용해 봐.'],
+ ['자료 마을 · 순서 계단','계단지기 로로','숫자를 순서대로 정리해 봐','정렬 보물','scores = [9, 3, 7, 5, 11]\n\n# 작은 순서로 정렬하고 맨 앞 숫자를 출력해 주세요.\n',3,'sorted(scores)[0]을 사용해 봐.'],
+ ['자료 마을 · 평균 다리','평균지기 무무','표에서 평균을 구해 볼까?','평균 카드','rows = [["월", 12], ["화", 15], ["수", 18]]\nvalues = [row[1] for row in rows]\n\n# values의 평균을 출력해 주세요.\n',15,'sum(values) / len(values)로 계산할 수 있어.']
+];
+const bridge=bridgeTasks.map(([name,npc,title,item,code,answer,hint],i)=>({name,npc,title,item,span:1760,sky:i%2?['#85b8d7','#d8e6ca']:['#8ab6ba','#e2e9c9'],grass:'#84ac88',soil:'#777960',back:'#94b9ab',far:'#b2d4bc',desc:'자료를 읽는 연습을 해 보자. 길에 흩어진 '+item+'을 찾아 줘.',finish:'좋았어! 자료를 읽는 힘이 조금 더 자랐어.',story:'표와 리스트를 한 칸씩 살펴봐. '+title+' 숫자만 출력해 줘.',code,hints:[hint,'코드를 조금씩 바꿔서 Ctrl+Enter로 확인해 봐.'],answer,platforms:i===3?[[420,330,130],[650,284,130],[890,240,130],[1130,195,130],[1380,150,150]]:[[440,312,140],[820,288,150],[1250,300,150]],items:i===3?[[1450,121]]:[[500,285],[880,261],[1310,273]],questType:i===3?'climb':undefined,foes:[[570,35],[760,40],[960,42],[1160,45],[1380,40],[1570,42]]}));
+bridge.push({name:'자료 마을 · EDA 입구',boss:'빈칸 투성이 데이터 덩어리',npc:'탐정 쿠키',title:'자료 마을 보스의 빈칸 암호',item:'자료 단서',span:1900,sky:['#638cb0','#c2d4d2'],grass:'#82a4a1',soil:'#627478',back:'#6b9ba2',far:'#a4babb',desc:'자료 단서를 모으고 빈칸을 세면 EDA 입구가 열려.',finish:'이제 EDA 던전으로 가서 자료의 모양과 차이를 살펴보자.',story:'관측값에서 빠진 값(None)을 제외하고 남은 숫자의 평균을 출력해 줘.',code:'values = [10, None, 20, 30, None]\nvalid = [v for v in values if v is not None]\n\n# valid의 평균을 출력해 주세요.\n',hints:['valid에는 숫자만 남아 있어.','sum(valid) / len(valid)'],answer:20,platforms:[[460,312,140],[850,285,150],[1280,300,150]],items:[[520,285],[910,258],[1340,273]],foes:[[560,40],[760,45],[990,40],[1170,45],[1400,45],[1620,50]]});
+zones.splice(6,0,...bridge);
+zones[17].boss='내일도 똑같겠지? 봇';
 const shopItems=[
  {id:'blue-coat',name:'하늘색 코트',slot:'outfit',price:20},
  {id:'pink-coat',name:'복숭아 코트',slot:'outfit',price:25},
@@ -68,10 +92,15 @@ const shopItems=[
  {id:'fruit-mochi',name:'한정선 찹쌀떡',slot:'charm',price:38,description:'과일 찹쌀떡이 반짝이며 떠다녀요.'},
  {id:'pizza-sulgi',name:'피자설기',slot:'charm',price:32,description:'치즈가 쭉 늘어나는 설기가 따라다녀요.'},
  {id:'meringue-roll',name:'머랭롤',slot:'charm',price:30,description:'구름 같은 머랭롤이 둥실둥실 떠요.'}
+ ,{id:'godiva-crepe',name:'고디바 초코 딸기 크레페',slot:'charm',price:45,description:'딸기와 초콜릿 빛이 반짝이며 떠올라요.'}
+ ,{id:'penguin-pajamas',name:'펭귄 잠옷',slot:'outfit',price:35},{id:'leopard-dress',name:'호피무늬 원피스',slot:'outfit',price:38},{id:'dino-suit',name:'공룡 의상',slot:'outfit',price:42},{id:'cloud-hoodie',name:'구름 후드',slot:'outfit',price:30}
+ ,{id:'bone-hat',name:'고인돌 뼈다귀 모자',slot:'head',price:28},{id:'dino-hood',name:'공룡 후드 모자',slot:'head',price:28},{id:'butterfly-headband',name:'나비 머리띠',slot:'head',price:22},{id:'ugly-boots',name:'폭신 어그 부츠',slot:'accessory',price:28}
+ ,{id:'narrow-shades',name:'날렵한 선글라스',slot:'accessory',price:24},{id:'heart-shades',name:'하트 선글라스',slot:'accessory',price:25},{id:'photo-bunny',name:'네컷 토끼 귀 소품',slot:'head',price:22},{id:'photo-mustache',name:'네컷 콧수염 소품',slot:'accessory',price:18},{id:'scarf-charm',name:'리본 스카프',slot:'accessory',price:20}
 ];
-const fresh=()=>({zone:0,qs:zones.map(()=>0),bags:zones.map(()=>0),crown:false,finale:false,bossDefeated:false,bossHP:3,animal:null,coins:0,owned:[],equipped:{outfit:null,head:null,accessory:null,weapon:null,charm:null},rewardClaims:[],position:{x:103}});
+const bossZones=[5,11,17],bossMax=i=>i===5?24:i===11?40:66;
+const fresh=()=>({zone:0,qs:zones.map(()=>0),bags:zones.map(()=>0),crown:false,finale:false,bossDefeated:false,bossHP:24,bossHPs:{},bossWins:[],monsterDrops:[],animal:null,coins:0,owned:[],equipped:{outfit:null,head:null,accessory:null,weapon:null,charm:null},rewardClaims:[],position:{x:103}});
 function canTravel(s,i){
- return Number.isInteger(i)&&i>=0&&i<zones.length&&(i<3||s.crown)&&s.qs.slice(0,i).every((q,n)=>q===3||(n===0&&count(s,0)===3));
+ return Number.isInteger(i)&&i>=0&&i<zones.length&&(i<3||s.crown)&&s.qs.slice(0,i).every((q,n)=>q===3||(n===0&&count(s,0)===3))&&bossZones.every(b=>i<=b||s.bossWins?.includes(b));
 }
 function restoreProgress(data){
  if(!Array.isArray(data?.qs)||!Array.isArray(data?.bags)||data.qs.length<3||data.bags.length<3)return fresh();
@@ -86,8 +115,11 @@ function restoreProgress(data){
   if(s.qs[i]===2&&s.rewardClaims.includes(i))s.qs[i]=3;
  }
  s.crown=data.crown===true&&s.qs.slice(0,3).every(q=>q===3);
- s.bossDefeated=data.bossDefeated===true&&s.qs.every(q=>q===3);
- s.bossHP=s.bossDefeated?0:(Number.isInteger(data.bossHP)&&data.bossHP>=1&&data.bossHP<=3?data.bossHP:3);
+ s.bossWins=Array.isArray(data.bossWins)?[...new Set(data.bossWins.filter(i=>bossZones.includes(i)))]:[];
+ if(data.bossDefeated===true&&s.qs[5]===3&&!s.bossWins.includes(5))s.bossWins.push(5);
+ s.bossHPs={};for(const i of bossZones){const hp=Number(data.bossHPs?.[i]);s.bossHPs[i]=s.bossWins.includes(i)?0:Number.isInteger(hp)&&hp>0&&hp<=bossMax(i)?hp:bossMax(i);}
+ s.bossDefeated=s.bossWins.includes(17);s.bossHP=s.bossHPs[s.zone]??12;
+ s.monsterDrops=Array.isArray(data.monsterDrops)?[...new Set(data.monsterDrops.filter(x=>typeof x==='string'&&/^\d{1,2}:\d{1,2}$/.test(x)))]:[];
  s.finale=data.finale===true&&s.bossDefeated&&s.crown;
  s.animal=animals.includes(data.animal)?data.animal:(data.animal===null?null:'rabbit');
  s.owned=Array.isArray(data.owned)?[...new Set(data.owned.filter(id=>shopItems.some(item=>item.id===id)))]:[];
@@ -102,7 +134,7 @@ function restoreProgress(data){
 function allowed(s,i){return i===0||canTravel(s,i);}
 function accept(s,i){if(s.qs[i]!==0||!allowed(s,i))return false;s.qs[i]=1;return true;}
 function pick(s,i,n){if(s.qs[i]!==1||s.bags[i]&(1<<n))return false;s.bags[i]|=1<<n;return true;}
-function count(s,i){return [0,1,2].filter(n=>s.bags[i]&(1<<n)).length;}
+function count(s,i){return zones[i]?.questType==='climb'?(s.bags[i]&1?3:0):[0,1,2].filter(n=>s.bags[i]&(1<<n)).length;}
 function checkQuest(s,i,output){
  if(s.qs[i]!==1||count(s,i)!==3)return false;
  const line=String(output).trim().split(/\r?\n/).at(-1)?.trim()||'';
@@ -114,4 +146,4 @@ function chooseAnimal(s,animal){if(!animals.includes(animal))return false;s.anim
 function buy(s,id){const item=shopItems.find(x=>x.id===id);if(!item||s.owned.includes(id)||s.coins<item.price)return false;s.coins-=item.price;s.owned.push(id);s.equipped[item.slot]=id;return true;}
 function equip(s,id){const item=shopItems.find(x=>x.id===id);if(!item||!s.owned.includes(id))return false;s.equipped[item.slot]=s.equipped[item.slot]===id?null:id;return true;}
 const experience=s=>s.qs.filter(q=>q===3).length*90;
-if(typeof module!=='undefined')module.exports={zones,animals,shopItems,fresh,restoreProgress,canTravel,accept,pick,count,checkQuest,claim,chooseAnimal,buy,equip,experience};
+if(typeof module!=='undefined')module.exports={zones,animals,shopItems,bossZones,bossMax,fresh,restoreProgress,canTravel,accept,pick,count,checkQuest,claim,chooseAnimal,buy,equip,experience};
