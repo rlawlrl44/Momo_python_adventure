@@ -3,10 +3,16 @@ import {join,extname} from 'node:path';
 const root=new URL('../',import.meta.url);
 const publicDir=new URL('../dist/',import.meta.url);
 const assets={};
-for(const filename of readdirSync(publicDir)){
- if(!['.html','.js','.css','.svg','.png'].includes(extname(filename)))continue;
- assets[filename]=readFileSync(join(publicDir.pathname,filename)).toString('base64');
+function collect(directory,prefix=''){
+ for(const entry of readdirSync(directory,{withFileTypes:true})){
+  if(entry.name==='server')continue;
+  const filename=prefix+entry.name,path=join(directory,entry.name);
+  if(entry.isDirectory()){collect(path,filename+'/');continue;}
+  if(!['.html','.js','.css','.svg','.png','.webp'].includes(extname(entry.name)))continue;
+  assets[filename]=readFileSync(path).toString('base64');
+ }
 }
+collect(publicDir.pathname);
 if(!assets['index.html'])throw new Error('Game page is missing');
 const source=readFileSync(new URL('../worker/index.js',import.meta.url),'utf8');
 const built=source.replace('const ASSETS = __ASSETS__;',`const ASSETS = ${JSON.stringify(assets)};`);

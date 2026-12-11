@@ -8,6 +8,8 @@ const state=restore(), active=()=>zones[state.zone], px={x:103,y:GROUND,vy:0,on:
 const hideOpenPortalLabel=new Set(zones.map((_,i)=>i).filter(i=>state.qs[i]===3||(i===0&&state.bags[0]===7)));
 let signedIn=false,nickname='',syncTimer=null,syncChain=Promise.resolve(),peers=[],pollStarted=false,chatMode='room',friendId='',lastRoomMessageId=0,lastPresenceAt=0,lastPresenceX=0;
 const bubbles=new Map(),bubbleSeen=new Map();
+let repaintWardrobe=null;
+window.addEventListener('momo-outfit-art-ready',()=>repaintWardrobe?.());
 function queueSync(){
  if(!signedIn)return;
  clearTimeout(syncTimer);syncTimer=setTimeout(()=>{syncTimer=null;void flushSync();},450);
@@ -395,6 +397,11 @@ function openShop(initialPreview=null,special=false){
   card.addEventListener('click',()=>{previewId=item.id;updatePreview();});list.append(card);
  }
  updateCategory();updatePreview();
+ repaintWardrobe=()=>{
+  if(!ui.panel.contains(model))return;
+  paintedWorld.previewAvatar(model,state.animal,outfitFor(previewId));
+  list.querySelectorAll('.shop-item').forEach(card=>paintedWorld.itemIcon(card.querySelector('canvas'),card.dataset.itemId));
+ };
 }
 function openEquipment(){
  if(state.animal===null)return;
@@ -409,12 +416,17 @@ function openEquipment(){
  const list=node('div','','equipment-grid');
  for(const id of state.owned){
   const item=shopItems.find(entry=>entry.id===id);if(!item)continue;
-  const card=node('div','','equipment-item'),thumb=node('canvas');thumb.width=94;thumb.height=94;thumb.setAttribute('role','img');thumb.setAttribute('aria-label',item.name+' 이미지');paintedWorld.itemIcon(thumb,item.id);
+  const card=node('div','','equipment-item'),thumb=node('canvas');card.dataset.itemId=item.id;thumb.width=94;thumb.height=94;thumb.setAttribute('role','img');thumb.setAttribute('aria-label',item.name+' 이미지');paintedWorld.itemIcon(thumb,item.id);
   const wearing=state.equipped[item.slot]===item.id;
   const button=action(wearing?'벗기':'착용하기',()=>{if(!equip(state,id))return;commit();chime(620);openEquipment();});
   card.append(thumb,node('strong',item.name),button);list.append(card);
  }
  ui.panel.append(list,action('상점으로 가기',()=>openShop()));
+ repaintWardrobe=()=>{
+  if(!ui.panel.contains(model))return;
+  paintedWorld.previewAvatar(model,state.animal,state.equipped);
+  for(const card of list.children)paintedWorld.itemIcon(card.querySelector('canvas'),card.dataset.itemId);
+ };
 }
 function rewardScreen(i){
  show('퀘스트 완료','보상 받기',zones[i].finish+' 코딩 문제를 해결했어요!');

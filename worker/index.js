@@ -279,7 +279,7 @@ async function api(request, env, url) {
   }
   return bad('요청한 기능을 찾지 못했어요.',404);
 }
-const types={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',svg:'image/svg+xml',png:'image/png'};
+const types={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',svg:'image/svg+xml',png:'image/png',webp:'image/webp'};
 export default {
  async fetch(request,env){
   const url=new URL(request.url);

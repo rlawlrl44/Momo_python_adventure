@@ -10,6 +10,16 @@ const palettes=[
  {sky:['#a7d9d6','#fff0c9'],far:'#c5ddae',hill:'#94c5ad',trees:['#77b69a','#9acb9b','#c5d798'],earth:'#a8876c',grass:'#7ebc78',top:'#b9dc95',shade:'#638d72',roof:'#d59caa',petal:'#f8c4b1'}
 ];
 const tau=2*Math.PI, ink='#655746';
+// A single garment painting is shared by the shop card and the worn avatar.
+// Keep the simple canvas fallback for browsers that have not loaded an asset yet.
+const outfitIds=['blue-coat','pink-coat','mint-coat','coral-coat','purple-cape','sunny-vest','sky-overalls','penguin-pajamas','leopard-dress','trench-coat','dino-suit','cloud-hoodie'];
+const outfitImages={};
+if(typeof Image!=='undefined')for(const id of outfitIds){
+ const art=new Image();outfitImages[id]=art;
+ art.onload=()=>window.dispatchEvent(new Event('momo-outfit-art-ready'));
+ art.src='./outfits/'+id+'.webp';
+}
+function readyOutfit(id){const art=outfitImages[id];return art?.complete&&art.naturalWidth?art:null;}
 function ellipse(c,x,y,rx,ry,fill,stroke,lw=1.9,tilt=0){
  c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),tilt,0,tau);
  if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke();}
@@ -159,7 +169,13 @@ function momo(c,x,y,a){
  if(a.equipped?.outfit==='purple-cape')shape(c,'#a791d0','#71628e',b=>{b.moveTo(-12,-27);b.lineTo(17,-27);b.lineTo(25,-2);b.quadraticCurveTo(3,5,-22,-2);},1.6);
  ellipse(c,1,-15,19,15,coat,ink,2.1);
  const outfit=a.equipped?.outfit;
- if(outfit==='leopard-dress'){
+ const garment=readyOutfit(outfit);
+ if(garment){
+  // The face is drawn afterwards, so collars sit behind the chin. The same
+  // artwork remains readable on the small avatar and on the fitting-room card.
+  const long=['leopard-dress','trench-coat','purple-cape'].includes(outfit);
+  c.drawImage(garment,-34,long?-30:-29,68,long?47:43);
+ }else if(outfit==='leopard-dress'){
   shape(c,'#e9bb61','#694a37',b=>{b.moveTo(-17,-19);b.lineTo(17,-19);b.lineTo(24,3);b.quadraticCurveTo(0,12,-24,3);},2);
   c.save();c.beginPath();c.moveTo(-17,-19);c.lineTo(17,-19);c.lineTo(24,3);c.quadraticCurveTo(0,12,-24,3);c.closePath();c.clip();
   for(const [xx,yy,rr] of [[-15,-12,3.5],[-5,-14,3.8],[6,-13,3.3],[16,-10,3.7],[-18,-3,3.3],[-8,-4,3.9],[3,-4,3.6],[14,-2,3.7],[-13,5,3.3],[-1,5,3.8],[11,5,3.6]])leopardSpot(c,xx,yy,rr);
@@ -511,6 +527,12 @@ function previewAvatar(canvas,animal,equipped,options={}){
 function itemIcon(canvas,id){
  const c=canvas.getContext('2d');if(!c)return;
  const w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);
+ const garment=readyOutfit(id);
+ if(garment){
+  const size=Math.min(w,h)*.98;
+  c.drawImage(garment,(w-size)/2,(h-size)/2,size,size);
+  return;
+ }
  c.save();c.translate(w/2,h/2);c.scale(Math.min(w/100,h/100),Math.min(w/100,h/100));
  const coats={'blue-coat':'#80b9dd','pink-coat':'#edaab9','mint-coat':'#9fd8b4','purple-cape':'#b8a0d8','sunny-vest':'#f1cb77','coral-coat':'#ef9984','sky-overalls':'#87bfe2','penguin-pajamas':'#344f60','leopard-dress':'#d7aa72','trench-coat':'#c5a47e','dino-suit':'#7fba91','cloud-hoodie':'#b9d9e8'};
  if(coats[id]){

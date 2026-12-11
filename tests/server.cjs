@@ -14,7 +14,7 @@ async function run(){
  async function call(path,method='GET',body,account=''){
   const request=new Request(origin+path,{method,headers:{...(account?{'oai-authenticated-user-id':account}:{}),...(body?{'content-type':'application/json',origin}:{} )},...(body?{body:JSON.stringify(body)}:{})});
   const response=await worker.fetch(request,{DB:d1});
-  return {status:response.status,data:response.headers.get('content-type')?.includes('json')?await response.json():await response.text()};
+  return {status:response.status,headers:response.headers,data:response.headers.get('content-type')?.includes('json')?await response.json():await response.text()};
  }
  const progress={zone:0,qs:[2,0,0,0,0,0],bags:[7,0,0,0,0,0],animal:'tiger',coins:0,owned:[],equipped:{outfit:null,head:null,accessory:null},rewardClaims:[]};
  assert.equal((await call('/api/me')).status,401);
@@ -82,6 +82,7 @@ async function run(){
  assert.equal((await call('/api/progress','PUT',{progress:special},owner)).status,409);
  assert.equal((await call('/api/auth','POST',{nickname:'탐험가1',pin:'1234'})).status,401);
  const game=await call('/');assert.equal(game.status,200);assert.match(game.data,/모모의 원정대/);
+ const garment=await call('/outfits/leopard-dress.webp');assert.equal(garment.status,200);assert.equal(garment.headers.get('content-type'),'image/webp');
  console.log('Identity, one-time rewards, map and friend chat, ranking, Omok and deterministic equipment drops verified.');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});
