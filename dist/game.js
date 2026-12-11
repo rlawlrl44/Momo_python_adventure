@@ -1,5 +1,5 @@
 'use strict';
-const cv=document.getElementById('world'), ctx=cv.getContext('2d'), ui=Object.fromEntries(['map','shop','equipment','board','friends','chat-toggle','chat-close','chat-panel','chat-title','chat-presence','chat-messages','chat-form','chat-input','chat-error','coin','avatar','skill-select','attack','skill-tip','modal','panel','close','near','toast','level','rank','xp','health','area','objective','jump','talk'].map(k=>[k,document.getElementById(k)]));
+const cv=document.getElementById('world'), ctx=cv.getContext('2d'), ui=Object.fromEntries(['map','shop','special-shop','equipment','board','friends','chat-toggle','chat-close','chat-panel','chat-title','chat-presence','chat-messages','chat-form','chat-input','chat-error','coin','avatar','skill-select','attack','skill-tip','modal','panel','close','near','toast','level','rank','xp','health','area','objective','jump','talk'].map(k=>[k,document.getElementById(k)]));
 const key='momo-quest-rpg-v1';
 function read(k){try{return localStorage.getItem(k);}catch{return null;}}
 function save(k,v){try{localStorage.setItem(k,v);return true;}catch{return false;}}
@@ -17,7 +17,7 @@ function flushSync(){
  const snapshot=JSON.parse(JSON.stringify(state));
  syncChain=syncChain.catch(()=>{}).then(async()=>{
   const response=await fetch('./api/progress',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({progress:snapshot})});
-  if(response.status===401){signedIn=false;showLogin();return;}
+  if(response.status===401){signedIn=false;showChatGPTLogin();return;}
   if(!response.ok)flash('서버 저장에 실패했어요. 잠시 후 다시 시도해 주세요.',3000);
  }).catch(()=>flash('서버 연결을 확인해 주세요.',3000));
  return syncChain;
@@ -52,10 +52,11 @@ function portalMarker(x,type){return {x,r:68,type};}
 function nearby(){
  const a=[portalMarker(npcX,'npc'),portalMarker(gateX(),'gate')];
  if(state.zone===finalZone)a.push(portalMarker(400,'board'));
+ if(state.zone===0)a.push(portalMarker(670,'special'));
  if(state.zone>0)a.push(portalMarker(48,'back'));
  return a.filter(m=>Math.abs(px.x-m.x)<m.r&&px.y>GROUND-75).sort((x,y)=>Math.abs(px.x-x.x)-Math.abs(px.x-y.x))[0];
 }
-function hints(){const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({npc:active().npc+' · ↑',gate:state.zone===2&&!state.crown?'별빛 왕관 · ↑':state.zone===finalZone?(state.bossDefeated?'완료 깃발 · ↑':'보스 · 방패를 풀고 공격'):'포털 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑'})[p.type];}
+function hints(){const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({npc:active().npc+' · ↑',gate:state.zone===2&&!state.crown?'별빛 왕관 · ↑':state.zone===finalZone?(state.bossDefeated?'완료 깃발 · ↑':'보스 · 방패를 풀고 공격'):'포털 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'2026 스페셜 상점 · ↑'})[p.type];}
 function resetKeys(){input.left.clear();input.right.clear();jump=false;}
 function travel(i){
  if(!canTravel(state,i))return false; const back=i<state.zone;state.zone=i;
@@ -79,7 +80,7 @@ ui.modal.addEventListener('cancel',e=>{if(!signedIn||state.animal===null)e.preve
 ui.modal.addEventListener('close',()=>{if(worker){worker.terminate();worker=null;token++;}resetKeys();hints();});
 async function apiRequest(path,options){
  const response=await fetch('./api/'+path,options);
- const data=await response.json();if(!response.ok)throw new Error(data.error||'서버에 연결하지 못했어요.');return data;
+ const data=await response.json();if(!response.ok){const error=new Error(data.error||'서버에 연결하지 못했어요.');error.status=response.status;throw error;}return data;
 }
 function setProfile(profile){
  nickname=profile.nickname;signedIn=true;
@@ -91,24 +92,32 @@ function setProfile(profile){
  if(state.animal===null)chooseCharacter();else flash(nickname+'님, '+active().name+'에 돌아왔어요.',3000);
  void refreshWorld();setInterval(()=>{if(signedIn){state.position={x:Math.round(px.x)};commit();void refreshWorld();}},12000);
 }
+function showChatGPTLogin(message=''){
+ signedIn=false;ui['chat-panel'].hidden=true;
+ show('우리 반 원정대','ChatGPT로 접속하기','ChatGPT 계정으로 접속한 뒤 게임에서 사용할 닉네임을 한 번 정해 주세요. 게임용 비밀번호는 필요하지 않아요.');
+ const link=node('a','ChatGPT로 로그인','primary sign-in-link');link.href='/signin-with-chatgpt?return_to=%2F';link.target='_top';
+ ui.panel.append(link,node('p',message,'login-error'));ui.close.hidden=true;
+}
 function showLogin(message=''){
  signedIn=false;ui['chat-panel'].hidden=true;
- show('우리 반 원정대','닉네임으로 모험 시작','닉네임이 처음이면 새 계정이 만들어지고, 다음부터 같은 닉네임과 비밀번호로 이어서 할 수 있어요. 숫자 4자리 비밀번호를 잊지 않도록 기억해 주세요.');
+ show('우리 반 원정대','게임 닉네임 정하기','ChatGPT 로그인은 완료됐어요. 반 친구들에게 보일 닉네임을 한 번 정해 주세요. 다음 접속부터 이 계정의 마지막 맵으로 돌아와요.');
  const form=node('form','','login-form');
  const nickLabel=node('label','닉네임 (한글·영문·숫자, 2~12자)'),nickInput=node('input');nickInput.name='nickname';nickInput.minLength=2;nickInput.maxLength=12;nickInput.required=true;nickInput.autocomplete='username';nickLabel.append(nickInput);
- const pinLabel=node('label','숫자 4자리 비밀번호'),pinInput=node('input');pinInput.name='pin';pinInput.type='password';pinInput.inputMode='numeric';pinInput.minLength=4;pinInput.maxLength=4;pinInput.pattern='[0-9]{4}';pinInput.required=true;pinInput.autocomplete='current-password';pinLabel.append(pinInput);
- const error=node('p',message,'login-error'),button=node('button','로그인 / 처음이면 가입','primary');button.type='submit';form.append(nickLabel,pinLabel,button,error);ui.panel.append(form);ui.close.hidden=true;
+ nickInput.value=read(key+'.nickname')||'';
+ const error=node('p',message,'login-error'),button=node('button','닉네임으로 시작','primary');button.type='submit';form.append(nickLabel,button,error);ui.panel.append(form);ui.close.hidden=true;
  form.addEventListener('submit',async e=>{
   e.preventDefault();button.disabled=true;error.textContent='접속 중…';
   try{
    const prior=read(key+'.nickname');
-   const profile=await apiRequest('auth',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({nickname:nickInput.value.trim(),pin:pinInput.value,progress:prior?null:state})});
-   pinInput.value='';setProfile(profile);
+   const profile=await apiRequest('profile',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({nickname:nickInput.value.trim(),progress:!prior||prior===nickInput.value.trim()?state:null})});
+   setProfile(profile);
   }catch(err){error.textContent=err.message;button.disabled=false;}
  });nickInput.focus();
 }
 async function bootstrap(){
- try{const profile=await apiRequest('me');setProfile(profile);}catch{showLogin();}
+ try{const profile=await apiRequest('me');setProfile(profile);}catch(err){
+  if(err.status===404)showLogin();else if(err.status===401)showChatGPTLogin();else showChatGPTLogin('서버 연결을 확인하고 다시 접속해 주세요.');
+ }
 }
 async function refreshWorld(){
  if(!signedIn)return;
@@ -185,17 +194,18 @@ function chooseCharacter(){
  for(const [id,name] of Object.entries(animalNames))grid.append(action(icons[id]+'\n'+name,()=>{chooseAnimal(state,id);commit();ui.close.hidden=false;ui.modal.close();status();flash(name+'와 함께 모험 시작!',3000);},'animal-choice'));
  ui.panel.append(grid);ui.close.hidden=true;
 }
-const slotNames={outfit:'옷',weapon:'무기',accessory:'액세서리',head:'모자'};
-function openShop(initialPreview=null){
+const slotNames={outfit:'옷',weapon:'무기',accessory:'액세서리',head:'모자',charm:'머리 위 효과'};
+function openShop(initialPreview=null,special=false){
  if(state.animal===null)return;
- show('꾸미기 상점','원정대 아이템 상점','아래 아이템 그림을 누르면 내 캐릭터에게 무료로 입혀볼 수 있어요. 구입하면 바로 착용되고, 장비창에서 다시 바꿀 수 있어요.');
+ show(special?'마을의 한정 상점':'꾸미기 상점',special?'2026 스페셜 상점':'원정대 아이템 상점',special?'올해의 화제 아이템을 모았어요. 그림을 누르면 내 캐릭터에서 미리 볼 수 있어요. 왁뿌볼은 장난감 무기, 나머지는 머리 위 효과예요.':'아래 아이템 그림을 누르면 내 캐릭터에게 무료로 입혀볼 수 있어요. 구입하면 바로 착용되고, 장비창에서 다시 바꿀 수 있어요.');
  const balance=node('p','보유 코인: '+state.coins+' 🪙','shop-balance'),categories=node('div','','shop-categories'),list=node('div','','shop-grid');
  const fitting=node('div','','fitting-room'),model=node('canvas'),info=node('div','','fitting-info');
  model.width=210;model.height=185;model.setAttribute('role','img');
  fitting.append(model,info);ui.panel.append(balance,fitting,categories,list);
- let previewId=shopItems.some(item=>item.id===initialPreview)?initialPreview:null;
+ const products=shopItems.filter(item=>special?item.slot==='charm'||item.id==='wax-ball':item.slot!=='charm'&&item.id!=='wax-ball');
+ let previewId=products.some(item=>item.id===initialPreview)?initialPreview:null;
  let selectedCategory='all';
- for(const [slot,label] of [['all','전체'],['outfit','옷'],['weapon','무기'],['accessory','액세서리'],['head','모자']]){
+ for(const [slot,label] of (special?[['all','전체'],['charm','머리 위 효과'],['weapon','장난감 무기']]:[['all','전체'],['outfit','옷'],['weapon','무기'],['accessory','액세서리'],['head','모자']])){
   const tab=action(label,()=>{selectedCategory=slot;updateCategory();},'shop-category');tab.dataset.slot=slot;categories.append(tab);
  }
  function updateCategory(){
@@ -210,16 +220,17 @@ function openShop(initialPreview=null){
   model.setAttribute('aria-label',selected?selected.name+' 착용 미리보기 · 내 캐릭터':'내 캐릭터');
   if(selected){
    info.append(node('p',selected.name+' · '+slotNames[selected.slot]+' · '+selected.price+'코인'));
+   if(selected.description)info.append(node('p',selected.description));
    const owned=state.owned.includes(selected.id);
    info.append(node('p',owned?'이미 구매한 아이템이에요. 장비창에서 바꿔 입을 수 있어요.':'미리보기 중 · 아직 구매되지 않았어요.'));
    const buyButton=action(owned?'장비창 열기':state.coins<selected.price?'코인 부족':'구입하기',()=>{
     if(owned){openEquipment();return;}
-    if(!buy(state,selected.id))return;commit();status();chime(660);openShop(selected.id);
+    if(!buy(state,selected.id))return;commit();status();chime(660);openShop(selected.id,special);
    });buyButton.disabled=!owned&&state.coins<selected.price;info.append(buyButton);
   }else info.append(node('p','아래 아이템 이미지를 눌러 입혀보세요.'));
   list.querySelectorAll('.shop-item').forEach(card=>card.classList.toggle('previewing',card.dataset.itemId===previewId));
  }
- for(const item of shopItems){
+ for(const item of products){
   const card=node('button','','shop-item');card.type='button';
   card.dataset.itemId=item.id;
   card.dataset.slot=item.slot;
@@ -238,7 +249,7 @@ function openEquipment(){
  model.width=210;model.height=185;model.setAttribute('role','img');model.setAttribute('aria-label','현재 장비를 착용한 내 캐릭터');
  paintedWorld.previewAvatar(model,state.animal,state.equipped);
  info.append(node('strong','내 캐릭터'));
- for(const slot of ['outfit','weapon','accessory','head'])info.append(node('p',slotNames[slot]+': '+(shopItems.find(item=>item.id===state.equipped[slot])?.name||(slot==='outfit'?'기본':'없음'))));
+ for(const slot of ['outfit','weapon','accessory','head','charm'])info.append(node('p',slotNames[slot]+': '+(shopItems.find(item=>item.id===state.equipped[slot])?.name||(slot==='outfit'?'기본':'없음'))));
  fitting.append(model,info);ui.panel.append(fitting);
  if(!state.owned.length){ui.panel.append(node('p','아직 구매한 아이템이 없어요. 상점에서 아이템을 골라 보세요.'));ui.panel.append(action('상점 보기',()=>openShop()));return;}
  const list=node('div','','equipment-grid');
@@ -308,6 +319,7 @@ function interact(){
  const p=nearby(),i=state.zone,z=active(),q=state.qs[i];
  if(!p){flash('NPC나 포털 가까이에서 ↑를 눌러요.',1300);return;}
  if(p.type==='board'){void openBoard();return;}
+ if(p.type==='special'){openShop(null,true);return;}
  if(p.type==='back'){travel(i-1);return;}
  if(p.type==='gate'){
   if(q!==3&&!(i===0&&count(state,0)===3)){flash('이 지역의 퀘스트를 먼저 완료해요.');return;}
@@ -373,7 +385,7 @@ function notebook(i){
  editor.addEventListener('keydown',e=>{if(isRunShortcut(e)){e.preventDefault();e.stopPropagation();run.click();}});
  actions.append(run,label);ui.panel.append(editor,...hints,actions,res,errBox);
 }
-ui.talk.addEventListener('click',interact);ui.near.addEventListener('click',interact);ui.map.addEventListener('click',map);ui.shop.addEventListener('click',()=>openShop());ui.equipment.addEventListener('click',openEquipment);
+ui.talk.addEventListener('click',interact);ui.near.addEventListener('click',interact);ui.map.addEventListener('click',map);ui.shop.addEventListener('click',()=>openShop());ui['special-shop'].addEventListener('click',()=>openShop(null,true));ui.equipment.addEventListener('click',openEquipment);
 ui.jump.addEventListener('pointerdown',e=>{e.preventDefault();jump=true;});ui.jump.addEventListener('click',e=>{if(e.detail===0)jump=true;});
 for(const b of document.querySelectorAll('[data-hold]')){
  const set=input[b.dataset.hold];

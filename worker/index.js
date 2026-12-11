@@ -1,9 +1,8 @@
 // The build script embeds the existing game assets in this Worker.
 const ASSETS = __ASSETS__;
 const encoder = new TextEncoder();
-const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const zoneCount = 6;
-const prices = {'blue-coat':20,'pink-coat':25,'red-bow':15,'yellow-hat':25,'star-glasses':20,'green-bag':15,'mint-coat':25,'purple-cape':30,'sunny-vest':25,'blue-cap':20,'flower-pin':15,'moon-crown':30,'heart-necklace':15,'cloud-bag':25,'star-wand':30,'leaf-sword':18,'rainbow-staff':38,'moon-hammer':32,'coral-coat':28,'sky-overalls':27,'straw-hat':22,'star-clip':18,'pearl-necklace':22,'orange-satchel':20};
+const prices = {'blue-coat':20,'pink-coat':25,'red-bow':15,'yellow-hat':25,'star-glasses':20,'green-bag':15,'mint-coat':25,'purple-cape':30,'sunny-vest':25,'blue-cap':20,'flower-pin':15,'moon-crown':30,'heart-necklace':15,'cloud-bag':25,'star-wand':30,'leaf-sword':18,'rainbow-staff':38,'moon-hammer':32,'coral-coat':28,'sky-overalls':27,'straw-hat':22,'star-clip':18,'pearl-necklace':22,'orange-satchel':20,'dujjonku':25,'wax-ball':35,'spring-bibimbap':28,'bukangi':40,'fruit-mochi':38,'pizza-sulgi':32,'meringue-roll':30};
 const json = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }
 });
@@ -12,10 +11,6 @@ const now = () => Date.now();
 const bytes = n => crypto.getRandomValues(new Uint8Array(n));
 const hex = arr => [...new Uint8Array(arr)].map(x => x.toString(16).padStart(2, '0')).join('');
 const digest = async str => hex(await crypto.subtle.digest('SHA-256', encoder.encode(str)));
-async function hashPin(pin, salt) {
-  const material = await crypto.subtle.importKey('raw', encoder.encode(pin), 'PBKDF2', false, ['deriveBits']);
-  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: encoder.encode(salt), iterations: 120000, hash: 'SHA-256' }, material, 256));
-}
 function safeState(input) {
   if (!input || typeof input !== 'object') return null;
   const state = structuredClone(input);
@@ -28,7 +23,7 @@ function safeState(input) {
   state.position = state.position && Number.isInteger(state.position.x) ? { x: Math.max(20, Math.min(1900, state.position.x)) } : { x: 103 };
   return state;
 }
-const blank = () => ({ zone: 0, qs: [0,0,0,0,0,0], bags: [0,0,0,0,0,0], crown: false, finale: false, bossDefeated: false, animal: null, coins: 0, owned: [], equipped: { outfit: null, head: null, accessory: null, weapon: null }, rewardClaims: [], position: { x: 103 } });
+const blank = () => ({ zone: 0, qs: [0,0,0,0,0,0], bags: [0,0,0,0,0,0], crown: false, finale: false, bossDefeated: false, animal: null, coins: 0, owned: [], equipped: { outfit: null, head: null, accessory: null, weapon: null, charm: null }, rewardClaims: [], position: { x: 103 } });
 function originOK(request) {
   const origin = request.headers.get('origin');
   return !origin || origin === new URL(request.url).origin;
@@ -44,61 +39,46 @@ function cookie(request) {
   return value.match(/(?:^|;\s*)momo_session=([a-f0-9]{64})(?:;|$)/)?.[1] || '';
 }
 async function identity(request, db) {
-  const token = cookie(request);
-  if (!token) return null;
-  const hashed = await digest(token);
-  return db.prepare('SELECT p.id, p.nickname, p.state_json FROM sessions s JOIN players p ON p.id=s.player_id WHERE s.token_hash=? AND s.expires_at>?').bind(hashed, now()).first();
+  const accountId = request.headers.get('oai-authenticated-user-id');
+  if (!accountId) return null;
+  return db.prepare('SELECT id,nickname,state_json FROM players WHERE auth_user_id=?').bind(accountId).first();
 }
 const stateOf = row => safeState(JSON.parse(row.state_json)) || blank();
-async function auth(request, db) {
-  const input = await bodyJSON(request);
-  const nickname = String(input.nickname || '').trim();
-  const pin = String(input.pin || '');
-  if (!/^[가-힣a-zA-Z0-9_]{2,12}$/.test(nickname) || !/^\d{4}$/.test(pin)) return bad('닉네임은 2~12자, 비밀번호는 숫자 4자리로 입력해 주세요.');
-  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
-  const attemptKey = await digest(ip + ':' + nickname.toLowerCase());
-  const attempts = await db.prepare('SELECT failures, blocked_until FROM auth_attempts WHERE key=?').bind(attemptKey).first();
-  if (attempts?.blocked_until > now()) return bad('로그인 시도 횟수를 초과했어요. 15분 뒤 다시 시도해 주세요.', 429);
-  let row = await db.prepare('SELECT id, nickname, salt, pin_hash, state_json FROM players WHERE nickname=? COLLATE NOCASE').bind(nickname).first();
-  if (!row) {
-    const id = hex(bytes(16)), salt = hex(bytes(16)), hashed = await hashPin(pin, salt);
-    const state = safeState(input.progress) || blank();
-    try {
-      await db.prepare('INSERT INTO players(id,nickname,salt,pin_hash,state_json,created_at) VALUES(?,?,?,?,?,?)').bind(id,nickname,salt,hashed,JSON.stringify(state),now()).run();
-      for (const i of state.rewardClaims) await db.prepare('INSERT OR IGNORE INTO quest_rewards(player_id,zone) VALUES(?,?)').bind(id,i).run();
-      row = { id, nickname, state_json: JSON.stringify(state) };
-    } catch { return bad('이미 사용 중인 닉네임이에요. 기존 비밀번호로 다시 시도해 주세요.', 409); }
-  } else {
-    const hashed = await hashPin(pin, row.salt);
-    if (hashed !== row.pin_hash) {
-      const failures = (attempts?.failures || 0) + 1;
-      await db.prepare('INSERT INTO auth_attempts(key,failures,blocked_until) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET failures=excluded.failures,blocked_until=excluded.blocked_until').bind(attemptKey,failures,failures>=5?now()+900000:0).run();
-      return bad('닉네임 또는 비밀번호를 확인해 주세요.', 401);
-    }
-  }
-  await db.prepare('DELETE FROM auth_attempts WHERE key=?').bind(attemptKey).run();
-  const token = hex(bytes(32));
-  await db.prepare('INSERT INTO sessions(token_hash,player_id,expires_at) VALUES(?,?,?)').bind(await digest(token),row.id,now()+SESSION_MS).run();
-  const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : '';
-  return json({ nickname: row.nickname, progress: stateOf(row) },200, { 'set-cookie': `momo_session=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${SESSION_MS/1000}${secure}` });
-}
 async function room(db, zone) {
   const messages = await db.prepare('SELECT m.id,m.body,m.created_at,p.nickname FROM messages m JOIN players p ON p.id=m.player_id WHERE m.zone=? ORDER BY m.id DESC LIMIT 40').bind(zone).all();
   const players = await db.prepare('SELECT p.nickname,p.state_json,pr.x FROM presence pr JOIN players p ON p.id=pr.player_id WHERE pr.zone=? AND pr.seen_at>? ORDER BY p.nickname LIMIT 100').bind(zone,now()-30000).all();
-  return { messages: (messages.results||[]).reverse(), players:(players.results||[]).map(row=>({nickname:row.nickname,x:row.x,animal:stateOf(row).animal})) };
+  return { messages: (messages.results||[]).reverse(), players:(players.results||[]).map(row=>({nickname:row.nickname,x:row.x,animal:stateOf(row).animal,equipped:stateOf(row).equipped})) };
 }
 async function api(request, env, url) {
   const db = env.DB;
   if (!db) return bad('서버 저장소에 연결하지 못했어요.', 503);
   if (request.method !== 'GET' && !originOK(request)) return bad('요청을 확인할 수 없어요.', 403);
-  if (url.pathname === '/api/auth' && request.method === 'POST') return auth(request,db);
-  const user = await identity(request,db);
-  if (!user) return bad('로그인이 필요해요.',401);
-  if(url.pathname === '/api/me' && request.method === 'GET') return json({ nickname:user.nickname,progress:stateOf(user) });
-  if(url.pathname === '/api/logout' && request.method === 'POST'){
-    await db.prepare('DELETE FROM sessions WHERE token_hash=?').bind(await digest(cookie(request))).run();
-    return json({ ok:true },200,{'set-cookie':'momo_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0'});
+  if (url.pathname === '/api/profile' && request.method === 'POST') {
+    const accountId = request.headers.get('oai-authenticated-user-id');
+    if (!accountId) return bad('ChatGPT 로그인이 필요해요.',401);
+    const input = await bodyJSON(request), nickname = String(input.nickname || '').trim();
+    if (!/^[가-힣a-zA-Z0-9_]{2,12}$/.test(nickname)) return bad('닉네임은 한글·영문·숫자 2~12자로 입력해 주세요.');
+    const existing = await identity(request,db);
+    if(existing)return json({nickname:existing.nickname,progress:stateOf(existing)});
+    const oldToken = cookie(request);
+    let linked = null;
+    if(oldToken){
+      linked = await db.prepare('SELECT p.id,p.nickname,p.state_json FROM sessions s JOIN players p ON p.id=s.player_id WHERE s.token_hash=? AND s.expires_at>? AND p.auth_user_id IS NULL').bind(await digest(oldToken),now()).first();
+    }
+    if(linked && linked.nickname.toLowerCase()===nickname.toLowerCase()){
+      await db.prepare('UPDATE players SET auth_user_id=? WHERE id=? AND auth_user_id IS NULL').bind(accountId,linked.id).run();
+      return json({nickname:linked.nickname,progress:stateOf(linked)});
+    }
+    const state=safeState(input.progress)||blank(),id=hex(bytes(16));
+    try{
+      await db.prepare('INSERT INTO players(id,nickname,salt,pin_hash,state_json,created_at,auth_user_id) VALUES(?,?,?,?,?,?,?)').bind(id,nickname,'chatgpt','disabled:'+hex(bytes(16)),JSON.stringify(state),now(),accountId).run();
+      for(const i of state.rewardClaims)await db.prepare('INSERT OR IGNORE INTO quest_rewards(player_id,zone) VALUES(?,?)').bind(id,i).run();
+      return json({nickname,progress:state});
+    }catch{return bad('이미 사용 중인 닉네임이에요. 다른 닉네임을 골라 주세요.',409);}
   }
+  const user = await identity(request,db);
+  if (!user) return bad(request.headers.get('oai-authenticated-user-id')?'닉네임을 먼저 정해 주세요.':'ChatGPT 로그인이 필요해요.',request.headers.get('oai-authenticated-user-id')?404:401);
+  if(url.pathname === '/api/me' && request.method === 'GET') return json({ nickname:user.nickname,progress:stateOf(user) });
   if(url.pathname === '/api/progress' && request.method === 'PUT'){
     const incoming=safeState((await bodyJSON(request)).progress);
     if(!incoming)return bad('저장할 진행 기록을 확인해 주세요.');
@@ -113,7 +93,7 @@ async function api(request, env, url) {
     if(cost>old.coins)return bad('코인이 부족해 구매 기록을 저장할 수 없어요.',409);
     incoming.owned=[...new Set([...previous,...owned])];
     incoming.equipped ||= {};
-    for(const slot of ['outfit','head','accessory','weapon'])if(!incoming.owned.includes(incoming.equipped?.[slot]))incoming.equipped[slot]=null;
+    for(const slot of ['outfit','head','accessory','weapon','charm'])if(!incoming.owned.includes(incoming.equipped?.[slot]))incoming.equipped[slot]=null;
     const earned=Math.max(0,incoming.coins-(old.coins-cost));
     incoming.coins=Math.min(100000,old.coins-cost+Math.min(30,earned));
     await db.prepare('UPDATE players SET state_json=? WHERE id=?').bind(JSON.stringify(incoming),user.id).run();

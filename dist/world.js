@@ -60,9 +60,16 @@ const shopItems=[
  {id:'straw-hat',name:'밀짚모자',slot:'head',price:22},
  {id:'star-clip',name:'별 머리핀',slot:'head',price:18},
  {id:'pearl-necklace',name:'진주 목걸이',slot:'accessory',price:22},
- {id:'orange-satchel',name:'오렌지 가방',slot:'accessory',price:20}
+ {id:'orange-satchel',name:'오렌지 가방',slot:'accessory',price:20},
+ {id:'dujjonku',name:'두쫀쿠',slot:'charm',price:25,description:'쫀득한 쿠키가 머리 위에서 통통 떠올라요.'},
+ {id:'wax-ball',name:'왁뿌볼',slot:'weapon',price:35,description:'깨지는 공을 휘두르는 장난감 무기예요.'},
+ {id:'spring-bibimbap',name:'봄동비빔밥',slot:'charm',price:28,description:'초록 밥그릇이 머리 위에서 빙글빙글 돌아요.'},
+ {id:'bukangi',name:'부캉이',slot:'charm',price:40,description:'파란 아기 상어가 머리 위를 헤엄쳐요.'},
+ {id:'fruit-mochi',name:'한정선 찹쌀떡',slot:'charm',price:38,description:'과일 찹쌀떡이 반짝이며 떠다녀요.'},
+ {id:'pizza-sulgi',name:'피자설기',slot:'charm',price:32,description:'치즈가 쭉 늘어나는 설기가 따라다녀요.'},
+ {id:'meringue-roll',name:'머랭롤',slot:'charm',price:30,description:'구름 같은 머랭롤이 둥실둥실 떠요.'}
 ];
-const fresh=()=>({zone:0,qs:zones.map(()=>0),bags:zones.map(()=>0),crown:false,finale:false,bossDefeated:false,bossHP:3,animal:null,coins:0,owned:[],equipped:{outfit:null,head:null,accessory:null,weapon:null},rewardClaims:[],position:{x:103}});
+const fresh=()=>({zone:0,qs:zones.map(()=>0),bags:zones.map(()=>0),crown:false,finale:false,bossDefeated:false,bossHP:3,animal:null,coins:0,owned:[],equipped:{outfit:null,head:null,accessory:null,weapon:null,charm:null},rewardClaims:[],position:{x:103}});
 function canTravel(s,i){
  return Number.isInteger(i)&&i>=0&&i<zones.length&&(i<3||s.crown)&&s.qs.slice(0,i).every((q,n)=>q===3||(n===0&&count(s,0)===3));
 }
@@ -85,7 +92,7 @@ function restoreProgress(data){
  s.animal=animals.includes(data.animal)?data.animal:(data.animal===null?null:'rabbit');
  s.owned=Array.isArray(data.owned)?[...new Set(data.owned.filter(id=>shopItems.some(item=>item.id===id)))]:[];
  s.coins=Number.isSafeInteger(data.coins)&&data.coins>=0?data.coins:s.qs.filter(q=>q===3).length*20;
- for(const slot of ['outfit','head','accessory','weapon']){
+ for(const slot of ['outfit','head','accessory','weapon','charm']){
   const id=slot==='weapon'?(data.equipped?.weapon||data.equipped?.accessory==='star-wand'&&'star-wand'):data.equipped?.[slot];s.equipped[slot]=s.owned.includes(id)&&shopItems.some(item=>item.id===id&&item.slot===slot)?id:null;
  }
  if(canTravel(s,data.zone))s.zone=data.zone;

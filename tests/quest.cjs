@@ -61,4 +61,11 @@ assert.deepEqual(midway.rewardClaims,[0],'old completed quests migrate to claime
 const prior=w.restoreProgress({zone:2,qs:[3,3,3],bags:[7,7,7],crown:true});
 assert.equal(w.experience(prior),270);assert.equal(w.canTravel(prior,3),true);assert.equal(w.canTravel(prior,4),false);
 assert.equal(w.restoreProgress({...s,zone:4}).zone,4);
+const special=w.fresh();special.coins=100;
+assert.equal(w.shopItems.filter(item=>item.slot==='charm').length,6);
+assert.equal(w.buy(special,'dujjonku'),true);assert.equal(special.coins,75);
+assert.equal(w.equip(special,'dujjonku'),true);assert.equal(special.equipped.charm,null);
+assert.equal(w.equip(special,'dujjonku'),true);
+assert.equal(w.buy(special,'wax-ball'),true);assert.equal(special.equipped.weapon,'wax-ball');
+assert.equal(w.restoreProgress(special).equipped.charm,'dujjonku');
 console.log('Five Python solutions, progressive gates, pickups, one-time rewards, platforms and old saves verified.');
