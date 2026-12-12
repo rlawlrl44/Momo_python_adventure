@@ -715,7 +715,7 @@ function draw(c,o){
  }
  c.save();c.translate(-camera,0);
  if(z.village){
-  villageHouse(c,k,[180,148,216,169,205,156,190,178][k],false,t);
+  villageHouse(c,k,[171,148,174,169,163,156,170,164][k],false,t);
   villageHouse(c,k,[670,640,699,662,637,707,651,683][k],true,t);
  }
  if(i===0){tag(c,'스페셜 상점',670,215);c.save();c.translate(670,277);c.scale(.28,.28);specialMotif(c,'dujjonku',t);c.restore();}
@@ -730,11 +730,9 @@ function draw(c,o){
  if(z.village&&o.home?.zone===i){drawLandmark(c,o.home.x,389,o.home);tag(c,o.owner+'의 집',o.home.x,135);}
  z.platforms.forEach(([x,y,w])=>{
   if(!z.village){platform(c,P,x,y,w,k);return;}
-  rounded(c,x,y,w,16,7,P.earth,'#685343',1.4);rounded(c,x,y,w,5,3,P.top);
-  for(let j=x+15;j<x+w;j+=32)ellipse(c,j,y+10,2,2,P.top);
-  const upper=y===z.floors.social;
-  tag(c,upper?'3층':'2층',x+12,y+8,true);
-  if(!upper)tag(c,'훠궈어때 →',x+270,y+8);
+  rounded(c,x,y,w,11,5,P.earth,'#685343',1.4);rounded(c,x,y,w,4,2,P.top);
+  for(let j=x+12;j<x+w;j+=27)ellipse(c,j,y+7,1.5,1.5,P.top);
+
  });
  if(z.village&&typeof hotStore==='function')hotStore(c,z.floors.restaurantX,z.floors.dining,t);
  if(z.village){for(const [x,kind,label] of [[z.stops.omok,'omok','오목'],[z.stops.ranking,'ranking','랭킹'],[z.stops.photo,'photo','사진관']]){c.save();c.translate(x,z.floors.social);c.scale(.79,.76);townStation(c,0,0,kind,t);c.restore();tag(c,label,x,z.floors.social+8);}}

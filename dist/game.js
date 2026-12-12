@@ -43,7 +43,7 @@ function flash(msg,ms=2200){ui.toast.textContent=msg;toastUntil=performance.now(
 function chime(freq=520){
  try{sound??=new (window.AudioContext||window.webkitAudioContext)();if(sound.state==='suspended')void sound.resume();const o=sound.createOscillator(),g=sound.createGain(),t=sound.currentTime;o.type='triangle';o.frequency.value=freq;g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.17);o.connect(g);g.connect(sound.destination);o.start(t);o.stop(t+.18);}catch{}
 }
-const maxHearts=()=>Math.min(10,3+Math.floor(experience(state)/90));
+const maxHearts=()=>Math.min(7,3+Math.floor(experience(state)/(3*90)));
 function status(){
  const cap=maxHearts(),meter=ui.health;
  if(cap!==meter.children.length){
@@ -75,7 +75,7 @@ function portalMarker(x,type){
 }
 function nearby(){
  if(active().village&&!px.on)return;
- const a=[portalMarker(npcX,'npc'),portalMarker(gateX(),'gate')];
+ const a=[portalMarker(active().guideX??npcX,'npc'),portalMarker(gateX(),'gate')];
  if(active().village)for(const [type,x] of Object.entries(active().stops))a.push(portalMarker(x,type));
  const loot=groundItems.find(d=>Math.abs(px.x-d.x)<45&&px.y>320);
  if(loot)return {type:'loot',loot};
@@ -464,7 +464,7 @@ function map(){
   }
   const unlockedDungeon=advanced.unlocked(state,page);
   dungeonSlot.replaceChildren(unlockedDungeon?action(advanced.names[page]+' 심화 던전 입장',()=>travel(advanced.baseCount+page)):node('p','이곳의 보스를 클리어하면 심화 던전이 열려요.'));
-  dungeonSlot.append(action('이벤트 · '+zones[page*6].eventName,()=>forestRun(page)));caption.textContent='2층 훠궈어때 · 3층 오목, 랭킹, 사진관 · 현재 위치: '+active().name+' · 이 페이지에서 방문 가능한 지역 '+unlocked.length+'곳';
+  dungeonSlot.append(action('이벤트 · '+zones[page*6].eventName,()=>forestRun(page)));caption.textContent='현재 위치: '+active().name+' · 이 페이지에서 방문 가능한 지역 '+unlocked.length+'곳';
   for(const button of chapters.children)button.setAttribute('aria-pressed',String(Number(button.dataset.page)===page));
  }
  for(let p=0;p<groups.length;p++)if(zones.some((_,i)=>Math.floor(i/6)===p&&canTravel(state,i))){
@@ -677,9 +677,31 @@ function advancedSolved(q,code,out,editor,run){
  });
  claim.dataset.rewardClaim='true';card.append(claim);ui.panel.append(card);claim.focus();
 }
-function interact(){
+function mapTarget(event){
+ const rect=cv.getBoundingClientRect(),z=active();
+ const x=camera+(event.clientX-rect.left)*screenWidth()/rect.width;
+ const y=(event.clientY-rect.top)*460/rect.height;
+ const hit=(cx,top,bottom,r)=>Math.abs(cx-x)<=r&&y>=top&&y<=bottom;
+ if(hit(z.guideX??npcX,287,396,46))return {type:'npc'};
+ if(!z.village)return;
+ if(hit(z.stops.forest,296,396,43))return {type:'forest'};
+ for(const type of ['omok','ranking','photo']){
+  if(hit(z.stops[type],z.floors.social-81,z.floors.social+22,45))return {type};
+ }
+ if(hit(z.floors.restaurantX,z.floors.dining-128,z.floors.dining+6,82))return {type:'hotpot'};
+ if(state.zone===0&&hit(670,202,389,85))return {type:'special'};
+}
+cv.addEventListener('pointermove',event=>{
+ if(event.pointerType==='mouse')cv.style.cursor=mapTarget(event)?'pointer':'';
+});
+// Browsers also dispatch click after a completed tap, but not after a scroll.
+cv.addEventListener('click',event=>{
+ if(ui.modal.open||!signedIn||!state.animal||event.button!==0)return;
+ const target=mapTarget(event);if(target)interact(target);
+});
+function interact(target){
  if(ui.modal.open)return;
- const p=nearby(),i=state.zone,z=active(),q=state.qs[i];
+ const p=target||nearby(),i=state.zone,z=active(),q=state.qs[i];
  if(!p){flash('NPC나 포털 가까이에서 ↑를 눌러요.',1300);return;}
  if(p.type==='hotpot')return openHotpot();
  if(p.type==='house')return frontDoor();
@@ -784,7 +806,7 @@ function notebook(i,extra){
   ui.modal.addEventListener('close',()=>observer.disconnect(),{once:true});
  }
 }
-ui.talk.addEventListener('click',interact);ui.near.addEventListener('click',interact);ui.map.addEventListener('click',map);ui.shop.addEventListener('click',()=>openShop());ui['special-shop'].addEventListener('click',()=>openShop(null,true));ui.equipment.addEventListener('click',openEquipment);
+ui.talk.addEventListener('click',()=>interact());ui.near.addEventListener('click',()=>interact());ui.map.addEventListener('click',map);ui.shop.addEventListener('click',()=>openShop());ui['special-shop'].addEventListener('click',()=>openShop(null,true));ui.equipment.addEventListener('click',openEquipment);
 ui.jump.addEventListener('pointerdown',e=>{e.preventDefault();jump=true;});ui.jump.addEventListener('click',e=>{if(e.detail===0)jump=true;});
 function releaseDirection(pointerId){
  input.left.delete(pointerId);
@@ -910,7 +932,7 @@ function render(){
  ctx.setTransform(cv.width/w,0,0,cv.height/460,0,0);
  ctx.imageSmoothingEnabled=true;
  const visibleBubbles={};for(const [name,bubble] of bubbles){if(bubble.until>now)visibleBubbles[name]=bubble.text;else bubbles.delete(name);}
- paintedWorld.draw(ctx,{home:estate.design,owner:estate.winner,w,camera,z:active(),i:state.zone,p:px,t:now,nickname,bubbles:visibleBubbles,npcX,gateX:gateX(),q:state.qs[state.zone],s:state,enemyX,defeated,foeHP,drops,burst,charge,hideOpenPortalLabel,peers,walk:input.left.size>0||input.right.size>0});drawGround();
+ paintedWorld.draw(ctx,{home:estate.design,owner:estate.winner,w,camera,z:active(),i:state.zone,p:px,t:now,nickname,bubbles:visibleBubbles,npcX:active().guideX??npcX,gateX:gateX(),q:state.qs[state.zone],s:state,enemyX,defeated,foeHP,drops,burst,charge,hideOpenPortalLabel,peers,walk:input.left.size>0||input.right.size>0});drawGround();
 }
 function frame(t){
  if(prev&&t-prev>350)clearTouchDirections();

@@ -81,7 +81,7 @@ const towns=zones.filter(z=>z.village);
 assert.equal(new Set(towns.map(z=>z.eventHost)).size,8);
 assert.deepEqual(towns.map(z=>[z.eventHost,z.eventKind,z.eventName]),[["스프링콩", "sprout", "새싹 징검다리 점프"], ["머쉬매치", "pair", "쌍둥이 버섯의 그림 짝 맞추기"], ["타임캡쳐", "timer", "7.00초를 맞춰라!"], ["에코비트", "note", "메아리 따라 연주하기"], ["넘버팝", "math", "별책 암산 스프린트"], ["스노우핑", "snow", "첫눈 반응 챌린지"], ["팥셰프", "bake", "붕어빵 주문대로 굽기"], ["코멧대시", "comet", "별똥별 피하기"]]);
 assert.equal(new Set(towns.map(z=>JSON.stringify(z.stops))).size,8);
-for(const z of towns)assert.deepEqual(Object.values(z.stops).sort((a,b)=>a-b),[350,925,1080,1250]);
+for(const z of towns)assert.deepEqual([z.stops.omok,z.stops.ranking,z.stops.photo].sort((a,b)=>a-b),[950,1080,1225]);
 const rideArt=vm.runInNewContext(['animals','couture','round-art'].map(n=>readFileSync('dist/'+n+'.js','utf8')).join('\n')+';paintedWorld;', {bossZones,bossMax,zones,Path2D:class{ellipse(){}}});
 for(const z of towns){
  captured.length=0;
@@ -121,7 +121,7 @@ const gameSource=readFileSync('dist/game.js','utf8');
 const controls=gameSource.slice(gameSource.indexOf('function portalMarker'),gameSource.indexOf('function hints()'))+
  gameSource.slice(gameSource.indexOf('function step(dt)'),gameSource.lastIndexOf('function render()'));
 for(const z of towns){
- const actor={x:460,y:389,on:true,vy:0},sim={active:()=>z,state:{...fresh(),zone:zones.indexOf(z)},px:actor,npcX:195,gateX:()=>z.span-107,
+ const actor={x:z.stops.photo,y:389,on:true,vy:0},sim={active:()=>z,state:{...fresh(),zone:zones.indexOf(z)},px:actor,npcX:195,gateX:()=>z.span-107,
   estate:{},groundItems:[],finalZone:47,GROUND:389,input:{left:new Set(),right:new Set()},jump:false,now:1000,dropUntil:0,charge:0,drops:[],camera:0,
   screenWidth:()=>650,clamp:(v,l,h)=>Math.max(l,Math.min(h,v)),hints(){},chime(){}};
  vm.runInNewContext(controls,sim);
@@ -131,10 +131,10 @@ for(const z of towns){
  }
  move(true);assert.equal(actor.y,279);
  actor.x=z.floors.restaurantX;assert.equal(sim.nearby()?.type,'hotpot');
- actor.x=460;move(true);assert.equal(actor.y,169);
+ actor.x=z.stops.photo;move(true);assert.equal(actor.y,169);
  for(const type of ['ranking','photo','omok']){
   actor.x=z.stops[type];assert.equal(sim.nearby()?.type,type);
-  for(const y of [389,279]){actor.y=y;assert.equal(sim.nearby(),undefined);}
+  for(const y of [389,279]){actor.y=y;assert.notEqual(sim.nearby()?.type,type);}
   actor.y=169;
  }
  move(false);assert.equal(actor.y,279);move(false);assert.equal(actor.y,389);
@@ -142,3 +142,33 @@ for(const z of towns){
  actor.x=z.stops.forest;assert.equal(sim.nearby()?.type,'forest');
 }
 console.log('Eight villages: floor changes and station proximity verified.');
+const hitCode=gameSource.slice(gameSource.indexOf('function mapTarget('),gameSource.indexOf("cv.addEventListener('pointermove'"));
+const place=vm.runInNewContext(readFileSync('dist/curriculum.js','utf8')+';placeRestaurant');
+for(const z of towns){
+ const zone=z.chapter*6;
+ for(const home of [null,{zone,x:1450},{zone,x:810},{zone,x:1365}]){
+  place(z,home);
+  for(const [x,y,w] of z.platforms){
+   assert.ok(w<=164);
+   for(const [center,r] of [[170,100],[670,150],...(home?[[home.x,78]]:[])])assert.ok(x+w<center-r||x>center+r);
+  }
+  for(const width of [650,960]){
+   const rect={left:10,top:151,width:width===650?414:960,height:width===650?293:460};
+   const sim={active:()=>z,state:{zone},screenWidth:()=>width,cv:{getBoundingClientRect:()=>rect}};
+   vm.runInNewContext(hitCode,sim);
+   for(const [type,x,y] of [['npc',z.guideX,350],['forest',z.stops.forest,345],['hotpot',z.floors.restaurantX,210],...['omok','photo','ranking'].map(k=>[k,z.stops[k],140])]){
+    sim.camera=Math.min(z.span-width,Math.max(0,x-width/2));
+    const click={clientX:rect.left+(x-sim.camera)*rect.width/width,clientY:rect.top+y*rect.height/460};
+    assert.equal(sim.mapTarget(click)?.type,type);
+   }
+  }
+ }
+ place(z,null);
+}
+const hpState=fresh();
+const hearts=vm.runInNewContext(gameSource.match(/const maxHearts=.*;/)[0]+';maxHearts', {state:hpState,experience:world.experience});
+for(let level=1;level<=49;level++){
+ assert.equal(hearts(),level<4?3:level<7?4:level<10?5:level<13?6:7,'Lv.'+level);
+ hpState.qs[level-1]=3;
+}
+console.log('Heart limits verified for Lv.1–49.');

@@ -3,6 +3,7 @@ let estate={};
 const estateButton=document.getElementById('estate');
 estateButton.onclick=()=>houseStudio();
 function reflectEstate(data){
+ for(const zone of zones)if(zone.village)placeRestaurant(zone,data.design);
  estate=data;estateButton.hidden=!estate.mine;estateButton.textContent=estate.design?'내 집 관리':'내 집 짓기';
 }
 async function loadEstate(announce=false){
@@ -78,7 +79,7 @@ function houseStudio(){
   for(const x of plots)m.fillRect(x*660/w,38,1,18);
   m.fillStyle='#486056';m.textAlign='center';m.font='bold 12px sans-serif';
   const stops=villageStops[h.zone/6];
-  for(const [x,name] of [[195,'안내'],[stops.forest,festivalHosts[h.zone/6]],[670,'상점'],[stops.omok,'3층 오목'],[stops.ranking,'3층 랭킹'],[stops.photo,'3층 사진관'],[1460,'2층 훠궈'],[w-107,'문']])m.fillText(name,x*660/w,21);
+  for(const [x,name] of [[350,'안내'],[stops.forest,festivalHosts[h.zone/6]],[670,'상점'],[w-107,'문']])m.fillText(name,x*660/w,21);
   m.fillStyle='#e46453';m.fillRect(h.x*660/w-4,29,8,35);lot.max=plots.length-1;lot.value=plots.indexOf(h.x);
   pos.textContent=routes[h.zone/6][0]+' · 위치 '+h.x+' · '+houseNames[h.style]+' '+h.floors+'층';
  }
