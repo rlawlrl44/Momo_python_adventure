@@ -91,7 +91,7 @@ function show(kicker,title,body){
 function hide(){if(!signedIn||state.animal===null)return;if(ui.modal.open)ui.modal.close();resetKeys();hints();}
 ui.close.addEventListener('click',hide);
 ui.modal.addEventListener('cancel',e=>{if(!signedIn||state.animal===null)e.preventDefault();});
-ui.modal.addEventListener('close',()=>{if(worker){worker.terminate();worker=null;token++;}resetKeys();hints();});
+ui.modal.addEventListener('close',()=>{stopOmokPoll();if(worker){worker.terminate();worker=null;token++;}resetKeys();hints();});
 async function apiRequest(path,options){
  const response=await fetch('./api/'+path,options);
  const data=await response.json();if(!response.ok){const error=new Error(data.error||'서버에 연결하지 못했어요.');error.status=response.status;throw error;}return data;
@@ -296,23 +296,109 @@ function openPhoto(){
   }c.fillStyle='#8a5270';c.font='bold 18px system-ui';c.textAlign='center';c.fillText('우리 반 원정대 · '+active().name,300,735);
  }updateMode();renderProps();drawPhoto();
 }
-async function openOmok(){
+let soloOmok={board:omokRules.empty(),result:'',bot:-1,at:-1};
+function omokCanvas(onPlace){
+ const board=node('canvas');board.width=board.height=480;board.className='omok-board';board.tabIndex=0;
+ board.setAttribute('aria-label','오목판 15줄. 방향키로 자리를 고른 뒤 Enter로 돌을 놓을 수 있어요.');
+ let cursor=112,stones=omokRules.empty(),last=-1;
+ const draw=(value=stones,mark=last)=>{
+  stones=value;last=mark;
+  const c=board.getContext('2d');c.fillStyle='#e9d6aa';c.fillRect(0,0,480,480);c.strokeStyle='#9a8064';
+  for(let j=0;j<15;j++){c.beginPath();c.moveTo(16+j*32,16);c.lineTo(16+j*32,464);c.moveTo(16,16+j*32);c.lineTo(464,16+j*32);c.stroke();}
+  for(let p=0;p<225;p++)if(stones[p]!=='.'){
+   const x=16+p%15*32,y=16+Math.floor(p/15)*32,black=stones[p]==='1';
+   c.beginPath();c.arc(x,y,13,0,2*Math.PI);c.fillStyle=black?'#252a2c':'#fffdf4';c.fill();
+   c.lineWidth=1.6;c.strokeStyle=black?'#111820':'#7a6c59';c.stroke();
+   if(p===last){c.beginPath();c.arc(x,y,4.5,0,2*Math.PI);c.fillStyle='#e89399';c.fill();}
+  }
+  if(document.activeElement===board){
+   c.lineWidth=2;c.strokeStyle='#497b61';c.strokeRect(3+(cursor%15)*32,3+Math.floor(cursor/15)*32,26,26);
+  }
+ };
+ board.addEventListener('click',e=>{
+  const box=board.getBoundingClientRect(),col=Math.round((e.clientX-box.left-box.width/30)*15/box.width),row=Math.round((e.clientY-box.top-box.height/30)*15/box.height);
+  if(row<0||row>14||col<0||col>14)return;
+  cursor=row*15+col;draw();onPlace(cursor);
+ });
+ board.addEventListener('keydown',e=>{
+  const coord={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(coord){e.preventDefault();e.stopPropagation();const x=cursor%15,y=Math.floor(cursor/15);cursor=clamp(y+coord[1],0,14)*15+clamp(x+coord[0],0,14);draw();}
+  if(['Enter',' '].includes(e.key)){e.preventDefault();e.stopPropagation();if(!e.repeat)onPlace(cursor);}
+ });
+ board.addEventListener('focus',()=>draw());board.addEventListener('blur',()=>draw());
+ return {board,draw};
+}
+function stopOmokPoll(){if(omokTimer){clearInterval(omokTimer);omokTimer=null;}}
+function openOmok(){
  if(!active().village){flash('오목은 마을에서 시작해요.');return;}
- show('미니게임 컴퓨터','친구와 오목 두기','모든 마을에서 두 유저가 15×15 판에서 번갈아 다섯 알을 이으면 이겨요. 흑돌이 먼저 두고 백돌이 이어서 둡니다.');
- const controls=node('div','','community-actions'),area=node('div','','omok-area');ui.panel.append(controls,area);
- const create=action('새 대국 만들기',async()=>{try{await apiRequest('omok',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'create'})});await update();}catch(err){flash(err.message);}});controls.append(create);
- let inFlight=false,lastSignature='';
- async function update(){if(!ui.modal.open||!ui.panel.contains(area)||inFlight)return;inFlight=true;
-  try{const data=await apiRequest('omok'),signature=JSON.stringify([data.game?.id,data.game?.board,data.game?.turn,data.game?.p2,data.game?.winner,data.open?.map(g=>g.id)]);
-   if(signature===lastSignature)return;lastSignature=signature;area.replaceChildren();
-   if(!data.game){area.append(node('p','열린 대국을 선택하거나 새 대국을 만들어 주세요.'));for(const g of data.open)area.append(action(g.nickname+'님의 대국에 참가',async()=>{try{await apiRequest('omok',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'join',id:g.id})});await update();}catch(err){flash(err.message);}},'omok-join'));return;}
-   const g=data.game,p1=g.players.find(p=>p.id===g.p1),p2=g.players.find(p=>p.id===g.p2);create.hidden=!g.winner;
-   area.append(node('p',g.winner?(g.winner==='draw'?'무승부!':g.winner===data.me?'승리!':'상대가 승리했어요.'):'대국 '+g.id+' · '+(p2?p1.nickname+' vs '+p2.nickname:(p1?.nickname||'친구')+'님이 기다리는 중…')+(g.turn===data.me&&p2?' · 내 차례!':'')));
-   const board=node('canvas');board.width=board.height=480;board.className='omok-board';board.setAttribute('role','img');board.setAttribute('aria-label','오목판 15줄. 검은 돌과 흰 돌이 놓여 있어요.');const c=board.getContext('2d');c.fillStyle='#e9d6aa';c.fillRect(0,0,480,480);c.strokeStyle='#9a8064';for(let j=0;j<15;j++){c.beginPath();c.moveTo(16+j*32,16);c.lineTo(16+j*32,464);c.moveTo(16,16+j*32);c.lineTo(464,16+j*32);c.stroke();}
-   for(let n=0;n<225;n++)if(g.board[n]!=='.'){const x=16+n%15*32,y=16+Math.floor(n/15)*32;c.beginPath();c.arc(x,y,13,0,Math.PI*2);c.fillStyle=g.board[n]==='1'?'#252a2c':'#fffdf4';c.fill();c.lineWidth=1.7;c.strokeStyle=g.board[n]==='1'?'#111820':'#7a6c59';c.stroke();c.beginPath();c.arc(x-4,y-5,3,0,Math.PI*2);c.fillStyle=g.board[n]==='1'?'#ffffff45':'#ffffff';c.fill();}
-   board.addEventListener('click',async e=>{if(g.turn!==data.me||!p2||g.winner)return;const rect=board.getBoundingClientRect(),col=Math.round((e.clientX-rect.left)*480/rect.width/32-.5),row=Math.round((e.clientY-rect.top)*480/rect.height/32-.5);if(col<0||col>14||row<0||row>14)return;try{await apiRequest('omok',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'move',id:g.id,at:row*15+col})});await update();}catch(err){flash(err.message);}});area.append(board);
-  }catch(err){lastSignature='';area.replaceChildren(node('p','연결을 다시 확인하고 있어요. '+err.message));}finally{inFlight=false;}
- }await update();clearInterval(omokTimer);omokTimer=setInterval(()=>{if(ui.modal.open&&ui.panel.contains(area)&&!document.hidden)void update();else {clearInterval(omokTimer);omokTimer=null;}},2200);
+ stopOmokPoll();
+ show('마을 미니게임','오목 두기','흑돌부터 번갈아 놓고, 가로·세로·대각선 중 하나로 다섯 알을 이으면 이겨요.');
+ const modes=node('div','','community-actions omok-modes'),area=node('div','','omok-area');
+ let mode='',epoch=0;
+ const solo=action('1인 · 시스템 대전',()=>switchMode('solo')),dual=action('2인 · 함께하기',()=>switchMode('multi'),'secondary');
+ modes.setAttribute('role','group');modes.setAttribute('aria-label','오목 모드');
+ modes.append(solo,dual);ui.panel.append(modes,area);
+ function switchMode(next){
+  if(mode===next)return;mode=next;epoch++;
+  stopOmokPoll();
+  solo.setAttribute('aria-pressed',String(next==='solo'));dual.setAttribute('aria-pressed',String(next==='multi'));
+  area.replaceChildren();
+  if(next==='solo')showSolo();else showMulti(epoch);
+ }
+ function showSolo(){
+  const info=node('p');info.setAttribute('role','status');
+  let thinking=false,timer=null;
+  const active=()=>mode==='solo'&&ui.modal.open&&ui.panel.contains(area)&&area.contains(info);
+  function render(){
+   info.textContent=thinking?'시스템이 수를 고르고 있어요…':({win:'승리! 흑돌 다섯 개를 이었어요.',loss:'시스템이 이겼어요. 한 판 더 해볼까요?',draw:'무승부예요.'})[soloOmok.result]||'내 차례 · 흑돌';
+   board.draw(soloOmok.board,soloOmok.bot>=0?soloOmok.bot:soloOmok.at);
+  }
+  const board=omokCanvas(at=>{
+   if(thinking||soloOmok.result)return;
+   if(!omokRules.valid(soloOmok.board,at)){info.textContent='이미 돌이 있어요. 빈 자리에 놓아 주세요.';return;}
+   const play=omokRules.move(soloOmok.board,at);
+   if(play.bot<0){soloOmok=play;render();return;}
+   const beforeBot=omokRules.put(soloOmok.board,at,'1');
+   soloOmok=play;thinking=true;info.textContent='시스템이 수를 고르고 있어요…';board.draw(beforeBot,at);
+   timer=setTimeout(()=>{thinking=false;if(active())render();},240);
+  });
+  const restart=action('처음부터 두기',()=>{clearTimeout(timer);thinking=false;soloOmok={board:omokRules.empty(),result:'',bot:-1,at:-1};render();board.board.focus();},'secondary');
+  area.append(info,board.board,restart);render();
+ }
+ function showMulti(id){
+  const controls=node('div','','community-actions'),table=node('div'),err=node('p');err.setAttribute('role','status');
+  const active=()=>id===epoch&&ui.modal.open&&ui.panel.contains(table);
+  let inFlight=false,posting=false,signature='';
+  async function send(actionName,data={}){
+   if(posting)return;posting=true;err.textContent='';
+   try{await apiRequest('omok',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:actionName,...data})});signature='';}
+   catch(e){if(active())err.textContent=e.message;}
+   finally{posting=false;if(active())void update();}
+  }
+  const create=action('새 대국 만들기',()=>send('create'));controls.append(create);area.append(controls,err,table);
+  async function update(){
+   if(!active()||inFlight||posting||document.hidden)return;inFlight=true;
+   try{
+    const data=await apiRequest('omok');
+    if(!active())return;
+    const g=data.game,stamp=JSON.stringify([g?.id,g?.board,g?.turn,g?.p2,g?.winner,data.open]);
+    if(stamp===signature)return;signature=stamp;table.replaceChildren();
+    create.hidden=!!g&&!g.winner;
+    if(!g){
+     table.append(node('p','친구가 만든 대국에 참가하거나 새 대국을 만들어요.'));
+     for(const g of data.open)table.append(action(g.nickname+'님의 대국에 참가',()=>send('join',{id:g.id}),'omok-join'));
+     return;
+    }
+    const p1=g.players.find(p=>p.id===g.p1),p2=g.players.find(p=>p.id===g.p2),turn=g.turn===data.me;
+    const status=node('p',g.winner?(g.winner==='draw'?'무승부예요.':g.winner===data.me?'승리!':'상대가 이겼어요.'):p2?(p1?.nickname||'흑')+' vs '+p2.nickname+(turn?' · 내 차례':' · 상대 차례'):(p1?.nickname||'친구')+'님이 상대를 기다리는 중…');
+    status.setAttribute('role','status');table.append(status);
+    const board=omokCanvas(at=>{if(p2&&turn&&!g.winner&&omokRules.valid(g.board,at))void send('move',{id:g.id,at});});table.append(board.board);board.draw(g.board);
+   }catch(e){if(active()){signature='';err.textContent='연결 확인 중: '+e.message;}}finally{inFlight=false;}
+  }
+  void update();
+  omokTimer=setInterval(()=>{if(active())void update();else stopOmokPoll();},2200);
+ }
+ switchMode('solo');
 }
 ui.friends.addEventListener('click',()=>void openFriends());ui.board.addEventListener('click',()=>void openBoard());
 function questJournal(){showReviews();}
@@ -384,12 +470,12 @@ function animateKeycap(model,equipment){
 }
 function openShop(initialPreview=null,special=false){
  if(state.animal===null)return;
- show(special?'마을의 한정 상점':'꾸미기 상점',special?'2026 스페셜 상점':'원정대 아이템 상점',special?'올해의 화제 아이템을 모았어요. 그림을 누르면 내 캐릭터에서 미리 볼 수 있어요. 왁뿌볼은 장난감 무기, 나머지는 머리 위 효과예요.':'아래 아이템 그림을 누르면 내 캐릭터에게 무료로 입혀볼 수 있어요. 구입하면 바로 착용되고, 장비창에서 다시 바꿀 수 있어요.');
+ show(special?'마을의 한정 상점':'꾸미기 상점',special?'2026 스페셜 상점':'원정대 아이템 상점',special?'카페 간식과 특별 아이템을 모았어요. 그림을 누르면 내 캐릭터에 장난감 무기나 머리 위 효과를 미리 적용해 볼 수 있어요.':'아래 아이템 그림을 누르면 내 캐릭터에게 무료로 입혀볼 수 있어요. 구입하면 바로 착용되고, 장비창에서 다시 바꿀 수 있어요.');
  ui.panel.querySelector('.quest-art img').src='./boutique.webp';ui.panel.querySelector('.quest-art').style.height='156px';const balance=node('p','보유 코인: '+state.coins+' 🪙','shop-balance'),categories=node('div','','shop-categories'),list=node('div','','shop-grid');
  const fitting=node('div','','fitting-room'),model=node('canvas'),info=node('div','','fitting-info');
  model.width=210;model.height=185;model.setAttribute('role','img');
  fitting.append(model,info);ui.panel.append(balance,fitting,categories,list);
- const products=shopItems.filter(item=>special?item.slot==='charm'||item.id==='wax-ball':item.slot!=='charm'&&item.id!=='wax-ball');
+ const products=shopItems.filter(item=>(special===Boolean(item.special||item.slot==='charm'||item.id==='wax-ball')));
  let previewId=products.some(item=>item.id===initialPreview)?initialPreview:null;
  let selectedCategory='all';
  for(const [slot,label] of (special?[['all','전체'],['charm','머리 위 효과'],['weapon','장난감 무기']]:[['all','전체'],['outfit','옷'],['weapon','무기'],['accessory','액세서리'],['head','모자']])){

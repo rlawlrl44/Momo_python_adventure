@@ -40,14 +40,19 @@ async function homeApi(db,user,input){
  if(diff)return bad('비밀번호를 다시 확인해 주세요.',403);
  await db.prepare('DELETE FROM door_attempts WHERE player=?').bind(user.id).run();
  const result={owner};
- if(owner&&!f.gifted){
-  const s=stateOf(user);s.owned.push(...Object.keys(prices));s.inventoryVersion=(s.inventoryVersion||0)+1;
+ const giftVersion=2;
+ if(owner&&f.gifted<giftVersion){
+  const s=stateOf(user),oldVersion=f.gifted;
+  // First visit keeps the original full catalogue grant. Earlier recipients
+  // only receive missing new café pieces, never another set of older gifts.
+  const items=oldVersion===0?Object.keys(prices):Object.keys(cafePrices).filter(id=>!s.owned.includes(id));
+  s.owned.push(...items);s.inventoryVersion=(s.inventoryVersion||0)+1;
   const [saved]=await db.batch([
-   db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=? AND EXISTS (SELECT 1 FROM founder WHERE player=? AND gifted=0)').bind(JSON.stringify(s),user.id,user.state_json,user.id),
-   db.prepare('UPDATE founder SET gifted=1 WHERE player=? AND EXISTS (SELECT 1 FROM players WHERE id=? AND state_json=?)').bind(user.id,user.id,JSON.stringify(s))
+   db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=? AND EXISTS (SELECT 1 FROM founder WHERE player=? AND gifted=?)').bind(JSON.stringify(s),user.id,user.state_json,user.id,oldVersion),
+   db.prepare('UPDATE founder SET gifted=? WHERE player=? AND gifted=? AND EXISTS (SELECT 1 FROM players WHERE id=? AND state_json=?)').bind(giftVersion,user.id,oldVersion,user.id,JSON.stringify(s))
   ]);
   if(!saved.meta.changes)return bad('저장 중이에요. 잠시 후 다시 입장하세요.',409);
-  result.gift=s.owned;result.version=s.inventoryVersion;
+  result.gift=s.owned;result.version=s.inventoryVersion;result.added=items.length;
  }
  return json(result);
 }

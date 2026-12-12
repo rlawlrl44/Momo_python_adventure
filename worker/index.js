@@ -2,7 +2,8 @@
 const ASSETS = __ASSETS__;
 const encoder = new TextEncoder();
 const zoneCount=advanced.baseCount+advanced.stageCount;
-const prices = {'penguin-hat':28,'enter-key':30,'cowboy-hat':28,'cowboy-vest':32,'blue-coat':20,'pink-coat':25,'red-bow':15,'yellow-hat':25,'star-glasses':20,'green-bag':15,'mint-coat':25,'purple-cape':30,'sunny-vest':25,'blue-cap':20,'flower-pin':15,'moon-crown':30,'heart-necklace':15,'cloud-bag':25,'star-wand':30,'leaf-sword':18,'rainbow-staff':38,'moon-hammer':32,'coral-coat':28,'sky-overalls':27,'straw-hat':22,'star-clip':18,'pearl-necklace':22,'orange-satchel':20,'dujjonku':25,'wax-ball':35,'spring-bibimbap':28,'bukangi':40,'fruit-mochi':38,'pizza-sulgi':32,'meringue-roll':30,'godiva-crepe':45,'penguin-pajamas':35,'leopard-dress':38,'trench-coat':34,'dino-suit':42,'cloud-hoodie':30,'dino-hood':28,'butterfly-headband':22,'ugly-boots':28,'narrow-shades':24,'heart-shades':25,'photo-bunny':22,'photo-mustache':18,'scarf-charm':20};
+const cafePrices={'jasmine-pearl-tea':33,'flower-milk-tea':36,'choco-baguette':38,'strawberry-snow-cone':35,'star-sugar-churro':37};
+const prices = {...cafePrices,'penguin-hat':28,'enter-key':30,'cowboy-hat':28,'cowboy-vest':32,'blue-coat':20,'pink-coat':25,'red-bow':15,'yellow-hat':25,'star-glasses':20,'green-bag':15,'mint-coat':25,'purple-cape':30,'sunny-vest':25,'blue-cap':20,'flower-pin':15,'moon-crown':30,'heart-necklace':15,'cloud-bag':25,'star-wand':30,'leaf-sword':18,'rainbow-staff':38,'moon-hammer':32,'coral-coat':28,'sky-overalls':27,'straw-hat':22,'star-clip':18,'pearl-necklace':22,'orange-satchel':20,'dujjonku':25,'wax-ball':35,'spring-bibimbap':28,'bukangi':40,'fruit-mochi':38,'pizza-sulgi':32,'meringue-roll':30,'godiva-crepe':45,'penguin-pajamas':35,'leopard-dress':38,'trench-coat':34,'dino-suit':42,'cloud-hoodie':30,'dino-hood':28,'butterfly-headband':22,'ugly-boots':28,'narrow-shades':24,'heart-shades':25,'photo-bunny':22,'photo-mustache':18,'scarf-charm':20};
 const dropItems=['penguin-hat','blue-coat','pink-coat','red-bow','yellow-hat','star-glasses','green-bag','mint-coat','purple-cape','sunny-vest','blue-cap','flower-pin','moon-crown','heart-necklace','cloud-bag','star-wand','leaf-sword','rainbow-staff','moon-hammer','coral-coat','sky-overalls','straw-hat','star-clip','pearl-necklace','orange-satchel','penguin-pajamas','leopard-dress','trench-coat','dino-suit','cloud-hoodie','dino-hood','butterfly-headband','ugly-boots','narrow-shades','heart-shades','photo-bunny','photo-mustache','scarf-charm'];
 const foeCounts=__FOE_COUNTS__;
 const json = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), {
@@ -129,7 +130,7 @@ async function api(request, env, url) {
       second=db.prepare("DELETE FROM ground_items WHERE id=? AND EXISTS (SELECT 1 FROM players WHERE id=? AND json_extract(state_json,'$.tradeStamp')=?)").bind(id,user.id,stamp);
     }else{
       const idx=s.owned.indexOf(item);if(idx<0)return bad('보유한 장비가 없어요.',409);
-      if(s.owned.filter(id=>id===item).length===1&&await db.prepare('SELECT 1 FROM founder WHERE player=? AND gifted=1').bind(user.id).first())return bad('드레스룸 선물 한 벌은 영구 보관돼요.');
+      if(s.owned.filter(id=>id===item).length===1&&await db.prepare('SELECT 1 FROM founder WHERE player=? AND gifted>0').bind(user.id).first())return bad('드레스룸 선물 한 벌은 영구 보관돼요.');
       s.owned.splice(idx,1);
       if(!s.owned.includes(item))for(const slot of Object.keys(s.equipped))if(s.equipped[slot]===item)s.equipped[slot]=null;
       if(op==='sell')s.coins+=Math.floor(prices[item]/2);

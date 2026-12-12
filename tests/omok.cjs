@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const o=require('../dist/omok');
+const board=(moves)=>moves.reduce((s,[at,stone])=>o.put(s,at,stone),o.empty());
+let s=o.empty();assert.equal(o.choose(s),112);assert.equal(o.move(s,225),null);
+let one=o.move(s,112);assert.equal(one.board[112],'1');assert.equal(one.board[one.bot],'2');assert.equal(o.move(one.board,112),null);
+const row=Array.from({length:4},(_,n)=>[n+16,'1']);
+assert.equal(o.choose(board([...row,[15,'2']])),20,'blocks a winning black row');
+assert.equal(o.choose(board([...row,[40,'2'],[55,'2'],[70,'2'],[85,'2'],[25,'1']])),100,'takes its own win over a block');
+s=board(row);
+assert.equal(o.move(s,20).result,'win');assert.equal(o.move(s,20).bot,-1);
+const white=board([[0,'2'],[16,'2'],[32,'2'],[48,'2']]);
+assert.equal(o.move(white,180).result,'loss');assert.equal(o.move(white,180).bot,64);
+assert.equal(o.five(board([[11,'2'],[12,'2'],[13,'2'],[14,'2'],[15,'2']]),15,'2'),false,'no row wrapping');
+assert.equal(o.choose('1'.repeat(225)),-1);
+console.log('Solo opening, illegal move, win/block priority, diagonal and board edge verified.');

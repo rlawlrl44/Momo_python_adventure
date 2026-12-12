@@ -163,6 +163,33 @@ async function run(){
  const unlock=await home(champion,{op:'enter',pin});assert.equal(unlock.status,200);
  assert.deepEqual(unlock.data.gift.sort(),shopItems.map(x=>x.id).sort());
  assert.ok(!(await home(champion,{op:'enter',pin})).data.gift);
+ // Simulate an existing first-finisher who already collected the older set and bought one café piece.
+ const cafe=shopItems.filter(x=>x.special).map(x=>x.id);
+ assert.equal(cafe.length,5);
+ const winnerId=db.prepare('SELECT player FROM founder WHERE id=1').get().player;
+ db.prepare('UPDATE founder SET gifted=1 WHERE id=1').run();
+ const giftState=(await call('/api/me','GET',null,champion)).data.progress;
+ giftState.owned=[...giftState.owned.filter(id=>!cafe.includes(id)),cafe[0]];
+ db.prepare('UPDATE players SET state_json=? WHERE id=?').run(JSON.stringify(giftState),winnerId);
+ const added=await home(champion,{op:'enter',pin});assert.equal(added.status,200);assert.equal(added.data.added,4);
+ assert.deepEqual(added.data.gift.filter(id=>!cafe.includes(id)),giftState.owned.filter(id=>!cafe.includes(id)));
+ assert.deepEqual(added.data.gift.filter(id=>cafe.includes(id)).sort(),cafe.slice().sort());
+ assert.equal(db.prepare('SELECT player,gifted FROM founder WHERE id=1').get().player,winnerId);
+ assert.equal(db.prepare('SELECT gifted FROM founder WHERE id=1').get().gifted,2);
+ assert.ok(!(await home(champion,{op:'enter',pin})).data.gift);
+ assert.ok(!(await home(guest2,{op:'enter',pin})).data.gift);
+ // Purchase each café piece and re-read like a reload, using a player who is not the founder.
+ const buyerId=db.prepare('SELECT id FROM players WHERE auth_user_id=?').get(guest2).id;
+ let buyer=(await call('/api/me','GET',null,guest2)).data.progress;
+ buyer.coins=500;db.prepare('UPDATE players SET state_json=? WHERE id=?').run(JSON.stringify(buyer),buyerId);
+ for(const item of shopItems.filter(x=>cafe.includes(x.id))){
+  buyer.owned.push(item.id);buyer.coins-=item.price;buyer.equipped[item.slot]=item.id;
+  assert.equal((await call('/api/progress','PUT',{progress:buyer},guest2)).status,200);
+  buyer=(await call('/api/me','GET',null,guest2)).data.progress;
+  assert.ok(buyer.owned.includes(item.id));assert.equal(buyer.equipped[item.slot],item.id);
+ }
+ assert.equal(buyer.coins,500-shopItems.filter(x=>cafe.includes(x.id)).reduce((n,x)=>n+x.price,0));
+ console.log('Café catalogue prices, purchase/reload/mount, and legacy founder top-up verified.');
  for(let game=0;game<8;game++){
   const token=(await call('/api/event','POST',{op:'start',game},champion)).data.token;
   db.prepare('UPDATE event_runs SET started=started-?').run(game===7?16000:8000);
@@ -171,7 +198,7 @@ async function run(){
   assert.equal((await call('/api/event','POST',attempt,champion)).status,409);
   assert.equal((await call('/api/scores?game='+game,'GET',null,guest2)).data.rows[0].nickname,'도전왕');
  }
- console.log('First clear, duplicate suppression, placement, password, owner-only 49 gifts, 8 leaderboards verified.');
+ console.log('First clear, duplicate suppression, placement, password, owner-only catalogue gifts, 8 leaderboards verified.');
  const art=await call('/round-art.js');assert.equal(art.status,200);const credits=await call('/credits.html');assert.match(credits.data,/chelsea.xixi/);const license=await call('/licenses/pyodide.txt');assert.match(license.data,/Mozilla Public License/);
  for(const url of ['/','/notebook.html']){
   const page=await call(url);
