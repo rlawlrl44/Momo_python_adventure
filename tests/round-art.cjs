@@ -121,7 +121,14 @@ const gameSource=readFileSync('dist/game.js','utf8');
 const controls=gameSource.slice(gameSource.indexOf('function portalMarker'),gameSource.indexOf('function hints()'))+
  gameSource.slice(gameSource.indexOf('function step(dt)'),gameSource.lastIndexOf('function render()'));
 for(const z of towns){
- const actor={x:z.stops.photo,y:389,on:true,vy:0},sim={active:()=>z,state:{...fresh(),zone:zones.indexOf(z)},px:actor,npcX:195,gateX:()=>z.span-107,
+ const [upper,lower,restaurant]=z.platforms;
+ assert.equal(z.platforms.length,3);
+ assert.deepEqual(restaurant,[1368,279,164]);
+ assert.equal(upper[2]*2,lower[2]*3);
+ const center=upper[0]+upper[2]/2;
+ assert.equal(center,lower[0]+lower[2]/2);
+ for(const [x,y] of z.items)assert.ok(x>=lower[0]+30&&x<=lower[0]+lower[2]-30&&y===lower[1]-25);
+ const actor={x:center,y:389,on:true,vy:0},sim={active:()=>z,state:{...fresh(),zone:zones.indexOf(z)},px:actor,npcX:195,gateX:()=>z.span-107,
   estate:{},groundItems:[],finalZone:47,GROUND:389,input:{left:new Set(),right:new Set()},jump:false,now:1000,dropUntil:0,charge:0,drops:[],camera:0,
   screenWidth:()=>650,clamp:(v,l,h)=>Math.max(l,Math.min(h,v)),hints(){},chime(){}};
  vm.runInNewContext(controls,sim);
@@ -131,13 +138,14 @@ for(const z of towns){
  }
  move(true);assert.equal(actor.y,279);
  actor.x=z.floors.restaurantX;assert.equal(sim.nearby()?.type,'hotpot');
- actor.x=z.stops.photo;move(true);assert.equal(actor.y,169);
+ actor.x=center;move(true);assert.equal(actor.y,169);
  for(const type of ['ranking','photo','omok']){
   actor.x=z.stops[type];assert.equal(sim.nearby()?.type,type);
   for(const y of [389,279]){actor.y=y;assert.notEqual(sim.nearby()?.type,type);}
   actor.y=169;
  }
- move(false);assert.equal(actor.y,279);move(false);assert.equal(actor.y,389);
+ for(actor.x=950;actor.x<=1225;actor.x++){sim.step(1);assert.equal(actor.y,169);}
+ actor.x=center;move(false);assert.equal(actor.y,279);move(false);assert.equal(actor.y,389);
  actor.x=z.floors.restaurantX;assert.equal(sim.nearby(),undefined);
  actor.x=z.stops.forest;assert.equal(sim.nearby()?.type,'forest');
 }
@@ -149,7 +157,7 @@ for(const z of towns){
  for(const home of [null,{zone,x:1450},{zone,x:810},{zone,x:1365}]){
   place(z,home);
   for(const [x,y,w] of z.platforms){
-   assert.ok(w<=164);
+   assert.ok(w<=375);
    for(const [center,r] of [[170,100],[670,150],...(home?[[home.x,78]]:[])])assert.ok(x+w<center-r||x>center+r);
   }
   for(const width of [650,960]){
