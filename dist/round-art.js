@@ -258,6 +258,18 @@ function leopardSpot(c,x,y,r){
  ellipse(c,x+.35,y-.2,r*.57,r*.49,'#b88b51');
  ellipse(c,x-r*.32,y-r*.28,r*.22,r*.15,'#e8c884');
 }
+const bagTrim={'green-bag':'#315e52','cloud-bag':'#456991','orange-satchel':'#923e35','astral-bag':'#553c84'};
+function wornBag(c,id){
+ // Anchor the crossbody strap to the torso. The collar, chin and hands go on top.
+ c.save();
+ c.beginPath();c.ellipse(1,-15,18,14,0,0,tau);c.clip();
+ const strap=b=>{b.moveTo(15,-22);b.quadraticCurveTo(9,-12,-10,-10)};
+ line(c,bagTrim[id],2.8,strap);line(c,'#ffda98',1.15,strap);
+ c.restore();
+ c.save();c.translate(-12.7,-10.3);c.rotate(-.075);
+ const scale=id==='astral-bag'?.169:.181;
+ c.scale(scale,scale);itemArt(c,id,true);c.restore();
+}
 function momo(c,x,y,a){
  const riding=typeof mountArt==='function'&&!!a.equipped?.mount;
  if(riding){
@@ -312,10 +324,13 @@ function momo(c,x,y,a){
    shoe(c,feet,dx-side*gait*5,-3-lift,side);
   }
  }
- if(!outfit&&!a.equipped?.bag&&!a.equipped?.accessory){
+ const bag=a.equipped?.bag||(Object.hasOwn(bagTrim,a.equipped?.accessory)?a.equipped.accessory:null);
+ if(bag&&Object.hasOwn(bagTrim,bag))wornBag(c,bag);
+ else if(!outfit&&!a.equipped?.accessory){
   line(c,'#996f53',2.6,b=>{b.moveTo(-15,-23);b.quadraticCurveTo(-3,-13,4,-10);});
   rounded(c,-18,-17,12,11,4,'#dfa974','#996f53',1.4);
  }
+ if(a.equipped?.keyring&&typeof toyArt!=='undefined')toyArt.wear(c,a,gait);
  // Let the chin and paws occlude the ends of the collar.
  const neck=a.equipped?.accessory;
  if(['heart-necklace','pearl-necklace','scarf-charm','cowboy-scarf'].includes(neck)){
@@ -365,19 +380,16 @@ function momo(c,x,y,a){
   line(c,fur,8,b=>{b.moveTo(17,-19);b.lineTo(22,-44);});
   ellipse(c,22,-45,5,5,fur,ink,1.5);
  }
- for(const accessory of [a.equipped?.bag,a.equipped?.accessory,a.equipped?.glasses]){
+ for(const accessory of [a.equipped?.accessory,a.equipped?.glasses]){
   const fits={
-   'round-specs':[2,-36,.41],'astral-specs':[2,-36,.41],'astral-bag':[-12,-10,.2],
-   'green-bag':[-12,-10,.19],'cloud-bag':[-12,-10,.19],'orange-satchel':[-12,-10,.19],
+   'round-specs':[2,-36,.41],'astral-specs':[2,-36,.41],
    'star-glasses':[1.5,-36,.39],'narrow-shades':[1.5,-36,.39],'heart-shades':[1.5,-36,.39],'photo-mustache':[2,-31,.19],
   };
   if(fits[accessory]){
    const [x,y,scale]=fits[accessory];
-   if(accessory.endsWith('bag')||accessory==='orange-satchel')line(c,'#a47e65',2,b=>{b.moveTo(5,-23);b.quadraticCurveTo(-3,-14,-12,-13);});
    c.save();c.translate(x,y);c.scale(scale,scale);itemArt(c,accessory);c.restore();
   }
  }
- if(a.equipped?.keyring&&typeof toyArt!=='undefined')toyArt.wear(c,a,gait);
  if(neck==='bow-tie'||neck==='astral-pin'){
   c.save();c.translate(1,-13);c.scale(neck==='bow-tie'?.2:.16,.17);itemArt(c,neck);c.restore();
  }
@@ -1163,7 +1175,7 @@ function itemArt(c,id,worn=false){
  }
  if(cafeWeapons.has(id)){c.save();c.rotate(.47);cafeWeapon(c,id);c.restore();return;}
  if(themedWeapons.has(id)){c.save();c.rotate(.53);weaponArt(c,id);c.restore();return}
- if(typeof couture==='function'&&couture(c,id))return;
+ if(typeof couture==='function'&&couture(c,id,worn))return;
  if(['star-wand','leaf-sword','rainbow-staff','moon-hammer','wax-ball'].includes(id)){
   c.save();c.rotate(.49);weaponArt(c,id);c.restore();return;
  }
@@ -1225,7 +1237,7 @@ function itemArt(c,id,worn=false){
   line(c,'#9e795a',3,b=>{b.moveTo(-5,-3);b.quadraticCurveTo(0,-8,5,-3);b.moveTo(-43,-3);b.lineTo(-48,-6);b.moveTo(43,-3);b.lineTo(48,-6);});
  }else if(['green-bag','cloud-bag','orange-satchel'].includes(id)){
   const cloud=id==='cloud-bag',orange=id==='orange-satchel',base=cloud?'#dcecf5':orange?'#e8a36e':'#8dc19b';
-  line(c,'#95765a',5,b=>{b.moveTo(-24,-15);b.quadraticCurveTo(0,-52,24,-15);});
+  if(!worn)line(c,'#95765a',5,b=>{b.moveTo(-24,-15);b.quadraticCurveTo(0,-52,24,-15);});
   rounded(c,-29,-20,58,52,cloud?18:10,base,cloud?'#829fb3':orange?'#a97054':'#597f67',2.5);
   if(cloud){for(const [x,y] of [[-17,-5],[-5,-13],[9,-12],[20,-4]])ellipse(c,x,y,12,10,'#f6faf7','#b7d0dc',1);ellipse(c,0,14,10,5,'#fff');}
   else if(orange){rounded(c,-26,-14,52,14,7,'#f5c28f','#b67d5c',1);ellipse(c,0,3,8,7,'#ffd098','#ae795c',1.4);ellipse(c,0,3,2,2,'#805940');}

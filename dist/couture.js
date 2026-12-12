@@ -91,7 +91,7 @@ function couture(c,id,worn=false){
   path('M0 -20 L15 -4 L0 19 L-15 -4Z','#8cddec',plum);
   path('M0 19 L0 -4 L15 -4Z',violet,null);shine(-5,-6,.86)
  }else if(id==='astral-bag'){
-  line('M-20 -19 Q-19 -43 0 -42 Q19 -43 20 -19',bronze,6);
+  if(!worn)line('M-20 -19 Q-19 -43 0 -42 Q19 -43 20 -19',bronze,6);
   path('M-39 -24 L38 -24 L38 30 Q38 36 29 36 L-31 36 Q-39 36 -39 25Z',plum);
   path('M-40 -28 L40 -28 L40 -4 Q0 25 -40 -4Z',violet);
   line('M-34 -8 Q0 14 34 -8',gold,3);brooch(0,5,.8);shine(-24,-17,.7);
@@ -234,7 +234,7 @@ function couture(c,id,worn=false){
   }))
  }else if(id.endsWith('bag')||id==='orange-satchel'){
   const sky=id==='cloud-bag',green=id==='green-bag',f=sky?'#aeddfa':green?'#7bcc95':'#ff9855';ink=sky?'#456991':green?'#315e52':'#923e35';
-  line('M-24 -10 C-23 -45 23 -45 24 -10',ink,11);line('M-24 -10 C-23 -45 23 -45 24 -10',cream,5);
+  if(!worn){line('M-24 -10 C-23 -45 23 -45 24 -10',ink,11);line('M-24 -10 C-23 -45 23 -45 24 -10',cream,5);}
   path('M-33 -14 C-33 -26 33 -26 33 -14 Q44 32 26 33 Q0 40 -26 33 Q-44 32 -33 -14Z',f);
   path('M-34 -13 Q-33 -27 0 -24 Q33 -27 34 -13 Q38 8 0 10 Q-38 8 -34 -13Z',sky?cream:green?'#b1e079':'#ffc270');
   pair(()=>{line('M22 -17 V27',ink,5);line('M22 -17 V27',cream,2);dot(22,14,4,gold,ink)});

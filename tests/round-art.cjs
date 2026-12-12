@@ -228,15 +228,16 @@ for(const z of zones){
 }
 console.log('Distinct coarse silhouettes and step spacing:',shapes.size);
 const mini=vm.runInNewContext(['ring-rules','arcade','animals','couture','round-art'].map(n=>readFileSync('dist/'+n+'.js','utf8')).join('\n')+';({toyArt,ringRules,paintedWorld});',{bossZones,bossMax,zones,Path2D:class{ellipse(){}}});
+const bags=shopItems.filter(item=>item.slot==='bag').map(item=>item.id);
 for(const id of mini.ringRules.ids){
- for(const bag of [null,'green-bag','cloud-bag','orange-satchel']){
+ for(const bag of [null,...bags]){
   for(const mount of [null,'horse','deer','fox']){
    mini.paintedWorld.previewAvatar({width:210,height:185,getContext:()=>context},'rabbit',{keyring:id,bag,mount,feet:'mint-clogs',head:'moon-crown',glasses:'star-glasses'});
   }
  }
 }
 for(const v of towns)mini.paintedWorld.draw(context,{...view,z:v,i:v.chapter*6});
-console.log('192 keyring, bag and mount combinations and 8 arcade locations rendered.');
+console.log(mini.ringRules.ids.length*(bags.length+1)*4,'keyring, bag and mount combinations and 8 arcade locations rendered.');
 
 const effects={'gent-umbrella':'#70cbf5','stone-bone':'#93513b','astral-wand':'#c8a4ff'};
 for(const [weapon,color] of Object.entries(effects)){
@@ -244,4 +245,18 @@ for(const [weapon,color] of Object.entries(effects)){
  const ctx={...context,stroke(){strokes.add(this.strokeStyle)},fill(){strokes.add(this.fillStyle)}};
  for(const t of [0,260,550])fullArt.draw(ctx,{...view,t,s:{...completed,equipped:{weapon}},burst:{id:'tap',started:0,x:200,y:360,range:160,color:'#fff'}});
  assert(strokes.has(color),weapon);
+}
+
+// A worn bag must be painted before the face, with no icon handle.
+const layers=[];
+ const renderer=vm.runInNewContext(readFileSync('dist/round-art.js','utf8')+';paintedWorld;',{
+  bossZones,bossMax,zones,couture(c,id,worn){if(bags.includes(id))layers.push(worn?'bag':'icon');return true}
+ });
+for(const bag of bags)for(const animal of world.animals)for(const pose of [undefined,'wave','sit','jump','blossom']){
+ layers.length=0;
+ const ctx={...context,ellipse(x,y,rx,ry){
+  if(x===1&&y===-34&&rx===25&&ry===19)layers.push('face');
+ }};
+ renderer.previewAvatar({width:210,height:220,getContext:()=>ctx},animal,{bag},{pose});
+ assert.deepEqual(layers,['bag','face'],[bag,animal,pose].join(' '));
 }
