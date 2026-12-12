@@ -49,6 +49,7 @@ async function homeApi(db,user,input){
   s.owned.push(...items);s.inventoryVersion=(s.inventoryVersion||0)+1;
   const [saved]=await db.batch([
    db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=? AND EXISTS (SELECT 1 FROM founder WHERE player=? AND gifted=?)').bind(JSON.stringify(s),user.id,user.state_json,user.id,oldVersion),
+   eventRows(db,user,items.map(subject=>({kind:'선물 수령',subject,detail:'드레스룸'}))),
    db.prepare('UPDATE founder SET gifted=? WHERE player=? AND gifted=? AND EXISTS (SELECT 1 FROM players WHERE id=? AND state_json=?)').bind(giftVersion,user.id,oldVersion,user.id,JSON.stringify(s))
   ]);
   if(!saved.meta.changes)return bad('저장 중이에요. 잠시 후 다시 입장하세요.',409);
@@ -63,16 +64,27 @@ async function eventApi(db,user,input){
  if(op==='start'){
   if(game&&!stateOf(user).bossWins.includes(game*6-1))return bad('마을을 먼저 열어 주세요.',403);
   const id=crypto.randomUUID();
-  await db.prepare('INSERT OR REPLACE INTO event_runs VALUES (?,?,?,?)').bind(user.id,game,id,time).run();
+  const key='run:'+await digest(typeof input.actionId==='string'?input.actionId:id);
+  const start=db.prepare('INSERT OR REPLACE INTO event_runs SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM momo_events WHERE actor=? AND dedup=?)').bind(user.id,game,id,time,user.actor,key);
+  const saved=await logged(db,user,start,[{kind:'게임 시작',subject:gameNames[game],detail:(await digest(id)).slice(0,16),key}]);
+  if(!saved.meta.changes)return bad('이미 시작한 게임이에요.',409);
   return json({token:id});
  }
  if(op!=='finish'||!Number.isSafeInteger(score)||score<[2400,900,0,3500,500,80,600,0][game]||score>[3600000,3600000,700,3600000,3600000,60000,3600000,30][game])return bad('기록 범위를 확인하세요.');
- const run=await db.prepare('DELETE FROM event_runs WHERE player=? AND token=? AND game=? RETURNING started').bind(user.id,token,game).first();
+ const run=await db.prepare('SELECT started FROM event_runs WHERE player=? AND token=? AND game=?').bind(user.id,token,game).first();
  if(!run)return bad('종료된 도전이에요. 다시 시작하세요.',409);
  const elapsed=time-run.started;
  if(elapsed>3600000||elapsed+200<[2400,900,7000-score*10,3500,500,2500,600,15000][game]||([0,1,3,4,6].includes(game)&&elapsed>score+15000))return bad('시간을 확인할 수 없어요. 다시 도전해 주세요.');
- await db.prepare('INSERT INTO event_scores VALUES (?,?,?,?) ON CONFLICT(game,player) DO UPDATE SET score=excluded.score,achieved=excluded.achieved WHERE excluded.score<event_scores.score').bind(game,user.id,score,time).run();
+ const coins=Math.min(100000-stateOf(user).coins,4+game+(game===0&&input.perfect===true&&score<=elapsed+300?3:0));
+ const balance=stateOf(user).coins+coins;
+ const result=await db.batch([
+  db.prepare("UPDATE players SET state_json=json_set(state_json,'$.coins',?) WHERE id=? AND state_json=? AND EXISTS(SELECT 1 FROM event_runs WHERE player=? AND token=? AND game=?)").bind(balance,user.id,user.state_json,user.id,token,game),
+  eventRows(db,user,[{kind:'게임 종료',subject:gameNames[game],score,ms:elapsed,detail:(await digest(token)).slice(0,16),delta:coins,balance}]),
+  db.prepare('DELETE FROM event_runs WHERE player=? AND token=? AND game=? AND changes()=1').bind(user.id,token,game),
+  db.prepare('INSERT INTO event_scores SELECT ?,?,?,? WHERE changes()=1 ON CONFLICT(game,player) DO UPDATE SET score=excluded.score,achieved=excluded.achieved WHERE excluded.score<event_scores.score').bind(game,user.id,score,time)
+ ]);
+ if(!result[0].meta.changes)return bad('이미 종료되었거나 진행 정보가 바뀌었어요.',409);
  const row=await db.prepare('SELECT score FROM event_scores WHERE game=? AND player=?').bind(game,user.id).first();
  const rank=await db.prepare('SELECT COUNT(*) AS ahead FROM event_scores WHERE game=? AND score<?').bind(game,row.score).first();
- return json({best:row.score,rank:rank.ahead+1});
+ return json({coins,best:row.score,rank:rank.ahead+1});
 }

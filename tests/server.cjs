@@ -12,6 +12,7 @@ db.exec(readFileSync('drizzle/0006_town.sql','utf8'));
 db.exec(readFileSync('drizzle/0007_hotpot.sql','utf8'));
 db.exec(readFileSync('drizzle/0008_village_floor.sql','utf8'));
 db.exec(readFileSync('drizzle/0009_traffic.sql','utf8'));
+db.exec(readFileSync('drizzle/0010_metrics.sql','utf8'));
 const d1={async batch(items){const out=[];for(const q of items)out.push(await q.run());return out;},prepare(sql){let args=[];return {bind(...values){args=values;return this;},async first(){return db.prepare(sql).get(...args)||null;},async all(){return {results:db.prepare(sql).all(...args)};},async run(){const result=db.prepare(sql).run(...args);return {meta:{changes:Number(result.changes)}};}};}};
 const origin='http://localhost:4173';
 async function run(){
@@ -349,5 +350,43 @@ async function run(){
   assert.equal(room.players.find(a=>a.nickname===account).equipped.keyring,'mini-1');
  }
  console.log('Arcade prices, ticket persistence, misses, 12 collectibles, exclusivity and gear sync verified.');
+ const reportDate=new Date(Date.now()+9*3600000).toISOString().slice(0,10);
+ const url=origin+'/api/report?from='+reportDate+'&to='+reportDate;
+ const env={DB:d1,REPORT_OWNER_HASH:require('node:crypto').createHash('sha256').update('test@example.invalid').digest('hex')};
+ const inspect=email=>worker.fetch(new Request(url,{headers:{'oai-authenticated-user-id':'test-account','oai-authenticated-user-email':email}}),env);
+ assert.equal((await inspect('other@example.invalid')).status,403);
+ assert.equal((await worker.fetch(new Request(url),env)).status,403);
+ const testUser='analytics-test';
+ const sample=await call('/api/profile','POST',{nickname:'가상분석계정',progress:{...progress,qs:[1,0,0,0,0,0]}},testUser);
+ const solo={uid:crypto.randomUUID(),moves:[112]};
+ const attempts=[{uid:crypto.randomUUID(),id:0,ms:1234,value:123456},{uid:crypto.randomUUID(),id:0,ms:2100,value:12}];
+ for(let k=0;k<2;k++)assert.equal((await call('/api/progress','PUT',{progress:sample.data.progress,attempts,solo:[solo]},testUser)).status,200);
+ db.exec("INSERT INTO momo_events(actor,ts,version,kind) VALUES('expired',1,'old','expired')");
+ const enter=zone=>call('/api/presence','POST',{zone,x:100},testUser);
+ await enter(0);await enter(0);
+ assert.equal(db.prepare("SELECT count(*) n FROM momo_events WHERE actor='expired'").get().n,0);
+ const actor=db.prepare("SELECT actor FROM momo_events WHERE kind='퀘스트 시도' LIMIT 1").get().actor;
+ assert.equal(db.prepare("SELECT count(*) n FROM momo_events WHERE actor=? AND kind='맵 방문'").get(actor).n,1);
+ await enter(1);
+ const pickups=[{zone:1,foe:0,uid:crypto.randomUUID()}];
+ const collect=async()=>call('/api/progress','PUT',{progress:{...sample.data.progress,zone:1,coins:99999},pickups},testUser);
+ assert.equal((await collect()).data.progress.coins,2);
+ assert.equal((await collect()).data.progress.coins,2);
+ assert.equal(db.prepare("SELECT sum(delta) n FROM momo_events WHERE actor=?").get(actor).n,2);
+ db.prepare("UPDATE momo_events SET ts=ts-120000 WHERE actor=?").run(actor);
+ await enter(1);
+ assert.equal(db.prepare("SELECT count(*) n FROM momo_events WHERE actor=? AND detail='재방문'").get(actor).n,1);
+ const reportResponse=await inspect('TEST@example.invalid');
+ assert.equal(reportResponse.status,200);
+ const {rows}=await reportResponse.json();
+ assert.equal(rows.filter(r=>r.subject==='1인 오목').length,1);
+ const kinds=new Set(rows.map(x=>x.kind));
+ for(const name of ['접속','맵 방문','게임 시작','게임 종료','게임 완료','구매','선물 수령','착용','판매','버리기','줍기','몬스터 드롭','퀘스트 보상','심화 보상','육수 주문','재료 주문','섭취','차 주문'])assert(kinds.has(name),name);
+ assert.deepEqual(rows.filter(r=>r.kind==='퀘스트 시도').map(r=>r.detail),['오답','정답']);
+ assert(rows.every(r=>/^[a-f0-9]{64}$/.test(r.actor)));
+ assert(!/가상분석계정|반가워|guest-a|@example|state_json|chatgpt-1|token_hash|pin_hash/.test(JSON.stringify(rows)));
+ assert.equal(rows.filter(r=>r.kind==='육수 주문').reduce((n,r)=>n+r.delta,0),-8);
+ console.log('Creator authorization, privacy, retry deduplication and activity coverage passed.');
+
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

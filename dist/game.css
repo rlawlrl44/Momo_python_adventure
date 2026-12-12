@@ -214,3 +214,12 @@ dialog:has(.quest-editor){overflow-x:hidden}
 .key-guide div:nth-last-child(-n+2) kbd{background:#ffe9c7;border-color:#ddb57d;box-shadow:0 2px 0 #c9a16a;color:#785031}
 @media(max-width:840px){.key-guide{grid-template-columns:repeat(2,minmax(0,1fr));padding:.8rem}.key-guide div{font-size:.8rem}}
 @media(max-width:490px){.key-guide div{flex-direction:column;align-items:flex-start;gap:.35rem}}
+.insights form,.insights .export{display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
+.insights input,.insights select{display:block;padding:.5rem;border:1px solid #8daf91;border-radius:.65rem;background:white;color:#214930;font:inherit}
+.insights .figures{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:1rem 0}
+.insights .figures div{padding:.65rem;background:#e6f1d6;border-radius:.8rem}
+.insights strong{display:block;font-size:1.35rem}
+.insights details div{display:grid;grid-template-columns:1.8fr 1fr auto;align-items:center;gap:.5rem;margin:.5rem 0;overflow-wrap:anywhere}
+.insights meter{width:100%;accent-color:#398769}
+.insights small,.privacy-note{display:block;line-height:1.55;font-size:.9rem;margin:.8rem auto;color:#42604a}
+#reports[hidden]{display:none}

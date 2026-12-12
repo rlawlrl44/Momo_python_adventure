@@ -1,5 +1,6 @@
 // One revision per table. A D1 batch commits the shared pot and payment together.
 async function hotpotApi(db,user,input,retries=4){
+ let eatenPart;
  const {op,id}=input, t=now(), s=stateOf(user);
  if(!villageZone(s.zone)&&op!=='leave')return bad('마을에서 입장해 주세요.',403);
  const {results}=await db.prepare('SELECT * FROM hotpot_tables ORDER BY id').all();
@@ -67,6 +68,7 @@ async function hotpotApi(db,user,input,retries=4){
   }else if(op==='eat'){
    const f=m.food.find(f=>f.key===input.key);
    if(!f||t<f.ready)return bad('아직 익지 않았거나 다 먹은 재료예요.',409);
+   eatenPart=f.part;
    if(--f.left===0)m.food=m.food.filter(a=>a!==f);
    m.note=user.nickname+'님이 '+hotMenu.dishes[f.dish][0]+' 한입!';m.event={name:user.nickname,at:t,dish:f.dish};
   }else if(op==='tea'){
@@ -89,9 +91,22 @@ async function hotpotApi(db,user,input,retries=4){
   args.push(user.id,t);
  }
  if(cost){sql+=' AND EXISTS(SELECT 1 FROM players WHERE id=? AND state_json=?)';args.push(user.id,user.state_json);}
+
+ const events=[];
+ if(cost||op==='eat'||op==='tea')user.actor=await pseudonym(user.id);
+ if(op==='pot')m.soups.forEach((i,n)=>events.push({kind:'육수 주문',subject:hotMenu.soups[i][0],detail:String(n+1),delta:-1,balance:s.coins+cost-n-1}));
+ if(op==='add')events.push({kind:'재료 주문',subject:hotMenu.dishes[input.dish][0],detail:hotMenu.soups[m.soups[input.part]][0],delta:-cost,balance:s.coins});
+ if(op==='eat')events.push({kind:'섭취',subject:hotMenu.dishes[m.event.dish][0],detail:hotMenu.soups[m.soups[eatenPart]][0]});
+ if(op==='tea')events.push({kind:'차 주문',subject:'따뜻한 차'});
+ if(['eat','tea'].includes(op)&&typeof input.actionId==='string'){
+  const key='meal:'+await digest(input.actionId);
+  events[0].key=key;
+  sql+=' AND NOT EXISTS(SELECT 1 FROM momo_events WHERE actor=? AND dedup=?)';
+  args.push(user.actor,key);
+ }
  const write=db.prepare(sql).bind(...args);
- const saved=cost?await db.batch([write,db.prepare('UPDATE players SET state_json=? WHERE id=? AND EXISTS(SELECT 1 FROM hotpot_tables WHERE id=? AND revision=?)').bind(JSON.stringify(s),user.id,id,stamp)]):[await write.run()];
+ const saved=cost?await db.batch([write,db.prepare('UPDATE players SET state_json=? WHERE id=? AND EXISTS(SELECT 1 FROM hotpot_tables WHERE id=? AND revision=?)').bind(JSON.stringify(s),user.id,id,stamp),eventRows(db,user,events)]):[await logged(db,user,write,events)];
  if((op==='leave'||op==='say')&&saved[0].meta.changes===0&&retries>0)return hotpotApi(db,user,input,retries-1);
- if(saved.some(q=>q.meta.changes!==1))return bad('테이블이 바뀌었어요. 확인 후 다시 눌러 주세요.',409);
+ if(saved.slice(0,2).some(q=>q.meta.changes!==1))return bad('테이블이 바뀌었어요. 확인 후 다시 눌러 주세요.',409);
  return reply();
 }

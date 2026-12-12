@@ -7,7 +7,7 @@ async function exercise(worker,n,dressed=false){
  for(const f of fs.readdirSync('drizzle').filter(x=>x.endsWith('.sql')).sort())
   db.exec(fs.readFileSync('drizzle/'+f,'utf8').replaceAll('--> statement-breakpoint',''));
  let queries=0,bytes=0,count=0;
- const d1={prepare(sql){
+ const d1={async batch(items){return Promise.all(items.map(q=>q.run()))},prepare(sql){
   let args=[];
   const exec=op=>{queries++;return db.prepare(sql)[op](...args)};
   return {bind(...v){args=v;return this},async first(){return exec('get')||null},async all(){return {results:exec('all')}},async run(){return {meta:{changes:exec('run').changes}}}};

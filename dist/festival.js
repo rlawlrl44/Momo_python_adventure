@@ -38,8 +38,8 @@ async function finishEvent(i,score,session,detail=''){
  show(routes[i][0]+' · '+festivalHosts[i],routes[i][8],detail);
  const box=node('div','','festival');ui.panel.append(box);box.append(node('strong',prettyScore(i,score),'big-score'),node('p','기록 확인 중…'));
  try{
-  const r=await postTown('event',{op:'finish',game:i,score,token:session});
-  const coins=4+i+(i===0&&detail.startsWith('실수 0회')?3:0);
+  const r=await postTown('event',{op:'finish',game:i,score,perfect:detail.startsWith("실수 0회"),token:session});
+  const coins=r.coins;
   state.coins+=coins;if(i===0){state.records||={};state.records[0]=r.best/1000;}commit();status();chime(970);
   box.lastChild.textContent='내 최고 '+prettyScore(i,r.best)+' · '+r.rank+'위 · +'+coins+'코인';
  }catch(e){box.lastChild.textContent=e.message;}
@@ -53,7 +53,7 @@ function forestRun(i){
  const btn=action('도전 시작',async()=>{
   btn.disabled=true;
   try{
-   const {token}=await postTown('event',{op:'start',game:i});
+   const {token}=await postTown('event',{op:'start',game:i,actionId:crypto.randomUUID()});
    if(!area.isConnected||!ui.modal.open)return;
    if(!i)return jumpingRun(i,token);
    playFestival(i,token,area);

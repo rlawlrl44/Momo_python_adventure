@@ -364,7 +364,7 @@ function openHotpot(){
   if(!['poll','list','say'].includes(op))wrap.inert=true;
   const id=params.id||table?.id;
   try{
-   const data=await post({op,id,version:state.inventoryVersion||0,...params});
+   const data=await post({op,id,...(['eat','tea'].includes(op)?{actionId:crypto.randomUUID()}:{}),version:state.inventoryVersion||0,...params});
    if(closed){if(op==='join')void post({op:'leave',id}).catch(()=>{});return;}
    offset=data.time-Date.now();tables=data.tables;
    const prior=table?.id;table=tables.find(v=>v.seats.some(a=>a.me));

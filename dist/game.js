@@ -11,6 +11,14 @@ let roomSince=Date.now()-6000,estateChecked=0,lastFriendMessageId=0;
 const bubbles=new Map(),bubbleSeen=new Map();
 let repaintWardrobe=null;
 window.addEventListener('momo-outfit-art-ready',()=>repaintWardrobe?.());
+const pendingSolo=[],pendingPickups=[],pendingAttempts=[];
+async function recordAttempt(id,out,started,error=false){
+ const line=out.trim().split(/\r?\n/).at(-1).trim();
+ const value=line&&Number.isFinite(Number(line))?Number(line):
+  Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(line))),n=>n.toString(16).padStart(2,'0')).join('');
+ pendingAttempts.push({id,value,error,ms:Math.round(performance.now()-started),uid:crypto.randomUUID()});
+ queueSync();
+}
 function queueSync(){
  if(!signedIn)return;
  clearTimeout(syncTimer);syncTimer=setTimeout(()=>{syncTimer=null;void flushSync();},450);
@@ -19,10 +27,21 @@ function flushSync(){
  if(syncTimer){clearTimeout(syncTimer);syncTimer=null;}
  if(!signedIn)return syncChain;
  const snapshot=JSON.parse(JSON.stringify(state));
+ const pendingIds=new Set([...pendingPickups,...pendingAttempts,...pendingSolo]);
  syncChain=syncChain.catch(()=>{}).then(async()=>{
-  const response=await fetch('./api/progress',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({progress:snapshot})});
+  const eligible=row=>pendingIds.has(row);
+  const solo=pendingSolo.filter(eligible).slice(0,3),attempts=pendingAttempts.filter(eligible).slice(0,32),pickups=pendingPickups.filter(eligible).slice(0,20);
+  const response=await fetch('./api/progress',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify({progress:snapshot,attempts,pickups,solo})});
   if(response.status===401){signedIn=false;showChatGPTLogin();return;}
-  if(!response.ok){flash('서버 저장에 실패했어요. 잠시 후 다시 시도해 주세요.',3000);return false;}return true;
+  if(!response.ok){flash('서버 저장에 실패했어요. 잠시 후 다시 시도해 주세요.',3000);return false;}
+  const saved=await response.json();
+  if(state.coins===snapshot.coins&&saved.progress.coins!==state.coins){
+   state.coins=saved.progress.coins;
+   save(key,JSON.stringify(state));status();
+  }
+  pendingSolo.splice(0,solo.length);pendingPickups.splice(0,pickups.length);pendingAttempts.splice(0,attempts.length);
+  if(pendingSolo.length||pendingAttempts.length||pendingPickups.length)queueSync();
+  return true;
  }).catch(()=>{flash('서버 연결을 확인해 주세요.',3000);return false;});
  return syncChain;
 }
@@ -121,6 +140,7 @@ async function apiRequest(path,options){
  const data=await response.json();if(!response.ok){const error=new Error(data.error||'서버에 연결하지 못했어요.');error.status=response.status;throw error;}return data;
 }
 function setProfile(profile){
+ document.getElementById('reports').hidden=!profile.creator;
  nickname=profile.nickname;signedIn=true;roomSince=Date.now()-6000;estateChecked=Date.now();void loadEstate();
  Object.assign(state,restoreProgress(profile.progress));
  px.x=clamp(state.position?.x||103,20,active().span-28);px.y=GROUND;
@@ -148,7 +168,7 @@ function showChatGPTLogin(message=''){
  signedIn=false;ui['chat-panel'].hidden=true;
  show('우리 반 원정대','ChatGPT로 접속하기','ChatGPT 계정으로 접속한 뒤 게임에서 사용할 닉네임을 한 번 정해 주세요. 게임용 비밀번호는 필요하지 않아요.');
  const link=node('a','ChatGPT로 로그인','primary sign-in-link');link.href='/signin-with-chatgpt?return_to=%2F';link.target='_top';
- ui.panel.append(link,node('p',message,'login-error'));ui.close.hidden=true;
+ ui.panel.append(document.querySelector('.privacy-note').cloneNode(true),link,node('p',message,'login-error'));ui.close.hidden=true;
 }
 function showLogin(message=''){
  signedIn=false;ui['chat-panel'].hidden=true;
@@ -156,7 +176,7 @@ function showLogin(message=''){
  const form=node('form','','login-form');
  const nickLabel=node('label','닉네임 (한글·영문·숫자, 2~12자)'),nickInput=node('input');nickInput.name='nickname';nickInput.minLength=2;nickInput.maxLength=12;nickInput.required=true;nickInput.autocomplete='username';nickLabel.append(nickInput);
  nickInput.value=read(key+'.nickname')||'';
- const error=node('p',message,'login-error'),button=node('button','닉네임으로 시작','primary');button.type='submit';form.append(nickLabel,button,error);ui.panel.append(form);ui.close.hidden=true;
+ const error=node('p',message,'login-error'),button=node('button','닉네임으로 시작','primary');button.type='submit';form.append(nickLabel,button,error);ui.panel.append(document.querySelector('.privacy-note').cloneNode(true),form);ui.close.hidden=true;
  form.addEventListener('submit',async e=>{
   e.preventDefault();button.disabled=true;error.textContent='접속 중…';
   try{
@@ -425,6 +445,12 @@ function openOmok(){
    if(thinking||soloOmok.result)return;
    if(!omokRules.valid(soloOmok.board,at)){info.textContent='이미 돌이 있어요. 빈 자리에 놓아 주세요.';return;}
    const play=omokRules.move(soloOmok.board,at);
+   play.uid=soloOmok.uid||crypto.randomUUID();
+   play.moves=[...(soloOmok.moves||[]),at];
+   if(play.moves.length===1||play.result){
+    pendingSolo.push({uid:play.uid,moves:play.moves});
+    queueSync();
+   }
    if(play.bot<0){soloOmok=play;render();return;}
    const beforeBot=omokRules.put(soloOmok.board,at,'1');
    soloOmok=play;thinking=true;info.textContent='시스템이 수를 고르고 있어요…';board.draw(beforeBot,at);
@@ -671,7 +697,7 @@ function attack(skillId){
  active().foes.forEach((foe,index)=>{
   if(defeated.has(index)||Math.abs(px.x-enemyX(foe,now))>skill.range||Math.abs(px.y-GROUND)>95)return;
   foeHP[index]=Math.max(0,foeHP[index]-skill.damage);if(foeHP[index]>0)return;
-  defeated.add(index);if(active().questType==='hunt')advanceTask(state.zone,[0,1,2].find(j=>!(state.bags[state.zone]&(1<<j))));drops.push({x:enemyX(foe,now),value:2+Math.floor(bountyZone()/3)+advanced.bonusCoin(state.zone,index)});hits++;void maybeDrop(index);
+  defeated.add(index);if(active().questType==='hunt')advanceTask(state.zone,[0,1,2].find(j=>!(state.bags[state.zone]&(1<<j))));drops.push({foe:index,x:enemyX(foe,now),value:2+Math.floor(bountyZone()/3)+advanced.bonusCoin(state.zone,index)});hits++;void maybeDrop(index);
  });
  if(bossZones.includes(state.zone)&&state.qs[state.zone]===3&&!state.bossWins.includes(state.zone)&&Math.abs(px.x-gateX())<skill.range+35&&Math.abs(px.y-GROUND)<100){
   const i=state.zone;state.bossHPs[i]=Math.max(0,state.bossHPs[i]-skill.damage);
@@ -788,6 +814,7 @@ function interact(target){
  show('완료한 퀘스트',z.npc,z.finish);
 }
 function notebook(i,extra){
+ const started=performance.now();
  const z=extra||zones[i],draft=extra?key+'.advanced.'+z.id:key+'.v2.code.'+i;
  show(extra?advanced.names[z.stage]+' 심화 던전 · 30코인':'코딩 퀘스트 · Lv. '+(i+1)+' · '+z.name,z.title,z.story);
  const fixed=node('section','','quest-fixed'),setup=node('pre',z.setup||'','quest-setup');
@@ -817,6 +844,7 @@ function notebook(i,extra){
     finish(support?'서두르지 않아도 괜찮아요.':'고친 다음 Ctrl+Enter로 다시 해봐요.');
    }
    if(m.type==='plot'&&typeof m.src==='string'&&/^[A-Za-z0-9+/=]+$/.test(m.src)){const img=node('img');img.alt='코드로 만든 그래프';img.src='data:image/png;base64,'+m.src;res.after(img);img.style.maxWidth='100%';}
+   if(m.type==='done'||m.type==='failed')void recordAttempt(extra?z.id:i,out,started,m.type==='failed');
    if(m.type==='done'){
     if(extra&&advanced.validAnswer(out,z.answer)){clearTimeout(timer);label.textContent='정답을 확인했어요.';save(solutionKey(z.id),code);advancedSolved(z,code,out,editor,run);}
     else if(!extra&&checkQuest(state,i,out)){save(solutionKey(i),code);commit();status();chime(650);clearTimeout(timer);showCorrectAnswer(i,code,out,editor,run);}
@@ -973,7 +1001,7 @@ function step(dt){
  });
  if(!charging)charge=0;
  for(let n=drops.length-1;n>=0;n--)if(Math.abs(drops[n].x-px.x)<30&&px.y>GROUND-72){
-  const amount=drops[n].value;drops.splice(n,1);state.coins+=amount;commit();status();flash('🪙 '+amount+'코인 획득!',1400);chime(820);
+  pendingPickups.push({zone:state.zone,foe:drops[n].foe,uid:crypto.randomUUID()});const amount=drops[n].value;drops.splice(n,1);state.coins+=amount;commit();status();flash('🪙 '+amount+'코인 획득!',1400);chime(820);
  }
  const w=screenWidth(),targetCamera=clamp(px.x-w*.38,0,z.span-w);
  camera=w===650?targetCamera:camera+(targetCamera-camera)*Math.min(.17*dt,1);

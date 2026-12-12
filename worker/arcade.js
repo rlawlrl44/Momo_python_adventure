@@ -31,7 +31,10 @@ async function arcadeApi(db,user,input){
  const duplicate=!!prize&&s.rings.includes(prize);
  if(prize&&!duplicate)s.rings.push(prize);
  s.coins-=cost;s.inventoryVersion=version+1;
- const write=await db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?').bind(JSON.stringify(s),user.id,user.state_json).run();
+ const write=await logged(db,user,db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?').bind(JSON.stringify(s),user.id,user.state_json),[{
+  kind:op==='tickets'?'구매':'게임 완료',subject:({tickets:'뽑기 이용권',grab:'인형 뽑기',capsule:'캡슐 뽑기'})[op],
+  detail:op==='tickets'?'오락실':prize?(duplicate?'중복 ':'')+prize:'실패',qty:op==='tickets'?s.tickets:1,delta:-cost,balance:s.coins
+ }]);
  if(write.meta.changes!==1)return bad('저장 중이에요. 다시 시도해 주세요.',409);
  return json({rings:s.rings,prize,duplicate,tickets:s.tickets,coins:s.coins,version:s.inventoryVersion});
 }

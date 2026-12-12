@@ -112,13 +112,14 @@ async function api(request, env, url) {
   const db = env.DB;
   if (!db) return bad('서버 저장소에 연결하지 못했어요.', 503);
   if (request.method !== 'GET' && !originOK(request)) return bad('요청을 확인할 수 없어요.', 403);
+  if(url.pathname==='/api/report')return report(request,env,url);
   if (url.pathname === '/api/profile' && request.method === 'POST') {
     const accountId = request.headers.get('oai-authenticated-user-id');
     if (!accountId) return bad('ChatGPT 로그인이 필요해요.',401);
     const input = await bodyJSON(request), nickname = String(input.nickname || '').trim();
     if (!/^[가-힣a-zA-Z0-9_]{2,12}$/.test(nickname)) return bad('닉네임은 한글·영문·숫자 2~12자로 입력해 주세요.');
     const existing = await identity(request,db);
-    if(existing)return json({nickname:existing.nickname,progress:stateOf(existing)});
+    if(existing)return json({creator:await isCreator(request,env),nickname:existing.nickname,progress:stateOf(existing)});
     const oldToken = cookie(request);
     let linked = null;
     if(oldToken){
@@ -126,14 +127,14 @@ async function api(request, env, url) {
     }
     if(linked && linked.nickname.toLowerCase()===nickname.toLowerCase()){
       await db.prepare('UPDATE players SET auth_user_id=? WHERE id=? AND auth_user_id IS NULL').bind(accountId,linked.id).run();
-      return json({nickname:linked.nickname,progress:stateOf(linked)});
+      return json({creator:await isCreator(request,env),nickname:linked.nickname,progress:stateOf(linked)});
     }
     const state=safeState(input.progress)||blank(),id=hex(bytes(16));
     protectRings(state);
     try{
       await db.prepare('INSERT INTO players(id,nickname,salt,pin_hash,state_json,created_at,auth_user_id) VALUES(?,?,?,?,?,?,?)').bind(id,nickname,'chatgpt','disabled:'+hex(bytes(16)),JSON.stringify(state),now(),accountId).run();
       for(const i of state.rewardClaims)await db.prepare('INSERT OR IGNORE INTO quest_rewards(player_id,zone) VALUES(?,?)').bind(id,i).run();
-      return json({nickname,progress:state});
+      return json({creator:await isCreator(request,env),nickname,progress:state});
     }catch{return bad('이미 사용 중인 닉네임이에요. 다른 닉네임을 골라 주세요.',409);}
   }
   const account=request.headers.get('oai-authenticated-user-id');
@@ -141,6 +142,10 @@ async function api(request, env, url) {
    ?await db.prepare('SELECT p.id,pr.zone FROM players p LEFT JOIN presence pr ON p.id=pr.player_id AND pr.seen_at>? WHERE p.auth_user_id=?').bind(now()-60000,account).first()
    :await identity(request,db);
   if (!user) return bad(request.headers.get('oai-authenticated-user-id')?'닉네임을 먼저 정해 주세요.':'ChatGPT 로그인이 필요해요.',request.headers.get('oai-authenticated-user-id')?404:401);
+  if(user.state_json&&request.method!=='GET'){
+   if(url.pathname!=='/api/hotpot')user.actor=await pseudonym(user.id);
+   user.map=JSON.parse(user.state_json).zone;
+  }
   if(url.pathname==='/api/arcade'&&request.method==='POST')return arcadeApi(db,user,await bodyJSON(request));
   if(url.pathname==='/api/hotpot'&&request.method==='POST')return hotpotApi(db,user,await bodyJSON(request));
   if(url.pathname==='/api/estate')return request.method==='GET'?json(await townInfo(db,user)):homeApi(db,user,await bodyJSON(request));
@@ -151,7 +156,7 @@ async function api(request, env, url) {
    const rows=await db.prepare('SELECT p.nickname,e.score,rank() OVER(ORDER BY e.score) AS place FROM event_scores e JOIN players p ON p.id=e.player WHERE e.game=? ORDER BY e.score,e.achieved LIMIT 100').bind(game).all();
    return json({rows:rows.results});
   }
-  if(url.pathname === '/api/me' && request.method === 'GET') return json({ nickname:user.nickname,progress:stateOf(user) });
+  if(url.pathname === '/api/me' && request.method === 'GET') return json({creator:await isCreator(request,env), nickname:user.nickname,progress:stateOf(user) });
   if(url.pathname==='/api/gear'&&request.method==='POST'){
     const {op,item,id,version}=await bodyJSON(request),s=stateOf(user);
     if(!['sell','discard','pickup'].includes(op)||typeof item!=='string'||!Object.hasOwn(prices,item))return bad('장비를 확인해 주세요.');
@@ -175,12 +180,16 @@ async function api(request, env, url) {
       else second=db.prepare("INSERT INTO ground_items SELECT ?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM players WHERE id=? AND json_extract(state_json,'$.tradeStamp')=?)").bind(stamp,user.id,spot.zone,spot.x,item,time+600000,user.id,stamp);
     }
     const update=db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?'+guard).bind(JSON.stringify(s),user.id,user.state_json,...params);
-    const [saved]=await db.batch([update,...(second?[second]:[]),db.prepare("UPDATE presence SET appearance=NULL WHERE player_id=?").bind(user.id),db.prepare('DELETE FROM ground_items WHERE expires<=?').bind(time)]);
+    const [saved]=await db.batch([update,eventRows(db,user,[
+      {kind:({sell:'판매',discard:'버리기',pickup:'줍기'})[op],subject:item,zone:spot.zone,delta:s.coins-stateOf(user).coins,balance:s.coins},
+      ...progressEvents(stateOf(user),s).filter(r=>r.kind==='해제')
+    ]),...(second?[second]:[]),db.prepare("UPDATE presence SET appearance=NULL WHERE player_id=?").bind(user.id),db.prepare('DELETE FROM ground_items WHERE expires<=?').bind(time)]);
     if(saved.meta.changes!==1)return bad('이미 주웠거나 위치가 달라졌어요.',409);
     return json({progress:s});
   }
   if(url.pathname === '/api/progress' && request.method === 'PUT'){
-    const incoming=safeState((await bodyJSON(request)).progress);
+    const payload=await bodyJSON(request);
+    const incoming=safeState(payload.progress);
     if(!incoming)return bad('저장할 진행 기록을 확인해 주세요.');
     const old=stateOf(user);
     if((incoming.inventoryVersion||0)!==(old.inventoryVersion||0))return bad('장비가 변경됐어요. 새로고침해 주세요.',409);
@@ -201,11 +210,15 @@ async function api(request, env, url) {
     incoming.inventoryVersion=old.inventoryVersion||0;
     incoming.equipped ||= {};separateGear(incoming.equipped);
     for(const slot of ['outfit','head','accessory','bag','glasses','feet','weapon','charm'])if(!incoming.owned.includes(incoming.equipped?.[slot]))incoming.equipped[slot]=null;
-    const earned=Math.max(0,incoming.coins-(old.coins-cost));
-    incoming.coins=Math.min(100000,old.coins-cost+Math.min(30,earned));
+    const payouts=await mapPayouts(db,user,old,incoming,payload.pickups,old.coins-cost);
+    incoming.coins=payouts.at(-1)?.balance??old.coins-cost;
     const update=db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?').bind(JSON.stringify(incoming),user.id,user.state_json);
+    const entries=[...progressEvents(old,{...incoming,coins:old.coins-cost}),...payouts];
+    entries.push(...await soloEvents(payload.solo,old.zone));
+    entries.push(...await attemptRows(payload.attempts,old,incoming));
     const finished=incoming.qs.slice(0,48).every(q=>q===3)&&[5,11,17,23,29,35,41,47].every(i=>incoming.bossWins.includes(i));
     const writes=[update],look=JSON.stringify(appearance(incoming));
+    if(entries.length)writes.push(eventRows(db,user,entries));
     if(look!==JSON.stringify(appearance(old)))writes.push(db.prepare('UPDATE presence SET appearance=? WHERE player_id=? AND EXISTS(SELECT 1 FROM players WHERE id=? AND state_json=?)').bind(look,user.id,user.id,JSON.stringify(incoming)));
     if(finished)writes.push(db.prepare("INSERT OR IGNORE INTO founder(id,player,won) SELECT 1,?,? WHERE (SELECT COUNT(*) FROM story_proofs WHERE player=?)=48 AND EXISTS(SELECT 1 FROM players WHERE id=? AND state_json=?)").bind(user.id,now(),user.id,user.id,JSON.stringify(incoming)));
     const saved=writes.length>1?(await db.batch(writes))[0]:await update.run();
@@ -223,9 +236,11 @@ async function api(request, env, url) {
       if(progress.advancedClaims.includes(id))return json({claimed:false,progress});
       if(advanced.next(progress,q.stage)?.id!==id)return bad('아직 진행 중인 문제를 먼저 풀어 주세요.',409);
       if(!advanced.validAnswer(output,q.answer))return bad('결과가 문제의 답과 일치하지 않아요.');
+      const prior=progress.coins;
       progress.advancedClaims.push(id);
       progress.coins=Math.min(100000,progress.coins+30);
-      const saved=await db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?').bind(JSON.stringify(progress),row.id,row.state_json).run();
+      const saved=await logged(db,user,db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?').bind(JSON.stringify(progress),row.id,row.state_json),
+       [{kind:'심화 보상',subject:id,delta:progress.coins-prior,balance:progress.coins}]);
       if(saved.meta?.changes===1)return json({claimed:true,progress});
       row=await db.prepare('SELECT * FROM players WHERE id=?').bind(row.id).first();
       if(!row)break;
@@ -238,17 +253,24 @@ async function api(request, env, url) {
     const current=stateOf(user),provided=safeState(input.progress);
     if(current.qs[zone]<2 && provided?.qs[zone]!==2)return bad('문제를 완료한 뒤 보상을 받을 수 있어요.');
     const proof=proofMatches(zone,input.answer)||input.answer===undefined&&current.qs[zone]===2;
-    const record=db.prepare('INSERT OR IGNORE INTO quest_rewards(player_id,zone) VALUES(?,?)').bind(user.id,zone);
+
     const valid=proof&&(current.qs[zone]>=2||provided?.qs[zone]===2)&&current.qs.slice(0,zone).every(q=>q===3);
-    if(!valid&&zone>0&&current.qs[zone]!==3)return bad('이전 퀘스트와 실행 결과를 저장한 뒤 다시 눌러 주세요.',409);
-    const inserted=valid?(await db.batch([record,db.prepare('INSERT OR IGNORE INTO story_proofs VALUES(?,?)').bind(user.id,zone)]))[0]:await record.run();
-    const fresh=inserted.meta?.changes===1;
-    const updated=fresh?(provided||current):current;
+    if(!valid&&current.qs[zone]!==3)return bad('이전 퀘스트와 실행 결과를 저장한 뒤 다시 눌러 주세요.',409);
+    const updated=provided||current;
     protectRings(updated,current);
-    updated.owned=current.owned;updated.inventoryVersion=current.inventoryVersion||0;updated.advancedClaims=current.advancedClaims||[];
+    updated.owned=current.owned;updated.equipped=current.equipped;updated.inventoryVersion=current.inventoryVersion||0;updated.advancedClaims=current.advancedClaims||[];
     updated.qs[zone]=3;if(!updated.rewardClaims.includes(zone))updated.rewardClaims.push(zone);
-    updated.coins=fresh?Math.max(current.coins,updated.coins)+20:current.coins;
-    await db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?').bind(JSON.stringify(updated),user.id,user.state_json).run();
+    updated.coins=Math.min(100000,current.coins+20);
+
+    const writes=[db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=? AND NOT EXISTS(SELECT 1 FROM quest_rewards WHERE player_id=? AND zone=?)').bind(JSON.stringify(updated),user.id,user.state_json,user.id,zone),
+     eventRows(db,user,[{kind:'퀘스트 보상',zone,subject:String(zone),delta:updated.coins-current.coins,balance:updated.coins}]),db.prepare('INSERT OR IGNORE INTO quest_rewards SELECT ?,? WHERE EXISTS(SELECT 1 FROM players WHERE id=? AND state_json=?)').bind(user.id,zone,user.id,JSON.stringify(updated))];
+    if(valid)writes.push(db.prepare('INSERT OR IGNORE INTO story_proofs SELECT ?,? WHERE EXISTS(SELECT 1 FROM quest_rewards WHERE player_id=? AND zone=?)').bind(user.id,zone,user.id,zone));
+    const fresh=(await db.batch(writes))[0].meta.changes===1;
+    if(!fresh){
+      const latest=stateOf(await identity(request,db));
+      if(!latest.rewardClaims.includes(zone))return bad('다시 보상을 받아 주세요.',409);
+      return json({claimed:false,progress:latest});
+    }
     return json({claimed:fresh,progress:updated});
   }
   if(url.pathname === '/api/drop' && request.method === 'POST'){
@@ -260,13 +282,14 @@ async function api(request, env, url) {
     if(advanced.isDungeon(zone)?(crypto.getRandomValues(new Uint16Array(1))[0]>=26522):hash[0]%10>=3)return json({dropped:false});
     const progress=stateOf(user),item=Array.from({length:dropItems.length},(_,n)=>dropItems[(hash[1]+n)%dropItems.length]).find(id=>!progress.owned.includes(id));
     if(!item)return json({dropped:false});
-    const inserted=await db.prepare('INSERT OR IGNORE INTO monster_drops(player_id,zone,foe,item_id) VALUES(?,?,?,?)').bind(user.id,zone,foe,item).run();
-    if(inserted.meta?.changes!==1)return json({dropped:false});
-    await db.prepare(`UPDATE players SET state_json=json_set(state_json,
+    const grant=db.prepare('INSERT OR IGNORE INTO monster_drops(player_id,zone,foe,item_id) VALUES(?,?,?,?)').bind(user.id,zone,foe,item);
+    const [inserted]=await db.batch([grant,db.prepare(`UPDATE players SET state_json=json_set(state_json,
       '$.monsterDrops',json_insert(COALESCE(json_extract(state_json,'$.monsterDrops'),'[]'),'$[#]',?),
       '$.owned',CASE WHEN EXISTS (SELECT 1 FROM json_each(state_json,'$.owned') WHERE value=?) THEN json_extract(state_json,'$.owned')
                     ELSE json_insert(COALESCE(json_extract(state_json,'$.owned'),'[]'),'$[#]',?) END)
-      WHERE id=?`).bind(zone+':'+foe,item,item,user.id).run();
+      WHERE id=? AND changes()=1`).bind(zone+':'+foe,item,item,user.id),
+      eventRows(db,user,[{kind:'몬스터 드롭',subject:item,zone,detail:String(foe)}])]);
+    if(inserted.meta.changes!==1)return json({dropped:false});
     return json({dropped:true,item,progress:stateOf(await db.prepare('SELECT state_json FROM players WHERE id=?').bind(user.id).first())});
   }
   if(url.pathname==='/api/ranking' && request.method==='GET'){
@@ -286,7 +309,8 @@ async function api(request, env, url) {
       const id=Number(input.id);if(!Number.isInteger(id)||id<1)return bad('대국을 확인해 주세요.');
       const existing=await db.prepare("SELECT id FROM omok_games WHERE (p1=? OR p2=?) AND winner IS NULL AND updated_at>? ORDER BY id DESC LIMIT 1").bind(user.id,user.id,now()-1800000).first();
       if(existing)return bad('진행 중인 대국이 있어요.',409);
-      const result=await db.prepare('UPDATE omok_games SET p2=?,updated_at=? WHERE id=? AND p2 IS NULL AND p1<>? AND updated_at>?').bind(user.id,now(),id,user.id,now()-600000).run();
+      const result=await logged(db,user,db.prepare('UPDATE omok_games SET p2=?,updated_at=? WHERE id=? AND p2 IS NULL AND p1<>? AND updated_at>?').bind(user.id,now(),id,user.id,now()-600000),
+        [{kind:'게임 시작',subject:'오목',detail:String(id)},{kind:'게임 시작',subject:'오목',detail:String(id),actor:await pseudonym((await db.prepare('SELECT p1 FROM omok_games WHERE id=?').bind(id).first())?.p1)}]);
       if(result.meta?.changes!==1)return bad('이미 시작했거나 오래된 대국이에요.',409);
     }else if(action==='move'){
       const id=Number(input.id),at=Number(input.at);
@@ -297,7 +321,8 @@ async function api(request, env, url) {
       const row=Math.floor(at/15),col=at%15;
       const won=[[1,0],[0,1],[1,1],[1,-1]].some(([dr,dc])=>{let count=1;for(const sign of [-1,1]){for(let step=1;step<=5;step++){const r=row+dr*step*sign,c=col+dc*step*sign;if(r<0||r>14||c<0||c>14||board[r*15+c]!==stone)break;count++;}}return count>=5;});
       const winner=won?user.id:board.includes('.')?null:'draw';
-      const result=await db.prepare('UPDATE omok_games SET board=?,turn=?,winner=?,updated_at=? WHERE id=? AND board=? AND turn=? AND winner IS NULL').bind(board,user.id===game.p1?game.p2:game.p1,winner,now(),id,game.board,user.id).run();
+      const result=await logged(db,user,db.prepare('UPDATE omok_games SET board=?,turn=?,winner=?,updated_at=? WHERE id=? AND board=? AND turn=? AND winner IS NULL').bind(board,user.id===game.p1?game.p2:game.p1,winner,now(),id,game.board,user.id),
+       [{kind:'오목 착수',subject:'오목',score:at,detail:String(id)},...winner?await Promise.all([game.p1,game.p2].map(async player=>({kind:'게임 종료',subject:'오목',actor:await pseudonym(player),detail:id+' '+(winner==='draw'?'무승부':winner===player?'승':'패')}))):[]]);
       if(result.meta?.changes!==1)return bad('상대의 수를 다시 확인해 주세요.',409);
     }else if(request.method==='POST')return bad('오목 동작을 확인해 주세요.');
     const own=await db.prepare('SELECT * FROM omok_games WHERE (p1=? OR p2=?) AND updated_at>? ORDER BY id DESC LIMIT 1').bind(user.id,user.id,now()-1800000).first();
@@ -319,6 +344,7 @@ async function api(request, env, url) {
       ON CONFLICT(player_id) DO UPDATE SET zone=excluded.zone,x=excluded.x,seen_at=excluded.seen_at,floor=excluded.floor,appearance=excluded.appearance`)
       .bind(user.id,zone,Math.max(20,Math.min(1900,Math.round(x))),time,floor,user.id,user.state_json,JSON.stringify(appearance(stateOf(user))),user.id,time-60000,time-60000).run();
     if(!saved.meta.changes)return bad('현재 100명이 접속 중이에요. 잠시 후 다시 들어와 주세요.',503);
+    await visit(db,user,zone,time);
     return json({ok:true});
   }
   if(url.pathname === '/api/room' && request.method === 'GET'){

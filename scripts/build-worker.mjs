@@ -20,8 +20,9 @@ const source=readFileSync(new URL('../worker/index.js',import.meta.url),'utf8');
 const advanced=readFileSync(new URL('../dist/advanced.js',import.meta.url),'utf8');
 const town=readFileSync(new URL('../dist/plots.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../worker/town.js',import.meta.url),'utf8').replace('__ANSWERS__',JSON.stringify(zones.slice(0,48).map(z=>z.answer)));
 const restaurant=['dist/menu.js','worker/hotpot.js'].map(f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')).join('\n');
-const arcade=['dist/ring-rules.js','worker/arcade.js'].map(f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')).join('\n');
-const built=arcade+'\n'+restaurant+'\n'+town+'\n'+advanced+'\n'+source
+const arcade=['dist/omok.js','dist/ring-rules.js','worker/arcade.js'].map(f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')).join('\n');
+const metrics=readFileSync(new URL('../worker/metrics.js',import.meta.url),'utf8').replace('__RELEASE__',JSON.stringify(createRequire(import.meta.url)('../package.json').version));
+const built=metrics+'\n'+arcade+'\n'+restaurant+'\n'+town+'\n'+advanced+'\n'+source
  .replace('__NORMAL_IDS__',JSON.stringify(shopItems.filter(i=>!isSpecialItem(i)).map(i=>i.id)))
  .replace('__GEAR_V6__',JSON.stringify(Object.fromEntries(themeGear.map(i=>[i.id,i.price]))))
  .replace('const ASSETS = __ASSETS__;',`const ASSETS = ${JSON.stringify(assets)};`).replace('__FOE_COUNTS__',JSON.stringify(zones.map(z=>z.foes.length)));
