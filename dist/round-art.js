@@ -134,7 +134,7 @@ function leopardSpot(c,x,y,r){
 function momo(c,x,y,a){
  if(typeof mountArt==='function'&&a.equipped?.mount){mountArt(c,x,y,a);y-=23;}
  const gait=a.walk&&a.grounded?Math.sin(a.time/66):0;
- const attacking=a.attackPhase>0;
+ const attacking=a.attackPhase>0,blossom=a.pose==='blossom'&&!attacking;
  const bob=a.grounded?(a.walk?Math.abs(gait)*-2.6:Math.sin(a.time/310)*.85):0;
  const earBend=a.grounded?(a.walk?gait*.1:Math.sin(a.time/410)*.035):Math.min(.32,Math.max(-.27,a.vy*.024))+.07;
  if(!a.equipped?.mount)ellipse(c,x,a.grounded?y-1:y+4,19,4,'#385e4d38');
@@ -150,7 +150,7 @@ function momo(c,x,y,a){
   if(animal==='fox'||animal==='cat'||animal==='tiger')shape(c,fur,ink,b=>{b.moveTo(dx-9,-43);b.lineTo(dx,-62);b.lineTo(dx+9,-43);});
   else ellipse(c,dx,-49,9,9,fur,ink);
  }
- ellipse(c,-18,-17,9,8,fur,ink,1.9);
+ if(!blossom)ellipse(c,-18,-17,9,8,fur,ink,1.9);
  ellipse(c,-9+gait*5,-3-(a.pose==='sit'?0:a.grounded?Math.max(-gait,0)*4:3),8,5,fur,ink,2);
  ellipse(c,10-gait*5,-3-(a.pose==='sit'?0:a.grounded?Math.max(gait,0)*4:4),8,5,fur,ink,2);
  if(a.equipped?.outfit==='purple-cape')shape(c,'#a791d0','#71628e',b=>{b.moveTo(-12,-28);b.lineTo(16,-28);b.quadraticCurveTo(25,-17,23,-3);b.quadraticCurveTo(3,1,-22,-3);},1.6);
@@ -175,7 +175,7 @@ function momo(c,x,y,a){
   line(c,'#996f53',2.6,b=>{b.moveTo(-15,-23);b.quadraticCurveTo(-3,-13,4,-10);});
   rounded(c,-18,-17,12,11,4,'#dfa974','#996f53',1.4);
  }
- ellipse(c,18,-18,5.7,7,fur,ink,1.7,.42);
+ if(!blossom)ellipse(c,18,-18,5.7,7,fur,ink,1.7,.42);
  ellipse(c,1,-34,25,19,fur,ink,2.25);ellipse(c,-8,-44,11,3,'#fffaf0aa');
  if(animal==='tiger')for(const dx of [-14,0,14])line(c,'#9a654b',2.5,b=>{b.moveTo(dx,-52);b.lineTo(dx+2,-46);});
  if(animal==='fox')ellipse(c,2,-25,15,7,'#fff3df');
@@ -200,10 +200,9 @@ function momo(c,x,y,a){
  }else if(a.expression==='surprise')ellipse(c,2,-30,3.5,4,'#80564e');
  else if(a.expression==='grin'){ellipse(c,2,-31,7,3.8,'#9b5d5c');line(c,'#fff9e8',2,b=>{b.moveTo(-3,-33);b.lineTo(7,-33);});}
  else line(c,'#725a49',1.55,b=>{b.moveTo(0,-32);b.quadraticCurveTo(2,-29,5,-32);});
- if(!attacking&&(a.pose==='wave'||a.pose==='peace')){
+ if(!attacking&&a.pose==='wave'){
   line(c,fur,8,b=>{b.moveTo(17,-19);b.lineTo(22,-44);});
   ellipse(c,22,-45,5,5,fur,ink,1.5);
-  if(a.pose==='peace')for(const dx of [-3,3])line(c,ink,1.6,b=>{b.moveTo(22+dx,-48);b.lineTo(22+dx*1.5,-57);});
  }
  const accessory=a.equipped?.accessory;
  if(accessory&&accessory!=='ugly-boots'){
@@ -227,13 +226,29 @@ function momo(c,x,y,a){
    c.restore();
   }
  }
+ if(blossom){
+  for(const side of [-1,1]){
+   c.save();c.translate(1,0);c.scale(side,1);
+   shape(c,fur,ink,b=>{
+    b.moveTo(13,-11);b.bezierCurveTo(23,-7,25,-17,20,-24);
+    b.bezierCurveTo(17,-32,5,-28,8,-22);
+    b.quadraticCurveTo(9,-18,13,-11);
+   },1.6);
+   ellipse(c,14,-22,3.3,2.1,'#efafa4',null,0,-.3);
+   shape(c,'#ff96a7','#be627b',b=>{
+    b.moveTo(32,-34);b.bezierCurveTo(19,-40,28,-48,31,-42);
+    b.bezierCurveTo(35,-49,42,-42,32,-34);
+   },1.1);
+   c.restore();
+  }
+ }
  const weapon=a.equipped?.weapon;
  if(weapon||attacking){
   const swing=attacking?Math.sin(Math.PI*a.attackPhase):0;
-  c.save();c.translate(23+swing*4,-17-swing*3);c.rotate(.55+swing*.96);
+  c.save();c.translate(blossom?32:23+swing*4,blossom?-6:-17-swing*3);c.rotate(blossom?.58:.55+swing*.96);
   if(weapon){c.save();c.scale(.43,.43);c.translate(0,-27);weaponArt(c,weapon);c.restore();}
   else sparkle(c,7,-19,8,'#ffe39b');
-  ellipse(c,0,0,5,5,fur,ink,1.35);c.restore();
+  if(!blossom)ellipse(c,0,0,5,5,fur,ink,1.35);c.restore();
  }
  if(a.equipped?.charm){
   const shark=a.equipped.charm==='bukangi';c.save();c.translate(shark?Math.sin(a.time/480)*22:0,-105+Math.sin(a.time/320)*2);

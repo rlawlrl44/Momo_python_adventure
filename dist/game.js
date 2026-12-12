@@ -243,7 +243,7 @@ function openPhoto(){
  ui.modal.classList.add('photo-modal');
  const canvas=node('canvas');canvas.width=600;canvas.height=760;canvas.className='photo-strip';
  const editor=node('div','','photo-editor'),side=node('div','','photo-studio-controls'),options=node('div','','community-actions');
- const looks=Array.from({length:4},(_,n)=>({expression:['smile','wink','surprise','grin'][n],pose:['wave','peace','jump','sit'][n]}));
+ const looks=Array.from({length:4},(_,n)=>({expression:['smile','wink','surprise','grin'][n],pose:['wave','blossom','jump','sit'][n]}));
  const photoEquipped={...state.equipped};let group=false,category='all';const selectedFriends=new Set(),friendPicker=node('div','','photo-friends');friendPicker.hidden=true;
  const solo=action('혼자 찍기',()=>{group=false;updateMode();drawPhoto();},'photo-mode'),together=action('같은 맵 친구와 찍기',()=>{group=true;updateMode();void renderFriends();drawPhoto();},'photo-mode');
  options.append(solo,together);
@@ -257,7 +257,7 @@ function openPhoto(){
  }
  side.append(options,friendPicker,node('h3','컷별 표정과 포즈'));
  const expressions=[['smile','방긋 웃기'],['wink','윙크'],['surprise','깜짝'],['grin','활짝 웃기'],['sleepy','졸린 눈']];
- const poses=[['wave','손 흔들기'],['peace','브이'],['jump','폴짝 뛰기'],['sit','앉기']];
+ const poses=[['wave','손 흔들기'],['blossom','꽃받침'],['jump','폴짝 뛰기'],['sit','앉기']];
  for(let n=0;n<4;n++){
   const row=node('div','','photo-frame-choice'),title=node('strong',(n+1)+'번째 컷'),face=node('select'),pose=node('select');
   for(const [id,label] of expressions){const o=node('option',label);o.value=id;face.append(o);}
