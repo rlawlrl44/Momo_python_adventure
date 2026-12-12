@@ -249,6 +249,17 @@ async function run(){
  assert.equal(joins.filter(x=>x.status===200).length,1);
  for(let i=1;i<4;i++)assert.equal((await dine(i,'join')).status,200);
  assert.equal((await dine(4,'join')).status,409);
+ assert.equal((await dine(4,'say',{text:'안녕'})).status,409);
+ assert.equal((await dine(0,'say',{id:2,text:'안녕'})).status,409);
+ for(const text of ['  ','가'.repeat(21),null])assert.equal((await dine(0,'say',{text})).status,400);
+ const talks=await Promise.all([0,1].map(n=>dine(n,'say',{text:'반가워'+n})));
+ assert.ok(talks.every(v=>v.status===200&&v.data.coins===20));
+ assert.equal((await dine(0,'say',{text:'연속'})).status,429);
+ const sharedSpeech=(await dine(3,'poll')).data.tables[0];
+ assert.deepEqual(sharedSpeech.seats.slice(0,2).map(a=>a.speech.text),['반가워0','반가워1']);
+ assert.ok(!(await dine(4,'list')).data.tables[0].seats.some(a=>a.speech));
+ db.exec("UPDATE hotpot_tables SET meal=json_set(meal,'$.seats[0].speech.until',0) WHERE id=1");
+ assert.ok(!(await dine(1,'poll')).data.tables[0].seats[0].speech);
  assert.equal((await dine(3,'tea')).data.coins,0);
  assert.equal((await dine(2,'join',{id:2})).status,409);
  assert.equal((await dine(1,'pot',{soups:[0],version:0})).status,409);

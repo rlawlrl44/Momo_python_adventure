@@ -9,6 +9,7 @@ async function hotpotApi(db,user,input,retries=4){
   let m=JSON.parse(row.meal);
   const occupied=m.seats.length;
   m.seats=m.seats.filter(a=>a.until>t);
+  for(const seat of m.seats)if(seat.speech?.until<=t)delete seat.speech;
   if(!m.seats.length){
    if(occupied||m.food?.length||m.soups?.length||m.orders?.length||m.event||m.note)stale.push(row);
    m=reset();
@@ -19,7 +20,7 @@ async function hotpotApi(db,user,input,retries=4){
  function reply(){
   return json({time:t,coins:s.coins,version:s.inventoryVersion||0,tables:tables.map(r=>{
    const seated=r.m.seats.some(a=>a.uid===user.id);
-   return {id:r.id,seats:r.m.seats.map(({uid,name,animal,equipped})=>({name,animal,me:uid===user.id,equipped})),soups:r.m.soups,...(seated?{food:r.m.food,note:r.m.note,event:r.m.event,orders:r.m.orders||[]}: {})};
+   return {id:r.id,seats:r.m.seats.map(({uid,name,animal,equipped,speech})=>({name,animal,me:uid===user.id,equipped,...(seated&&speech?{speech}:{})})),soups:r.m.soups,...(seated?{food:r.m.food,note:r.m.note,event:r.m.event,orders:r.m.orders||[]}: {})};
   })});
  }
  if(op==='list'||(!mine&&op==='leave')){
@@ -46,6 +47,11 @@ async function hotpotApi(db,user,input,retries=4){
   m.seats=m.seats.filter(a=>a.uid!==user.id);
    if(!m.seats.length)Object.assign(m,reset());
    else m.note=user.nickname+'님이 일어났어요.';
+  }else if(op==='say'){
+   const text=typeof input.text==='string'?input.text.trim():'';
+   if(!text||text.length>20||/[\x00-\x1f\x7f]/.test(text))return bad('한 줄로 1~20자까지 입력해 주세요.');
+   if(seat.speech&&seat.speech.until>t+4000)return bad('잠시 후 다시 보내 주세요.',429);
+   seat.speech={text,until:t+7000};
   }else if(op==='pot'){
    const soups=input.soups;
    if(m.soups.length||m.seats[0]!==seat)return bad('첫 손님이 냄비를 주문할 수 있어요.',409);
@@ -85,7 +91,7 @@ async function hotpotApi(db,user,input,retries=4){
  if(cost){sql+=' AND EXISTS(SELECT 1 FROM players WHERE id=? AND state_json=?)';args.push(user.id,user.state_json);}
  const write=db.prepare(sql).bind(...args);
  const saved=cost?await db.batch([write,db.prepare('UPDATE players SET state_json=? WHERE id=? AND EXISTS(SELECT 1 FROM hotpot_tables WHERE id=? AND revision=?)').bind(JSON.stringify(s),user.id,id,stamp)]):[await write.run()];
- if(op==='leave'&&saved[0].meta.changes===0&&retries>0)return hotpotApi(db,user,input,retries-1);
+ if((op==='leave'||op==='say')&&saved[0].meta.changes===0&&retries>0)return hotpotApi(db,user,input,retries-1);
  if(saved.some(q=>q.meta.changes!==1))return bad('테이블이 바뀌었어요. 확인 후 다시 눌러 주세요.',409);
  return reply();
 }

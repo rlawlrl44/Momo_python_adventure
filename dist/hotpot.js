@@ -200,7 +200,33 @@ function openHotpot(){
   summary.textContent='주문 내역 · '+label;
   orders.replaceChildren(...entries.map(entry=>node('li',entry.label+(entry.cost?' · '+entry.cost+'코인':''))));
  }
- frame.append(canvas,hud);scene.append(frame,under,history);wrap.append(scene,side);
+ const chat=node('form','','hp-chat'),draft=node('input'),submit=node('button','보내기','hp-btn');
+ chat.hidden=true;draft.maxLength=20;draft.placeholder='이 테이블에만 한마디 · 20자';
+ draft.setAttribute('aria-label','같은 테이블에 메시지 보내기');draft.autocomplete='off';
+ draft.enterKeyHint='send';submit.type='submit';chat.append(draft,submit);
+ const bubbles=Array.from({length:4},()=>{
+  const el=node('div','','hp-speech');el.hidden=true;el.setAttribute('role','status');return el;
+ });
+ function syncSpeech(){
+  bubbles.forEach((el,i)=>{
+   const guest=table?.seats[i],speech=guest?.speech;
+   if(!speech||speech.until<=clock()){el.hidden=true;el.textContent='';return;}
+   el.classList.toggle('mine',guest.me);
+   el.setAttribute('aria-label',guest.name+' '+speech.text);
+   if(el.textContent!==speech.text)el.textContent=speech.text;
+   el.hidden=false;
+  });
+ }
+ draft.addEventListener('keydown',e=>{
+  if(e.isComposing||e.keyCode===229)return;
+  if(e.key==='Escape'){e.stopPropagation();e.preventDefault();draft.blur();}
+ });
+ chat.addEventListener('submit',e=>{
+  e.preventDefault();
+  const text=draft.value.trim();
+  if(table&&text)void send('say',{text});
+ });
+ frame.append(canvas,hud,...bubbles);scene.append(frame,chat,under,history);wrap.append(scene,side);
  const pos=i=>[120+i%3*240,196+Math.floor(i/3)*177];
  function draw(t){
   if(closed||!modal.open||!wrap.isConnected)return;
@@ -335,14 +361,16 @@ function openHotpot(){
   busy=true;
   const paying=op==='pot'||op==='add';
   if(paying){ui.close.disabled=true;modal.addEventListener('cancel',hold);}
-  if(!['poll','list'].includes(op))wrap.inert=true;
+  if(!['poll','list','say'].includes(op))wrap.inert=true;
   const id=params.id||table?.id;
   try{
    const data=await post({op,id,version:state.inventoryVersion||0,...params});
    if(closed){if(op==='join')void post({op:'leave',id}).catch(()=>{});return;}
    offset=data.time-Date.now();tables=data.tables;
    const prior=table?.id;table=tables.find(v=>v.seats.some(a=>a.me));
-   if(table?.id!==prior){part=tab=0;selection=[0,1];modal.scrollTop=side.scrollTop=0;}
+   if(table?.id!==prior){draft.value='';chat.hidden=!table;part=tab=0;selection=[0,1];modal.scrollTop=side.scrollTop=0;}
+   if(op==='say'&&draft.value.trim()===params.text)draft.value='';
+   syncSpeech();
    if(table?.soups.length&&part>=table.soups.length)part=0;
    if(data.version!==(state.inventoryVersion||0)){
     if(paying){state.inventoryVersion=data.version;state.coins=data.coins;}
@@ -354,7 +382,7 @@ function openHotpot(){
     save(key,JSON.stringify(state));status();
    }
    showOrders();paint();
-   if(op!=='poll'&&op!=='list')chime(op==='eat'?830:540);
+   if(!['poll','list','say'].includes(op))chime(op==='eat'?830:540);
    if(op!=='poll'||table?.note!==msg.dataset.last)msg.textContent=table?.note||'마지막 손님이 일어나면 테이블이 정리돼요.';
    msg.dataset.last=table?.note||'';
   }catch(err){msg.textContent=err.message;}
@@ -369,7 +397,7 @@ function openHotpot(){
   requestAnimationFrame(draw);await send('list');
   if(closed)return;
   timer=setInterval(()=>{if(!document.hidden)send(table?'poll':'list');},3000);
-  refresh=setInterval(()=>{if(table&&!busy)paint();},450);
+  refresh=setInterval(()=>{if(table){syncSpeech();if(!busy)paint();}},450);
  }
  const exitDining=()=>{if(modal.open)modal.close();cleanup();};
  function cleanup(){
