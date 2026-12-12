@@ -7,7 +7,8 @@ db.exec(readFileSync('drizzle/0001_chatgpt_identity.sql','utf8'));
 db.exec(readFileSync('drizzle/0002_friend_messages.sql','utf8'));
 db.exec(readFileSync('drizzle/0003_adventure.sql','utf8'));
 db.exec(readFileSync('drizzle/0004_chat_expiry.sql','utf8').replaceAll('--> statement-breakpoint',''));
-const d1={prepare(sql){let args=[];return {bind(...values){args=values;return this;},async first(){return db.prepare(sql).get(...args)||null;},async all(){return {results:db.prepare(sql).all(...args)};},async run(){const result=db.prepare(sql).run(...args);return {meta:{changes:Number(result.changes)}};}};}};
+db.exec(readFileSync('drizzle/0005_ground.sql','utf8'));
+const d1={async batch(items){const out=[];for(const q of items)out.push(await q.run());return out;},prepare(sql){let args=[];return {bind(...values){args=values;return this;},async first(){return db.prepare(sql).get(...args)||null;},async all(){return {results:db.prepare(sql).all(...args)};},async run(){const result=db.prepare(sql).run(...args);return {meta:{changes:Number(result.changes)}};}};}};
 const origin='http://localhost:4173';
 async function run(){
  const worker=(await import('../dist/server/index.js')).default;
@@ -97,10 +98,32 @@ async function run(){
  const reply=await call('/api/help/replies','POST',{post:listing.data.posts[0].id,body:'sum과 len을 써 봐요.'},'chatgpt-2');assert.equal(reply.status,200);
  const relist=await call('/api/help/replies?post='+listing.data.posts[0].id,'GET',null,owner);assert.equal(relist.data.replies.length,1);
  const resume=await call('/api/me','GET',null,owner);assert.equal(resume.data.progress.qs[0],3);
+ // inventory tests
  const special={...resume.data.progress,owned:['dujjonku','godiva-crepe'],equipped:{...resume.data.progress.equipped,charm:'dujjonku'},coins:0};
  assert.equal((await call('/api/progress','PUT',{progress:special},owner)).status,409);
  assert.equal((await call('/api/auth','POST',{nickname:'탐험가1',pin:'1234'})).status,401);
  const game=await call('/');assert.equal(game.status,200);assert.match(game.data,/모모의 원정대/);
+ const guest='chatgpt-2',gear=(account,op,item,id,version=0)=>call('/api/gear','POST',{op,item,id,version},account);
+ const globalChat=await call('/api/chat','POST',{zone:1,global:true,body:'별빛 우편'},owner);
+ assert.equal(globalChat.status,200);
+ const all=(await call('/api/room?zone=0&global=1','GET',null,guest)).data;
+ assert.ok(all.total>=2);assert.equal(all.messages.at(-1).body,'별빛 우편');
+ await call('/api/presence','POST',{zone:1,x:104},guest);
+ const view=async who=>(await call('/api/room?zone=1','GET',null,who)).data;
+ const item=dropped.data.item;
+ assert.deepEqual((await view(guest)).loot,[],'monster loot is private');
+ assert.equal((await gear(guest,'pickup',item,'1:'+dropIndex)).status,409);
+ assert.equal((await gear(owner,'discard',item)).status,200);
+ assert.deepEqual((await view(owner)).loot,[]);
+ const floor=(await view(guest)).loot[0];assert.equal(floor.item,item);
+ assert.equal((await gear(owner,'pickup',item,floor.id,1)).status,409);
+ const get=await gear(guest,'pickup',item,floor.id);assert.equal(get.status,200);
+ assert.ok(get.data.progress.owned.includes(item));
+ assert.equal((await gear(guest,'pickup',item,floor.id,1)).status,409);
+ const sold=await gear(guest,'sell',item,null,1);
+ assert.equal(sold.status,200);assert.ok(sold.data.progress.coins>get.data.progress.coins);
+ assert.equal((await gear(guest,'sell',item,null,1)).status,409);
+ console.log('Private monster loot, cross-map chat, manual discard, single pickup and sale verified.');
  const art=await call('/round-art.js');assert.equal(art.status,200);const credits=await call('/credits.html');assert.match(credits.data,/chelsea.xixi/);const license=await call('/licenses/pyodide.txt');assert.match(license.data,/Mozilla Public License/);
  console.log('Identity, one-time rewards, map and friend chat, ranking, Omok and deterministic equipment drops verified.');
 }

@@ -73,6 +73,8 @@ for(let stage=0;stage<advancedRules.stageCount;stage++){
    sky:[dark,light],far:light,back:dark,grass,soil,platforms:[[370,314,150],[760,295,154],[1165,312,190]],items:[],questType:'advanced',foes:[[410,49,1.7],[650,60,1.5],[980,55,1.9],[1270,68,1.9]],span:1530});
 }
 const shopItems=[
+ {id:'cowboy-hat',name:'황야의 카우보이 모자',slot:'head',price:28},
+ {id:'cowboy-vest',name:'석양의 카우보이 조끼',slot:'outfit',price:32},
  {id:'blue-coat',name:'하늘색 코트',slot:'outfit',price:20},
  {id:'pink-coat',name:'복숭아 코트',slot:'outfit',price:25},
  {id:'red-bow',name:'빨간 리본',slot:'head',price:15},
@@ -137,11 +139,15 @@ function restoreProgress(data){
  s.monsterDrops=Array.isArray(data.monsterDrops)?[...new Set(data.monsterDrops.filter(x=>typeof x==='string'&&/^\d{1,2}:\d{1,2}$/.test(x)))]:[];
  s.finale=data.finale===true&&s.bossDefeated;
  s.animal=animals.includes(data.animal)?data.animal:(data.animal===null?null:'rabbit');
- s.owned=Array.isArray(data.owned)?[...new Set(data.owned.filter(id=>shopItems.some(item=>item.id===id)))]:[];
+ s.owned=Array.isArray(data.owned)?data.owned.filter(id=>shopItems.some(item=>item.id===id)):[];
  s.coins=Number.isSafeInteger(data.coins)&&data.coins>=0?data.coins:s.qs.filter(q=>q===3).length*20;
  for(const slot of ['outfit','head','accessory','weapon','charm']){
   const id=slot==='weapon'?(data.equipped?.weapon||data.equipped?.accessory==='star-wand'&&'star-wand'):data.equipped?.[slot];s.equipped[slot]=s.owned.includes(id)&&shopItems.some(item=>item.id===id&&item.slot===slot)?id:null;
  }
+ s.inventoryVersion=data.inventoryVersion||0;
+ s.rides=data.rides===true||data.zone>=12&&data.zone<48||data.zone>=50||s.qs[12]>0;
+ s.records=data.records||{};
+ if(s.rides&&['horse','deer','fox'].includes(data.equipped?.mount))s.equipped.mount=data.equipped.mount;
  if(canTravel(s,data.zone))s.zone=data.zone;
  if(Number.isInteger(data.position?.x))s.position.x=Math.max(20,Math.min(zones[s.zone].span-28,data.position.x));
  return s;

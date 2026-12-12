@@ -1,56 +1,66 @@
+const routes=[
+'달콩 마을|버섯 우편길|잉크빛 굴|엽서 나루|활자 시장|쉼표 우체국|오타 도둑 콤마|첫 문장의 배달부|새싹 징검다리',
+'보따리 마을|줄세움 언덕|쌍둥이 절벽|열쇠 골목|조약돌 정원|잠긴 보물창고|열쇠 먹는 꾸러기|천 개의 열쇠지기|버섯 우산길',
+'물레별 마을|갈래 숲|태엽 계곡|건너뜀 다리|반딧불 뜰|돌고 도는 시계탑|태엽술사 루피|시간의 매듭술사|솔바람 고개',
+'메아리 마을|소원 우물|종소리 광장|짝꿍 오솔길|종달새 공방|되울림 극장|목소리꾼 리턴|메아리 지휘자|햇살 꽃사다리',
+'별책 마을|책갈피 숲|필명 서점|주사위 섬|달력 전망대|끝없는 서가|미로 사서 모듈린|은하의 사서|도토리 구름길',
+'눈편지 마을|봉인 서재|쉼표 설원|안전 그물길|기록의 빙하|잃어버린 기록실|지우개 유령 후우|사라진 기록의 복원사|눈송이 빙판길',
+'붕어빵 마을|금형 제작소|단팥 공방|빵바구니 길|찻잔 테라스|자동 인형극장|재주 도둑 톱니콩|생명을 빚는 장인|꽃비 산책로',
+'은하수 마을|별무리 호수|관측 일지관|별자리 언덕|조각달 다리|빈별 천문대|별을 삼킨 공백왕|별자리 해독가|유성의 계단'
+].map(r=>r.split('|'));
 'use strict';
 // Five distinct lessons and one capstone boss in each chapter.
 const curriculumChapters=[
- {name:'기초 문법',boss:'오타를 수집하는 문법 괴물',tasks:[
+ {name:'기초 문법',boss:'오타 도둑 콤마',tasks:[
  ['변수와 자료형','문자열로 기록된 코인 7개와 정수 5개를 더해 총 코인을 출력해 줘.','coins = "7"\nbonus = 5','12','print(int(coins) + bonus)','int()로 문자열 숫자를 바꿔요.'],
  ['산술·비교·논리 연산','가방에 6개씩 든 열매 4묶음과 낱개 3개가 있어. 전체가 25개보다 많은지 True 또는 False로 출력해 줘.','packs = 4\nper_pack = 6\nloose = 3','True','print(packs * per_pack + loose > 25)','먼저 곱하고 더한 뒤 >로 비교해요.'],
  ['입출력과 주석','방문자가 입력한 이름은 모의 입력으로 "모모"가 준비돼 있어. input()으로 받아 "안녕, 모모"를 출력해 줘. #으로 설명을 적어도 좋아.','from unittest.mock import patch\nfrom io import StringIO\n# 이 퀘스트의 input()에는 모모가 자동 입력돼요.\n_input = StringIO("모모\\n")\ndef input(prompt=""):\n    return _input.readline().rstrip("\\n")','안녕, 모모','name = input("이름: ")\nprint("안녕, " + name)','input()은 글자를 돌려줘요. print()로 인사해요.'],
  ['문자열 인덱싱과 슬라이싱','코드 PYTHON에서 처음 두 글자만 잘라 출력해 줘.','word = "PYTHON"','PY','print(word[:2])','처음 위치는 0, 끝 위치 2는 포함되지 않아요.'],
  ['f-string과 문자열 메서드','닉네임 앞뒤 공백을 없애고 대문자로 바꿔 "HELLO, MOMO!"를 출력해 줘.','nickname = "  momo  "','HELLO, MOMO!','print(f"HELLO, {nickname.strip().upper()}!")','.strip()과 .upper()를 차례로 써 봐요.'],
  ['문법 결전','문자열 수량 "9"와 정수 3을 더하고 f-string으로 "총 12개"를 출력해 문법 괴물의 암호를 풀어 줘.','count_text = "9"\nextra = 3','총 12개','print(f"총 {int(count_text) + extra}개")','문자열을 숫자로 바꾼 뒤 출력 형식을 맞춰요.']]},
- {name:'자료구조',boss:'키를 삼킨 자료상자',tasks:[
+ {name:'자료구조',boss:'열쇠 먹는 꾸러기',tasks:[
  ['리스트와 append','씨앗 목록에 8을 추가하고 모든 씨앗의 합을 출력해 줘.','seeds = [2, 4, 6]','20','seeds.append(8)\nprint(sum(seeds))','append()로 넣고 sum()으로 더해요.'],
  ['리스트 정렬·슬라이싱','점수를 작은 순서로 정리한 뒤 가장 큰 두 개의 합을 출력해 줘.','scores = [11, 5, 20, 8, 17]','37','ordered = sorted(scores)\nprint(sum(ordered[-2:]))','sorted() 결과에서 뒤의 두 개를 골라요.'],
  ['튜플','좌표 튜플에서 x와 y의 차이를 출력해 줘.','position = (17, 9)','8','x, y = position\nprint(x - y)','튜플도 두 변수로 나누어 받을 수 있어요.'],
  ['딕셔너리','상품별 가격 딕셔너리의 모든 가격 합계를 출력해 줘. keys(), values(), items()를 살펴봐도 좋아.','prices = {"사과": 4, "배": 7, "귤": 3}','14','print(sum(prices.values()))','.values()가 값만 꺼내 줘요.'],
  ['집합 set','두 모둠에서 이름이 겹치지 않게 합친 뒤 학생 수를 출력해 줘.','group_a = {"가", "나", "다"}\ngroup_b = {"다", "라"}','4','print(len(group_a | group_b))','|로 집합의 합집합을 만들어요.'],
  ['자료상자 결전','이름이 중복된 목록에서 서로 다른 이름을 세고, 가격표의 값 중 최댓값을 더해 출력해 줘.','names = ["봄", "별", "봄", "달"]\nprice = {"빵": 6, "우유": 9}','12','print(len(set(names)) + max(price.values()))','set()은 중복을 제거해요.']]},
- {name:'제어문',boss:'무한 루프 시계',tasks:[
+ {name:'제어문',boss:'태엽술사 루피',tasks:[
  ['if·elif·else','점수 73은 80 이상 A, 60 이상 B, 그 아래 C야. 등급을 출력해 줘.','score = 73','B','if score >= 80:\n    grade = "A"\nelif score >= 60:\n    grade = "B"\nelse:\n    grade = "C"\nprint(grade)','elif는 앞 조건이 거짓일 때 검사해요.'],
  ['for와 range','1부터 5까지의 수를 반복해 모두 더한 값을 출력해 줘.','total = 0','15','for number in range(1, 6):\n    total += number\nprint(total)','range(1, 6)은 1~5예요.'],
  ['while과 break','1부터 차례로 더하다 합계가 10을 넘는 순간 멈춰. 멈춘 합계를 출력해 줘.','total = 0\nnumber = 1','15','while True:\n    total += number\n    if total > 10:\n        break\n    number += 1\nprint(total)','합계가 10을 넘으면 break해요.'],
  ['continue','목록에서 0을 건너뛰고 나머지 숫자만 더해 출력해 줘.','values = [4, 0, 7, 0, 2]','13','total = 0\nfor value in values:\n    if value == 0:\n        continue\n    total += value\nprint(total)','continue는 이번 반복의 남은 코드를 건너뛰어요.'],
  ['리스트 컴프리헨션','1부터 8까지의 짝수를 한 줄의 리스트 컴프리헨션으로 골라 합계를 출력해 줘.','numbers = range(1, 9)','20','evens = [n for n in numbers if n % 2 == 0]\nprint(sum(evens))','if n % 2 == 0 조건을 붙여요.'],
  ['반복 결전','1부터 12 중 3의 배수만 모아 평균을 출력해 루프 시계를 멈춰 줘.','numbers = range(1, 13)','7.5','picked = [n for n in numbers if n % 3 == 0]\nprint(sum(picked) / len(picked))','3, 6, 9, 12의 평균이에요.']]},
- {name:'함수',boss:'인자를 뒤섞는 함수 기계',tasks:[
+ {name:'함수',boss:'목소리꾼 리턴',tasks:[
  ['def와 return','두 수의 차이를 돌려주는 함수를 만들고 19와 7에 적용해 출력해 줘.','a = 19\nb = 7','12','def difference(x, y):\n    return x - y\nprint(difference(a, b))','return은 함수의 계산 결과를 밖으로 돌려줘요.'],
  ['기본값과 키워드 인자','할인율 기본값이 10%인 함수를 만들고 가격 100에 discount=20을 지정해 결과 가격을 출력해 줘.','price = 100','80','def final_price(amount, discount=10):\n    return amount * (100 - discount) // 100\nprint(final_price(price, discount=20))','키워드 이름을 써서 값을 전달해요.'],
  ['내장 함수','리스트의 최댓값과 최솟값 차이에 원소 개수를 더해 출력해 줘.','values = [4, 11, 16, 7]','16','print(max(values) - min(values) + len(values))','max, min, len을 써요.'],
  ['zip과 enumerate','과일과 가격을 zip으로 짝지어 가격이 5보다 큰 과일 개수를 출력해 줘. enumerate로 순서도 살펴봐.','fruits = ["사과", "배", "귤"]\nprices = [4, 8, 6]','2','print(sum(1 for fruit, price in zip(fruits, prices) if price > 5))','zip()은 같은 위치를 짝지어요.'],
  ['lambda·map·filter','숫자를 두 배로 바꾼 뒤 10보다 큰 결과만 남겨 합계를 출력해 줘.','numbers = [2, 5, 7, 9]','32','doubled = map(lambda x: x * 2, numbers)\nprint(sum(filter(lambda x: x > 10, doubled)))','map으로 변환하고 filter로 조건을 골라요.'],
  ['함수 결전','숫자 리스트를 받아 짝수만 골라 총합을 반환하는 함수를 만들고 출력해 줘.','numbers = [3, 4, 8, 11, 14]','26','def even_total(items):\n    return sum(n for n in items if n % 2 == 0)\nprint(even_total(numbers))','함수 안에서 고르고 return으로 돌려줘요.']]},
- {name:'모듈과 라이브러리',boss:'모듈 미로 관리자',tasks:[
+ {name:'모듈과 라이브러리',boss:'미로 사서 모듈린',tasks:[
  ['import math','원의 반지름이 3일 때 math.pi를 이용해 넓이를 계산하고 round(..., 2)로 소수 둘째 자리까지 출력해 줘.','radius = 3','28.27','import math\nprint(round(math.pi * radius ** 2, 2))','원의 넓이는 pi × 반지름²이에요.'],
  ['from ... import','math에서 sqrt만 가져와 144의 제곱근을 정수로 출력해 줘.','number = 144','12','from math import sqrt\nprint(int(sqrt(number)))','from math import sqrt를 써요.'],
  ['as 별칭','statistics 모듈을 st로 불러와 숫자의 중앙값을 출력해 줘.','values = [3, 7, 9, 15, 20]','9','import statistics as st\nprint(st.median(values))','import statistics as st로 짧게 불러요.'],
  ['random 시드','random.Random(42)를 만들어 1부터 10까지 난수 두 개를 더해 출력해 줘. 시드를 고정하면 결과를 다시 재현할 수 있어.','import random','3','rng = random.Random(42)\nprint(rng.randint(1, 10) + rng.randint(1, 10))','같은 rng에서 두 번 뽑아야 해요.'],
  ['datetime','2026년 1월 2일에서 2026년 1월 9일까지 며칠인지 출력해 줘. 패키지 설치는 Colab 안내의 %pip 셀에서 연습해요.','from datetime import date','7','print((date(2026, 1, 9) - date(2026, 1, 2)).days)','날짜끼리 빼고 .days를 확인해요.'],
  ['모듈 결전','math.ceil()로 25개를 한 상자에 6개씩 나눌 때 필요한 상자 수를 출력해 줘.','items = 25\ncapacity = 6','5','import math\nprint(math.ceil(items / capacity))','나눗셈 결과를 올림해요.']]},
- {name:'파일과 예외',boss:'파일을 숨기는 오류 유령',tasks:[
+ {name:'파일과 예외',boss:'지우개 유령 후우',tasks:[
  ['파일 쓰기·읽기','임시 파일에 "MOMO"를 쓰고 다시 읽어 글자 수를 출력해 줘. 게임 안의 파일은 이 실행에서만 존재해.','path = "/tmp/note.txt"','4','with open(path, "w") as file:\n    file.write("MOMO")\nwith open(path) as file:\n    print(len(file.read()))','with open(...)으로 파일을 닫아 줘요.'],
  ['with 문','준비된 텍스트 파일을 읽어 줄 수를 출력해 줘.','path = "/tmp/lines.txt"\nwith open(path, "w") as file:\n    file.write("봄\\n여름\\n가을\\n")','3','with open(path) as file:\n    print(len(file.readlines()))','readlines()는 줄의 리스트를 돌려줘요.'],
  ['CSV 읽기','준비된 CSV를 csv.DictReader로 읽어 수량의 합을 출력해 줘.','from io import StringIO\ncsv_text = "name,qty\\n사과,3\\n배,5\\n귤,2\\n"','10','import csv\nrows = csv.DictReader(StringIO(csv_text))\nprint(sum(int(row["qty"]) for row in rows))','CSV에서 읽은 qty는 문자열이라 int()로 바꿔요.'],
  ['try·except','숫자로 바꿀 수 없는 "없음"은 0으로 처리하고 7을 더한 값을 출력해 줘.','raw = "없음"','7','try:\n    value = int(raw)\nexcept ValueError:\n    value = 0\nprint(value + 7)','int(raw)가 실패하면 ValueError를 잡아요.'],
  ['CSV와 파일','임시 CSV 파일을 쓰고 다시 읽어 가격의 총합을 출력해 줘.','path = "/tmp/prices.csv"\nwith open(path, "w") as file:\n    file.write("item,price\\n빵,4\\n우유,6\\n")','10','import csv\nwith open(path) as file:\n    print(sum(int(row["price"]) for row in csv.DictReader(file)))','DictReader로 행을 읽고 문자열 가격을 정수로 바꿔요.'],
  ['오류 유령 결전','잘못된 수량 문자열은 건너뛰고 변환 가능한 값만 더해 출력해 줘.','raw_values = ["8", "오류", "5", "12"]','25','total = 0\nfor raw in raw_values:\n    try:\n        total += int(raw)\n    except ValueError:\n        continue\nprint(total)','한 항목이 잘못돼도 반복을 계속해요.']]},
- {name:'객체지향 기초',boss:'메서드를 훔친 로봇',tasks:[
+ {name:'객체지향 기초',boss:'재주 도둑 톱니콩',tasks:[
  ['클래스와 객체','CoinBox 클래스를 만들고 코인 9개를 가진 객체의 coins 값을 출력해 줘.','start = 9','9','class CoinBox:\n    def __init__(self, coins):\n        self.coins = coins\nbox = CoinBox(start)\nprint(box.coins)','__init__에서 self.coins를 저장해요.'],
  ['메서드 호출','캐릭터의 체력을 회복하는 메서드를 호출한 뒤 남은 체력을 출력해 줘.','class Hero:\n    def __init__(self):\n        self.hp = 6\n    def heal(self, points):\n        self.hp += points\nhero = Hero()','10','hero.heal(4)\nprint(hero.hp)','객체.메서드(값)으로 호출해요.'],
  ['속성과 메서드','잔액을 저장하는 BankAccount 클래스를 만들고 deposit 메서드로 15를 입금해 잔액을 출력해 줘.','starting_balance = 20','35','class BankAccount:\n    def __init__(self, balance):\n        self.balance = balance\n    def deposit(self, amount):\n        self.balance += amount\naccount = BankAccount(starting_balance)\naccount.deposit(15)\nprint(account.balance)','메서드의 첫 매개변수 self가 객체 자신이에요. self.balance에 입금액을 더해요.'],
  ['객체 목록','객체 세 개의 score 속성을 읽어 평균을 출력해 줘.','class Result:\n    def __init__(self, score):\n        self.score = score\nresults = [Result(6), Result(9), Result(12)]','9','print(sum(result.score for result in results) / len(results))','각 객체의 .score를 꺼내요.'],
  ['데이터프레임의 메서드','DataFrame도 객체야. .head() 메서드를 호출해 맨 앞 행의 sales 값을 출력해 줘.','import pandas as pd\ndf = pd.DataFrame({"sales": [17, 23, 29]})','17','print(df.head(1)["sales"].iloc[0])','df.head(1)은 첫 행을 반환해요.'],
  ['객체 결전','Counter 객체의 add 메서드를 두 번 호출한 뒤 최종 값을 출력해 줘.','class Counter:\n    def __init__(self):\n        self.value = 0\n    def add(self, amount):\n        self.value += amount\ncounter = Counter()','13','counter.add(5)\ncounter.add(8)\nprint(counter.value)','객체의 상태는 메서드 호출 뒤에도 유지돼요.']]},
- {name:'EDA 핵심 라이브러리',boss:'결측치 왕관을 쓴 EDA 수문장',tasks:[
+ {name:'EDA 핵심 라이브러리',boss:'별을 삼킨 공백왕',tasks:[
  ['NumPy 배열·브로드캐스팅','배열 [2, 4, 6]에 3을 각각 더한 뒤 합계를 출력해 줘.','import numpy as np\nvalues = np.array([2, 4, 6])','21','print((values + 3).sum())','배열 + 3은 각 원소에 3을 더해요.'],
  ['Pandas Series·통계','Series의 중앙값을 출력해 줘. 리스트와 달리 Series에는 .median() 메서드가 있어.','import pandas as pd\nscores = pd.Series([3, 8, 12, 15, 22])','12','print(scores.median())','scores.median()을 실행해요.'],
  ['read_csv·head·info·describe','문자열 CSV를 read_csv로 읽어 앞 두 행의 sales 평균을 출력해 줘. df.info()와 describe()로 표도 탐색해 봐.','import pandas as pd\nfrom io import StringIO\nraw = "day,sales\\nMon,10\\nTue,20\\nWed,50\\n"','15','df = pd.read_csv(StringIO(raw))\nprint(df.head(2)["sales"].mean())','StringIO(raw)를 파일처럼 read_csv에 전달해요.'],
@@ -64,13 +74,13 @@ function makeCurriculum(templates){
   const proto=templates[Math.min(palette.length-1,(c*5+n)%palette.length)];
   const boss=n===5,climb=!boss&&(n===4)&&(c%2===1);
   const platforms=climb?[[400,330,120],[600,288,120],[810,247,120],[1020,207,120],[1240,168,120],[1460,130,180]]:proto.platforms;
-  return {...proto,name:(boss?chapter.name+' · 보스':'제'+(c+1)+'단계 '+chapter.name+' · '+(n+1)+'번째 길'),npc:boss?'도우미 '+['모모','루루','코코','두두','하니','라미','수리','미루'][c]:proto.npc,
+  return {...proto,name:routes[c][n],village:n===0,honor:routes[c][7],eventName:routes[c][8],npc:boss?'도우미 '+['모모','루루','코코','두두','하니','라미','수리','미루'][c]:proto.npc,
    title,story,setup,code:'# 여기에 풀이 코드를 작성해요.\n',answer,solution,hints:[hint,'정답을 마지막에 print()로 출력하고 Ctrl+Enter로 실행해 봐요.'],
    boss:boss?chapter.boss:undefined,chapter:c,questType:climb?'climb':undefined,
    desc:boss?'다섯 길을 지나왔어. 마지막 코딩 암호를 풀어 보스의 방패를 열어 줘.':title+' · 흩어진 단서 세 개를 찾고 코딩해 봐.',
-   finish:boss?'방패가 풀렸어! 보스를 공격하고 다음 단계로 가자.':'좋아! 다음 길에서 새 문법을 배워 보자.',
+   finish:boss?'방패가 풀렸어! 보스를 공격하고 다음 마을로 가자.':'좋아! 다음 길에서 새 문법을 배워 보자.',
    item:climb?'높은 곳의 보물':'연습 단서',platforms,items:climb?[[1535,103]]:proto.items,
-   foes:boss?[[570,36],[740,52],[970,38],[1160,51],[1390,40],[1590,53]]:proto.foes,
+   foes:boss?[[570,36],[740,52],[970,38],[1160,51],[1390,40],[1590,53]]:n===0?[]:proto.foes,
    span:climb?1800:Math.max(1750,proto.span)
   };
  }));

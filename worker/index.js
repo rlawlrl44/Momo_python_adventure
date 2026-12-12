@@ -2,7 +2,7 @@
 const ASSETS = __ASSETS__;
 const encoder = new TextEncoder();
 const zoneCount=advanced.baseCount+advanced.stageCount;
-const prices = {'blue-coat':20,'pink-coat':25,'red-bow':15,'yellow-hat':25,'star-glasses':20,'green-bag':15,'mint-coat':25,'purple-cape':30,'sunny-vest':25,'blue-cap':20,'flower-pin':15,'moon-crown':30,'heart-necklace':15,'cloud-bag':25,'star-wand':30,'leaf-sword':18,'rainbow-staff':38,'moon-hammer':32,'coral-coat':28,'sky-overalls':27,'straw-hat':22,'star-clip':18,'pearl-necklace':22,'orange-satchel':20,'dujjonku':25,'wax-ball':35,'spring-bibimbap':28,'bukangi':40,'fruit-mochi':38,'pizza-sulgi':32,'meringue-roll':30,'godiva-crepe':45,'penguin-pajamas':35,'leopard-dress':38,'trench-coat':34,'dino-suit':42,'cloud-hoodie':30,'dino-hood':28,'butterfly-headband':22,'ugly-boots':28,'narrow-shades':24,'heart-shades':25,'photo-bunny':22,'photo-mustache':18,'scarf-charm':20};
+const prices = {'cowboy-hat':28,'cowboy-vest':32,'blue-coat':20,'pink-coat':25,'red-bow':15,'yellow-hat':25,'star-glasses':20,'green-bag':15,'mint-coat':25,'purple-cape':30,'sunny-vest':25,'blue-cap':20,'flower-pin':15,'moon-crown':30,'heart-necklace':15,'cloud-bag':25,'star-wand':30,'leaf-sword':18,'rainbow-staff':38,'moon-hammer':32,'coral-coat':28,'sky-overalls':27,'straw-hat':22,'star-clip':18,'pearl-necklace':22,'orange-satchel':20,'dujjonku':25,'wax-ball':35,'spring-bibimbap':28,'bukangi':40,'fruit-mochi':38,'pizza-sulgi':32,'meringue-roll':30,'godiva-crepe':45,'penguin-pajamas':35,'leopard-dress':38,'trench-coat':34,'dino-suit':42,'cloud-hoodie':30,'dino-hood':28,'butterfly-headband':22,'ugly-boots':28,'narrow-shades':24,'heart-shades':25,'photo-bunny':22,'photo-mustache':18,'scarf-charm':20};
 const dropItems=['blue-coat','pink-coat','red-bow','yellow-hat','star-glasses','green-bag','mint-coat','purple-cape','sunny-vest','blue-cap','flower-pin','moon-crown','heart-necklace','cloud-bag','star-wand','leaf-sword','rainbow-staff','moon-hammer','coral-coat','sky-overalls','straw-hat','star-clip','pearl-necklace','orange-satchel','penguin-pajamas','leopard-dress','trench-coat','dino-suit','cloud-hoodie','dino-hood','butterfly-headband','ugly-boots','narrow-shades','heart-shades','photo-bunny','photo-mustache','scarf-charm'];
 const foeCounts=__FOE_COUNTS__;
 const json = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), {
@@ -29,9 +29,13 @@ function safeState(input) {
   state.monsterDrops=Array.isArray(state.monsterDrops)?[...new Set(state.monsterDrops.filter(x=>typeof x==='string'&&/^\d{1,2}:\d{1,2}$/.test(x)))]:[];
   state.coins = Number.isSafeInteger(state.coins) && state.coins >= 0 ? Math.min(state.coins, 100000) : 0;
   state.position = state.position && Number.isInteger(state.position.x) ? { x: Math.max(20, Math.min(1950, state.position.x)) } : { x: 103 };
-  state.owned=Array.isArray(state.owned)?[...new Set(state.owned.filter(id=>Object.hasOwn(prices,id)))]:[];
+  state.owned=Array.isArray(state.owned)?state.owned.filter(id=>Object.hasOwn(prices,id)):[];
   state.equipped=state.equipped&&typeof state.equipped==='object'?state.equipped:{};
   for(const slot of ['outfit','head','accessory','weapon','charm'])if(!state.owned.includes(state.equipped[slot]))state.equipped[slot]=null;
+  const level=1+state.qs.slice(0,48).filter(q=>q===3).length;
+  state.rides=state.bossWins.includes(11)&&level>=13&&(state.rides===true||state.qs[12]>0||state.zone>=12&&state.zone<48||state.zone>=50);
+  const need={horse:13,deer:25,fox:37};
+  if(!state.rides||!Object.hasOwn(need,state.equipped.mount)||level<need[state.equipped.mount])delete state.equipped.mount;
   return state;
 }
 const blank = () => ({ curriculumVersion:2,zone: 0, qs: Array(zoneCount).fill(0), bags: Array(zoneCount).fill(0), crown: false, finale: false, bossDefeated: false, bossWins:[],bossHPs:{},monsterDrops:[], animal: null, coins: 0, owned: [], equipped: { outfit: null, head: null, accessory: null, weapon: null, charm: null }, rewardClaims: [], position: { x: 103 } });
@@ -55,11 +59,14 @@ async function identity(request, db) {
   return db.prepare('SELECT id,nickname,state_json FROM players WHERE auth_user_id=?').bind(accountId).first();
 }
 const stateOf = row => safeState(JSON.parse(row.state_json)) || blank();
-async function room(db, zone, after=0) {
+async function room(db, zone, after=0, global=false, uid='') {
   const cutoff=now()-chatLifetime;
-  const messages = after?await db.prepare('SELECT m.id,m.body,m.created_at,p.nickname FROM messages m JOIN players p ON p.id=m.player_id WHERE m.zone=? AND m.id>? AND m.created_at>? ORDER BY m.id LIMIT 40').bind(zone,after,cutoff).all():await db.prepare('SELECT m.id,m.body,m.created_at,p.nickname FROM messages m JOIN players p ON p.id=m.player_id WHERE m.zone=? AND m.created_at>? ORDER BY m.id DESC LIMIT 40').bind(zone,cutoff).all();
+  const channel=global?-1:zone;
+  const {total}=await db.prepare('SELECT COUNT(*) AS total FROM presence WHERE seen_at>?').bind(now()-60000).first();
+  const loot=await db.prepare('SELECT id,item,x,expires FROM ground_items WHERE zone=? AND expires>? AND owner<>? ORDER BY expires DESC LIMIT 100').bind(zone,now(),uid).all();
+  const messages = after?await db.prepare('SELECT m.id,m.body,m.created_at,p.nickname FROM messages m JOIN players p ON p.id=m.player_id WHERE m.zone=? AND m.id>? AND m.created_at>? ORDER BY m.id LIMIT 40').bind(channel,after,cutoff).all():await db.prepare('SELECT m.id,m.body,m.created_at,p.nickname FROM messages m JOIN players p ON p.id=m.player_id WHERE m.zone=? AND m.created_at>? ORDER BY m.id DESC LIMIT 40').bind(channel,cutoff).all();
   const players = await db.prepare('SELECT p.nickname,p.state_json,pr.x FROM presence pr JOIN players p ON p.id=pr.player_id WHERE pr.zone=? AND pr.seen_at>? ORDER BY p.nickname LIMIT 100').bind(zone,now()-60000).all();
-  return { messages: after?(messages.results||[]):(messages.results||[]).reverse(), players:(players.results||[]).map(row=>{const state=stateOf(row);return {nickname:row.nickname,x:row.x,animal:state.animal,equipped:state.equipped,title:state.bossWins.length?'제'+(Math.floor(Math.max(...state.bossWins)/6)+1)+'단계 보스 돌파자':''};}) };
+  return {total,loot:loot.results||[], messages: after?(messages.results||[]):(messages.results||[]).reverse(), players:(players.results||[]).map(row=>{const state=stateOf(row);return {nickname:row.nickname,x:row.x,animal:state.animal,equipped:state.equipped,title:state.bossWins.length?['첫 문장의 배달부','천 개의 열쇠지기','시간의 매듭술사','메아리 지휘자','은하의 사서','사라진 기록의 복원사','생명을 빚는 장인','별자리 해독가'][Math.floor(Math.max(...state.bossWins)/6)]:''};}) };
 }
 async function purgeExpiredChats(db){
  const cutoff=now()-chatLifetime;
@@ -98,10 +105,37 @@ async function api(request, env, url) {
   const user = await identity(request,db);
   if (!user) return bad(request.headers.get('oai-authenticated-user-id')?'닉네임을 먼저 정해 주세요.':'ChatGPT 로그인이 필요해요.',request.headers.get('oai-authenticated-user-id')?404:401);
   if(url.pathname === '/api/me' && request.method === 'GET') return json({ nickname:user.nickname,progress:stateOf(user) });
+  if(url.pathname==='/api/gear'&&request.method==='POST'){
+    const {op,item,id,version}=await bodyJSON(request),s=stateOf(user);
+    if(!['sell','discard','pickup'].includes(op)||typeof item!=='string'||!Object.hasOwn(prices,item))return bad('장비를 확인해 주세요.');
+    if((s.inventoryVersion||0)!==version)return bad('장비가 변경됐어요. 새로고침해 주세요.',409);
+    const spot=await db.prepare('SELECT zone,x FROM presence WHERE player_id=? AND seen_at>?').bind(user.id,now()-60000).first();
+    if(!spot)return bad('현재 위치를 확인해 주세요.',409);
+    const stamp=crypto.randomUUID(),time=now();
+    s.inventoryVersion=version+1;s.tradeStamp=stamp;
+    let guard='',params=[],second;
+    if(op==='pickup'){
+      guard=' AND EXISTS (SELECT 1 FROM ground_items WHERE id=? AND item=? AND zone=? AND abs(x-?)<45 AND expires>? AND owner<>?)';
+      params=[id,item,spot.zone,spot.x,time,user.id];
+      s.owned.push(item);
+      second=db.prepare("DELETE FROM ground_items WHERE id=? AND EXISTS (SELECT 1 FROM players WHERE id=? AND json_extract(state_json,'$.tradeStamp')=?)").bind(id,user.id,stamp);
+    }else{
+      const idx=s.owned.indexOf(item);if(idx<0)return bad('보유한 장비가 없어요.',409);
+      s.owned.splice(idx,1);
+      if(!s.owned.includes(item))for(const slot of Object.keys(s.equipped))if(s.equipped[slot]===item)s.equipped[slot]=null;
+      if(op==='sell')s.coins+=Math.floor(prices[item]/2);
+      else second=db.prepare("INSERT INTO ground_items SELECT ?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM players WHERE id=? AND json_extract(state_json,'$.tradeStamp')=?)").bind(stamp,user.id,spot.zone,spot.x,item,time+600000,user.id,stamp);
+    }
+    const update=db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?'+guard).bind(JSON.stringify(s),user.id,user.state_json,...params);
+    const [saved]=await db.batch([update,...(second?[second]:[]),db.prepare('DELETE FROM ground_items WHERE expires<=?').bind(time)]);
+    if(saved.meta.changes!==1)return bad('이미 주웠거나 위치가 달라졌어요.',409);
+    return json({progress:s});
+  }
   if(url.pathname === '/api/progress' && request.method === 'PUT'){
     const incoming=safeState((await bodyJSON(request)).progress);
     if(!incoming)return bad('저장할 진행 기록을 확인해 주세요.');
     const old=stateOf(user);
+    if((incoming.inventoryVersion||0)!==(old.inventoryVersion||0))return bad('장비가 변경됐어요. 새로고침해 주세요.',409);
     incoming.advancedClaims=old.advancedClaims||[];
     if(advanced.isDungeon(incoming.zone)&&!advanced.unlocked(old,advanced.stageOf(incoming.zone)))incoming.zone=old.zone;
     const claims=await db.prepare('SELECT zone FROM quest_rewards WHERE player_id=?').bind(user.id).all();
@@ -114,7 +148,8 @@ async function api(request, env, url) {
     const previous=Array.isArray(old.owned)?old.owned:[];
     const cost=owned.filter(id=>!previous.includes(id)).reduce((sum,id)=>sum+prices[id],0);
     if(cost>old.coins)return bad('코인이 부족해 구매 기록을 저장할 수 없어요.',409);
-    incoming.owned=[...new Set([...previous,...owned])];
+    incoming.owned=[...previous,...owned.filter(id=>!previous.includes(id))];
+    incoming.inventoryVersion=old.inventoryVersion||0;
     incoming.equipped ||= {};
     for(const slot of ['outfit','head','accessory','weapon','charm'])if(!incoming.owned.includes(incoming.equipped?.[slot]))incoming.equipped[slot]=null;
     const earned=Math.max(0,incoming.coins-(old.coins-cost));
@@ -129,7 +164,7 @@ async function api(request, env, url) {
     let row=user;
     for(let attempt=0;attempt<4;attempt++){
       const progress=stateOf(row);
-      if(!advanced.unlocked(progress,q.stage))return bad('먼저 이 단계의 보스를 클리어해 주세요.',403);
+      if(!advanced.unlocked(progress,q.stage))return bad('먼저 이곳의 보스를 클리어해 주세요.',403);
       progress.advancedClaims=advanced.cleanClaims(progress.advancedClaims);
       if(progress.advancedClaims.includes(id))return json({claimed:false,progress});
       if(advanced.next(progress,q.stage)?.id!==id)return bad('아직 진행 중인 문제를 먼저 풀어 주세요.',409);
@@ -151,10 +186,10 @@ async function api(request, env, url) {
     const inserted=await db.prepare('INSERT OR IGNORE INTO quest_rewards(player_id,zone) VALUES(?,?)').bind(user.id,zone).run();
     const fresh=inserted.meta?.changes===1;
     const updated=fresh?(provided||current):current;
-    updated.advancedClaims=current.advancedClaims||[];
+    updated.owned=current.owned;updated.inventoryVersion=current.inventoryVersion||0;updated.advancedClaims=current.advancedClaims||[];
     updated.qs[zone]=3;if(!updated.rewardClaims.includes(zone))updated.rewardClaims.push(zone);
     updated.coins=fresh?Math.max(current.coins,updated.coins)+20:current.coins;
-    await db.prepare('UPDATE players SET state_json=? WHERE id=?').bind(JSON.stringify(updated),user.id).run();
+    await db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?').bind(JSON.stringify(updated),user.id,user.state_json).run();
     return json({claimed:fresh,progress:updated});
   }
   if(url.pathname === '/api/drop' && request.method === 'POST'){
@@ -177,7 +212,7 @@ async function api(request, env, url) {
   }
   if(url.pathname==='/api/ranking' && request.method==='GET'){
     const rows=await db.prepare("SELECT p.nickname,p.state_json,(SELECT COUNT(*) FROM json_each(p.state_json,'$.qs') WHERE value=3) AS cleared FROM players p ORDER BY cleared DESC,COALESCE((SELECT MAX(rowid) FROM quest_rewards WHERE player_id=p.id),9223372036854775807) ASC,p.nickname COLLATE NOCASE ASC LIMIT 20").all();
-    return json({players:(rows.results||[]).map((row,index)=>{const s=stateOf(row);return {rank:index+1,nickname:row.nickname,level:1+row.cleared,animal:s.animal,equipped:s.equipped,title:index===0?'PYTHON 마스터 !!':s.bossWins.length?'제'+(Math.floor(Math.max(...s.bossWins)/6)+1)+'단계 보스 돌파자':''};})});
+    return json({players:(rows.results||[]).map((row,index)=>{const s=stateOf(row);return {rank:index+1,nickname:row.nickname,level:1+row.cleared,animal:s.animal,equipped:s.equipped,title:index===0?'PYTHON 마스터 !!':s.bossWins.length?['첫 문장의 배달부','천 개의 열쇠지기','시간의 매듭술사','메아리 지휘자','은하의 사서','사라진 기록의 복원사','생명을 빚는 장인','별자리 해독가'][Math.floor(Math.max(...s.bossWins)/6)]:''};})});
   }
   if(url.pathname==='/api/omok' && (request.method==='GET'||request.method==='POST')){
     const presence=await db.prepare('SELECT zone FROM presence WHERE player_id=? AND seen_at>?').bind(user.id,now()-60000).first();
@@ -215,7 +250,7 @@ async function api(request, env, url) {
   if(url.pathname === '/api/presence' && request.method === 'POST'){
     const input=await bodyJSON(request),zone=Number(input.zone),x=Number(input.x);
     if(!Number.isInteger(zone)||zone<0||zone>=zoneCount||!Number.isFinite(x))return bad('위치를 확인해 주세요.');
-    if(advanced.isDungeon(zone)&&!advanced.unlocked(stateOf(user),advanced.stageOf(zone)))return bad('먼저 이 단계의 보스를 클리어해 주세요.',403);
+    if(advanced.isDungeon(zone)&&!advanced.unlocked(stateOf(user),advanced.stageOf(zone)))return bad('먼저 이곳의 보스를 클리어해 주세요.',403);
     const existing=await db.prepare('SELECT player_id FROM presence WHERE player_id=? AND seen_at>?').bind(user.id,now()-60000).first();
     if(!existing){const count=await db.prepare('SELECT COUNT(*) AS total FROM presence WHERE seen_at>?').bind(now()-60000).first();if(count.total>=100)return bad('현재 100명이 접속 중이에요. 잠시 후 다시 들어와 주세요.',503);}
     await db.prepare('INSERT INTO presence(player_id,zone,x,seen_at) VALUES(?,?,?,?) ON CONFLICT(player_id) DO UPDATE SET zone=excluded.zone,x=excluded.x,seen_at=excluded.seen_at').bind(user.id,zone,Math.max(20,Math.min(1900,Math.round(x))),now()).run();
@@ -226,7 +261,7 @@ async function api(request, env, url) {
     const current=await db.prepare('SELECT zone FROM presence WHERE player_id=? AND seen_at>?').bind(user.id,now()-60000).first();
     if(!current||current.zone!==zone)return bad('현재 있는 맵의 대화만 볼 수 있어요.',403);
     await purgeExpiredChats(db);
-    return json(await room(db,zone,after));
+    return json(await room(db,zone,after,url.searchParams.get('global')==='1',user.id));
   }
   if(url.pathname === '/api/chat' && request.method === 'POST'){
     const input=await bodyJSON(request),zone=Number(input.zone),body=String(input.body||'').trim();
@@ -235,7 +270,7 @@ async function api(request, env, url) {
     if(!current||current.zone!==zone)return bad('현재 있는 맵에서만 대화할 수 있어요.',403);
     const last=await db.prepare('SELECT created_at FROM messages WHERE player_id=? ORDER BY id DESC LIMIT 1').bind(user.id).first();
     if(last && now()-last.created_at<2500)return bad('잠시 후 다시 보내 주세요.',429);
-    await db.prepare('INSERT INTO messages(player_id,zone,body,created_at) VALUES(?,?,?,?)').bind(user.id,zone,body,now()).run();
+    await db.prepare('INSERT INTO messages(player_id,zone,body,created_at) VALUES(?,?,?,?)').bind(user.id,input.global===true?-1:zone,body,now()).run();
     return json({ok:true});
   }
   if(url.pathname === '/api/friend-chat' && (request.method === 'GET'||request.method === 'POST')){
