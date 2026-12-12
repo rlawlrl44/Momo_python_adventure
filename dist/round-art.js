@@ -267,6 +267,7 @@ function momo(c,x,y,a){
    line(c,'#866653',1.25,b=>{b.moveTo(dx-2,-41.5);b.quadraticCurveTo(dx,-43,dx+2,-41.5+(dx<0?.7:-.7)*focus);});
   }
   else if(a.expression==='wink'&&dx===10)line(c,'#554739',2,b=>{b.moveTo(dx-3,-36);b.quadraticCurveTo(dx,-33,dx+4,-36);});
+  else if(['munch','puff','yummy'].includes(a.expression))line(c,'#554739',2,b=>{b.moveTo(dx-3,-35);b.quadraticCurveTo(dx,-40,dx+3,-35);});
   else if(a.expression==='sleepy')line(c,'#554739',2,b=>{b.moveTo(dx-3,-36);b.quadraticCurveTo(dx,-34,dx+4,-36);});
   else if(blink)line(c,'#554739',1.8,b=>{b.moveTo(dx-2,-36);b.lineTo(dx+2,-36);});
   else ellipse(c,dx,-36.5,1.7,2.7,'#554739');
@@ -274,6 +275,18 @@ function momo(c,x,y,a){
  if(attacking){
   shape(c,'#915250','#704b42',b=>{b.moveTo(-1,-32);b.quadraticCurveTo(3,-31,7,-32);b.bezierCurveTo(6,-25,0,-25,-1,-32);},1.25);
   ellipse(c,3,-28.5,1.8,.85,'#f8a398');
+ }else if(a.expression==='bite'||a.expression==='taste'){
+  const open=a.expression==='bite';
+  ellipse(c,2,-30,open?5:3,open?4.8:2.6,'#843e40','#674438',1.1);
+  ellipse(c,2,open?-27.8:-29,open?3.3:1.8,open?1.7:1,'#ff9993');
+ }else if(a.expression==='puff'||a.expression==='munch'){
+  const puff=a.expression==='puff';
+  for(const x of [-12,16])ellipse(c,x,-30,puff?6:5,puff?4:3,'#fa9e93');
+  if(puff)line(c,'#714336',1.8,b=>{b.moveTo(-2,-31);b.quadraticCurveTo(0,-28,2,-31);b.quadraticCurveTo(4,-28,6,-31);});
+  else ellipse(c,2,-30,2.3,1.8,'#894742');
+ }else if(a.expression==='yummy'){
+  shape(c,'#8c4040','#674438',b=>{b.moveTo(-4,-32);b.quadraticCurveTo(2,-31,8,-32);b.bezierCurveTo(7,-23,-3,-23,-4,-32);},1.2);
+  ellipse(c,2,-27.6,3,1.3,'#ff9993');
  }else if(a.expression==='surprise')ellipse(c,2,-30,3.5,4,'#80564e');
  else if(a.expression==='grin'){ellipse(c,2,-31,7,3.8,'#9b5d5c');line(c,'#fff9e8',2,b=>{b.moveTo(-3,-33);b.lineTo(7,-33);});}
  else line(c,'#725a49',1.55,b=>{b.moveTo(0,-32);b.quadraticCurveTo(2,-29,5,-32);});

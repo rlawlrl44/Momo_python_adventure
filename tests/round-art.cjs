@@ -51,3 +51,16 @@ for(let i=0;i<=240;i++){
 }
 assert.equal(poseAt(.5).rim,22);
 assert.equal(poseAt(0).alpha+poseAt(1).alpha,0);
+const biteAt=vm.runInNewContext(readFileSync('dist/hotpot.js','utf8')+';bitePose;');
+const phases=new Set();
+for(let i=0;i<=240;i++){
+ const {size,travel,expression}=biteAt(i/240);
+ assert.ok(travel>=0&&travel<=1&&size>=0&&size<=1);
+ if(i>=87)assert.equal(size,0);
+ if(expression)phases.add(expression);
+ fullArt.portrait({getContext:()=>context},'rabbit',{},expression);
+}
+assert.deepEqual([...phases],['taste','bite','puff','munch','yummy']);
+assert.equal(biteAt(.34).expression,'bite');
+assert.equal(biteAt(.34).travel,1);
+assert.equal(biteAt(1).expression,undefined);

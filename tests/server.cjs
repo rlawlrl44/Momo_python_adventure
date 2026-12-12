@@ -263,15 +263,26 @@ async function run(){
  for(let i=0;i<4;i++)assert.equal((await dine(i,'eat',bite)).status,200);
  assert.equal((await dine(1,'eat',bite)).status,409);
  assert.equal((await dine(2,'poll')).data.coins,20);
- for(let i=0;i<4;i++)await dine(i,'leave');
+ const meal=()=>JSON.parse(db.prepare('SELECT meal FROM hotpot_tables WHERE id=1').get().meal);
+ const cleared={seats:[],soups:[],food:[],event:null,note:'',orders:[]};
+ assert.equal((await dine(1,'add',{part:0,dish:1,version:1})).status,200);
+ await dine(1,'leave');
+ assert.equal(meal().food[0].left,4);
+ const exits=await Promise.all([0,2,3].map(i=>dine(i,'leave')));
+ assert.ok(exits.every(r=>r.status===200));
+ assert.deepEqual(meal(),cleared);
  assert.deepEqual((await dine(4,'join')).data.tables[0].soups,[]);
  assert.deepEqual((await dine(4,'poll')).data.tables[0].orders,[]);
  for(const [version,soups] of [[0,[0]],[1,[1,2]]]){
   assert.equal((await dine(4,'pot',{version,soups})).status,200);
   await dine(4,'leave');await dine(4,'join');
  }
+ await dine(4,'pot',{version:2,soups:[0]});
+ await dine(4,'add',{version:3,part:0,dish:0});
+ assert.equal(meal().food.length,1);
  db.exec("UPDATE hotpot_tables SET meal=json_set(meal,'$.seats[0].until',0) WHERE id=1");
  assert.equal((await dine(4,'list')).data.tables[0].seats.length,0);
+ assert.deepEqual(meal(),cleared);
  console.log('Hotpot seating, concurrent orders, broth partitions, debit, cooking and shared portions passed.');
  console.log('Identity, one-time rewards, map and friend chat, ranking, Omok and deterministic equipment drops verified.');
 }

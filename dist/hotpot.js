@@ -72,6 +72,13 @@ function hotBite(c,d,x,y,k=1){
  c.restore();
 }
 // In the 96px portrait the lower lip is at (+3, +21). Anchor the rim there.
+function bitePose(q){
+ const u=Math.min(1,q/.34), travel=u*u*(3-2*u);
+ const chew=q>=.38&&q<.78;
+ const expression=q<.22?undefined:q<.26?'taste':q<.36?'bite':q<.38?'taste':
+  chew?(Math.floor((q-.38)*15)%2?'munch':'puff'):q<.96?'yummy':undefined;
+ return {travel,expression,size:(1-.55*travel)*Math.max(0,1-Math.max(0,q-.30)/.06)};
+}
 function teaPose(q){
  const ease=(a,b)=>{const u=Math.max(0,Math.min(1,(q-a)/(b-a)));return u*u*(3-2*u);};
  const lift=ease(.06,.39)-ease(.61,.95);
@@ -170,13 +177,13 @@ function openHotpot(){
  let tables=[],table=null,selection=[0,1],part=0,tab=0,busy=false,closed=false,offset=0,signature='',last=0;
  const portraits=new Map(),clock=()=>Date.now()+offset;
  const post=data=>apiRequest('hotpot',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data),keepalive:true});
- function portrait(c,seat,x,y,r,rest=false){
+ function portrait(c,seat,x,y,r,expression){
   const {oval,text}=hotTools(c);
   oval(x,y,r,r,'#fff1c4','#743c2a',3);
   if(!seat){text('+',x,y+6,19,'#b56840');return;}
-  const portraitKey=seat.name+(rest?':sip':'');
+  const portraitKey=JSON.stringify([seat.name,seat.animal,seat.equipped,expression]);
   if(!portraits.has(portraitKey)){
-   const canvas=node('canvas');canvas.width=canvas.height=112;paintedWorld.portrait(canvas,seat.animal,seat.equipped,rest?'sleepy':undefined);portraits.set(portraitKey,canvas);
+   const canvas=node('canvas');canvas.width=canvas.height=112;paintedWorld.portrait(canvas,seat.animal,seat.equipped,expression);portraits.set(portraitKey,canvas);
   }
   c.save();c.beginPath();c.arc(x,y,r-1,0,7);c.clip();c.drawImage(portraits.get(portraitKey),x-r,y-r,r*2,r*2);c.restore();
  }
@@ -232,16 +239,25 @@ function openHotpot(){
    const x=i%2?587:133,y=i<2?167:338,a=table.seats[i];
    const e=table.event,q=e?(clock()-e.at)/4000:2,eating=a&&a.name===e?.name&&q>=0&&q<1;
    const drinking=eating&&e.dish===-1;
-   const headY=y-(eating&&!drinking?6*Math.sin(q*16):0);
-   portrait(c,a,x,headY,48,drinking&&q>.37&&q<.63);
+   const bite=eating&&!drinking?bitePose(q):null;
+   portrait(c,a,x,y,48,drinking&&q>.37&&q<.63?'sleepy':bite?.expression);
    box(x-78,y+48,156,31,14,a?.me?'#366554':a?'#8c3e27':'#ac7956',null);
    text(a?(a.me?'나 · ':'')+a.name:'빈자리',x,y+69,(a?.name.length||0)>7?12:17);
    if(drinking)hotSip(c,x,y,q,i%2?-1:1);
    else if(eating){
-    const v=Math.min(1,q*2.8);
-    c.save();c.translate(360+(x-360)*v,275+(y-257)*v-90*Math.sin(v*Math.PI));
-    if(v<1){hotBite(c,e.dish,0,0,1.35);path('M-5 0 L32 -64 M3 0 L45 -63',null,'#6a3426',5);}
-    else{text('♥',0,-70-q*18,38,'#e43247');text('냠냠!',0,-56,18,'#752b23');}
+    const {travel:v,size}=bite;
+    c.save();
+    if(size>0){
+     const dir=i%2?-1:1;
+     c.translate(360+(x+3-360)*v,274+(y+21-274)*v-24*Math.sin(v*Math.PI));
+     c.scale(dir,1);
+     c.globalAlpha=Math.min(1,size*4);
+     path('M4 -2 L63 -16 M4 3 L63 -5',null,'#6a3426',3);
+     hotBite(c,e.dish,0,0,size);
+    }else if(q>.69){
+     c.globalAlpha=Math.sin(Math.PI*(q-.69)/.31);
+     text('♥',x+(i%2?-40:40),y-24-75*(q-.69),25,'#e43247');
+    }
     c.restore();
    }
   }
@@ -355,9 +371,14 @@ function openHotpot(){
   timer=setInterval(()=>{if(!document.hidden)send(table?'poll':'list');},3000);
   refresh=setInterval(()=>{if(table&&!busy)paint();},450);
  }
- modal.addEventListener('close',()=>{
+ const exitDining=()=>{if(modal.open)modal.close();cleanup();};
+ function cleanup(){
+  if(closed)return;
+  window.removeEventListener('pagehide',exitDining);
   closed=true;clearInterval(timer);clearInterval(refresh);modal.classList.remove('hot-modal');
   if(table)void post({op:'leave',id:table.id}).catch(()=>{});
- },{once:true});
+ }
+ window.addEventListener('pagehide',exitDining);
+ modal.addEventListener('close',cleanup,{once:true});
  void start();
 }
