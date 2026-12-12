@@ -34,3 +34,8 @@ dialog.hot-modal{width:min(1090px,97vw);max-height:95dvh;background:#fff3db;colo
 @media(max-width:820px){
 .hot-modal section{padding:10px}.hp-wrap{grid-template-columns:100%;gap:9px}.hp-side{max-height:none}.hot-modal .hp-top{padding-right:39px}.hot-modal .hp-btn.hp-seat{padding:2px 8px}.hp-balance{font-size:12px;padding:4px 6px}.hot-modal #close{top:8px;right:7px}.hot-modal .hp-row{gap:4px}.hot-modal .hp-side .hp-btn{font-size:13px}
 }
+
+.hp-history{margin-top:10px;border:1px solid #d8aa78;border-radius:12px;background:#fffaf0;color:#713826;font-size:14px;line-height:1.5;overflow-wrap:anywhere;word-break:keep-all}
+.hp-history summary{cursor:pointer;padding:9px 12px;font-weight:750}
+.hp-history ol{list-style:none;max-height:145px;overflow:auto;margin:0;padding:0 12px}
+.hp-history li{padding:7px 0;border-top:1px dashed #dfba88}

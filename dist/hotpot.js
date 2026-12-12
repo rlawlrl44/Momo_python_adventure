@@ -71,19 +71,43 @@ function hotBite(c,d,x,y,k=1){
  }
  c.restore();
 }
-function hotDining(c,soups,food,t,clock,part){
+function hotSip(c,x,y,q,dir){
+ const {box,oval,path}=hotTools(c);
+ const lift=Math.sin(Math.min(1,q*4,(1-q)*4)*Math.PI/2);
+ c.save();c.translate(x+dir*(59-55*lift),y+24-9*lift);
+ c.globalAlpha*=Math.min(1,q*12,(1-q)*12);
+ c.rotate(-dir*.23*lift);
+ oval(20,1,10,10,'#fff3d3','#663728',3);
+ oval(20,1,5,5,'#78ae90');
+ box(-18,-9,36,25,9,'#75b9a4','#59382d',2.8);
+ oval(0,-8,18,8,'#fff2cf','#59382d',2.5);
+ oval(0,-7,14,5,'#bc712a');
+ path('M-9 -7 Q-5 -11 3 -9',null,'#ffd479',2);
+ path('M-6 3 Q0 2 0 10 Q-7 9 -6 3 M0 10 Q1 1 7 3 Q7 9 0 10','#fff4c5');
+ for(const side of [-1,1]){
+  oval(side*17,8,7,6,'#fff1cd','#72452e',2);
+  c.save();c.translate(side*7,-18);c.rotate(.23*Math.sin(q*12+side));
+  path('M0 0 q-5 -5 0 -10 t0 -10',null,'#ffffffdd',3);c.restore();
+ }
+ c.restore();
+}
+function hotDining(c,soups,food,t,clock,part,emptyCount=1){
  const {box,oval,path,text}=hotTools(c);
  for(const x of [-1,1])box(x*131-24,-22,48,44,12,'#ffbd5c','#643b2a',5);
  oval(0,7,137,137,'#95462c','#573426',5);
  oval(0,0,137,137,'#ffe4aa','#683a28',4);oval(0,0,126,126,'#715244');
- const count=soups.length||1;
+ const count=soups.length||emptyCount;
  for(let i=0;i<count;i++){
   const x=count===1?0:i%2===0?-56:56,y=count!==4?0:i<2?-55:55;
   c.save();c.beginPath();c.arc(0,0,122,0,Math.PI*2);c.clip();
   if(count!==1){c.beginPath();c.rect(x<0?-124:3,count===2?-124:y<0?-124:3,121,count===2?248:121);c.clip();}
   const soup=hotMenu.soups[soups[i]];
-  box(-125,-125,250,250,0,soup?.[1]||'#ebcaa1',null);
-  if(soup){
+  box(-125,-125,250,250,0,soup?.[1]||'#cbd3d2',null);
+  if(!soup){
+   oval(0,0,113,113,'#e4e9e6','#aab9bc',3);
+   path('M-98 -24 Q-84 -83 -23 -98 M23 98 Q84 83 98 24',null,'#ffffffcc',6);
+   if(part!==-1)text(count===1?'빈 냄비':(i+1)+'번 칸',x,y+6,18,'#59666c');
+  }else{
    for(let j=0;j<48;j++){
     const a=Math.cos(j*9)*((j*43)%123),b=Math.sin(j*9)*((j*43)%123);
     oval(a,b,1.6+j%4,1.6+j%4,'#ffe09860','#fffac878',1);
@@ -91,7 +115,7 @@ function hotDining(c,soups,food,t,clock,part){
    for(let j=0;j<13;j++){
     const a=x+Math.sin(32*j+t/4000)*49,b=y+Math.cos(71*j+t/3500)*48;
     oval(a,b,4+3*Math.sin(j+t/210),3,'#fff4b172','#fff6c385',1.2);
-    if(j%3===0)oval(a+4,b-4,5,2.5,'#749432','#416339',1,j);
+
    }
    const items=food.filter(f=>f.part===i);
    items.forEach((v,j)=>{
@@ -155,7 +179,17 @@ function openHotpot(){
  const frame=node('div','','hp-frame'),canvas=node('canvas'),side=node('div','','hp-side'),hud=node('div','','hp-hud'),under=node('div','','hp-under'),scene=node('div','','hp-scene');
  canvas.width=1440;canvas.height=940;canvas.setAttribute('aria-label','훠궈어때 식당');canvas.setAttribute('role','img');
  const c=canvas.getContext('2d');c.scale(2,2);
- frame.append(canvas,hud);scene.append(frame,under);wrap.append(scene,side);
+ const history=node('details','','hp-history'),summary=node('summary'),orders=node('ol');
+ history.append(summary,orders);history.hidden=true;
+ function showOrders(){
+  const entries=table?.orders||[];
+  history.hidden=!table;
+  if(!table){history.open=false;return;}
+  const label=entries[0]?.label||'아직 주문이 없어요.';
+  summary.textContent='주문 내역 · '+label;
+  orders.replaceChildren(...entries.map(entry=>node('li',entry.label+(entry.cost?' · '+entry.cost+'코인':''))));
+ }
+ frame.append(canvas,hud);scene.append(frame,under,history);wrap.append(scene,side);
  const pos=i=>[120+i%3*240,196+Math.floor(i/3)*177];
  function draw(t){
   if(closed||!modal.open||!wrap.isConnected)return;
@@ -177,29 +211,31 @@ function openHotpot(){
   oval(360,298,331,178,'#a95132','#773825',4);
   oval(360,285,330,175,'#ffd597','#8e492c',4);
   oval(360,285,301,155,'#f8bf7d','#e5995b',3);
-  // Dipping bowls, scallions, tea cups and chopsticks on either side of the pot.
+  // Condiments appear only with an ingredient order.
   for(const sign of [-1,1]){
    c.save();c.translate(360+sign*222,265);c.scale(sign,1);
-   oval(-35,0,23,20,'#fff8d9','#984c29',2);oval(-35,0,17,14,'#a53b22');
+   if(table.food.length){
+    oval(-35,0,23,20,'#fff8d9','#984c29',2);oval(-35,0,17,14,'#a53b22');
    for(let i=0;i<7;i++)oval(-35+Math.sin(i*2)*10,Math.cos(i*3)*8,3,2,i%2?'#ffdf88':'#8eba45');
-   box(0,-3,28,23,6,'#6a9f85','#714331');oval(14,-3,14,8,'#fdf2cf','#714331');oval(14,-3,10,5,'#c3802f');
+   }
    path('M40 -17 L73 47 M47 -21 L80 44',null,'#88402a',5);
    path('M40 -17 L47 -3 M47 -21 L54 -7',null,'#ea6440',5);
    c.restore();
   }
-  const stock=table.soups.length?table.soups:selection;
-  c.save();c.translate(360,274);c.scale(1.12,1.12);hotDining(c,stock,table.food,t,clock(),part);c.restore();
+  const emptyCount=table.seats[0]?.me?selection.length:1;
+  c.save();c.translate(360,274);c.scale(1.12,1.12);hotDining(c,table.soups,table.food,t,clock(),part,emptyCount);c.restore();
   for(let i=0;i<4;i++){
    const x=i%2?587:133,y=i<2?167:338,a=table.seats[i];
    const e=table.event,q=e?(clock()-e.at)/4000:2,eating=a&&a.name===e?.name&&q>=0&&q<1;
    portrait(c,a,x,y-(eating?6*Math.sin(q*16):0),48);
    box(x-78,y+48,156,31,14,a?.me?'#366554':a?'#8c3e27':'#ac7956',null);
    text(a?(a.me?'나 · ':'')+a.name:'빈자리',x,y+69,(a?.name.length||0)>7?12:17);
-   if(eating){
+   if(eating&&e.dish===-1)hotSip(c,x,y,q,i%2?-1:1);
+   else if(eating){
     const v=Math.min(1,q*2.8);
     c.save();c.translate(360+(x-360)*v,275+(y-257)*v-90*Math.sin(v*Math.PI));
-    if(v<1&&e.dish>=0){hotBite(c,e.dish,0,0,1.35);path('M-5 0 L32 -64 M3 0 L45 -63',null,'#6a3426',5);}
-    else{text('♥',0,-70-q*18,38,'#e43247');text(e.dish<0?'후우~':'냠냠!',0,-56,18,'#752b23');}
+    if(v<1){hotBite(c,e.dish,0,0,1.35);path('M-5 0 L32 -64 M3 0 L45 -63',null,'#6a3426',5);}
+    else{text('♥',0,-70-q*18,38,'#e43247');text('냠냠!',0,-56,18,'#752b23');}
     c.restore();
    }
   }
@@ -247,7 +283,7 @@ function openHotpot(){
     const line=row(node('b',selection.length===1?'한 냄비':selection.length===2?['왼쪽','오른쪽'][i]:['왼쪽 위','오른쪽 위','왼쪽 아래','오른쪽 아래'][i]),select);
     side.append(line);
    });
-   side.append(node('p','육수는 한 칸에 1코인입니다. 주문한 냄비는 마지막 손님이 나갈 때까지 유지돼요.'));
+   side.append(node('p','주문하면 빈 냄비에 육수가 담겨요. 한 칸에 1코인입니다. 주문한 냄비는 마지막 손님이 나갈 때까지 유지돼요.'));
    order('육수 주문',selection.length,()=>send('pot',{soups:selection}));return;
   }
   const parts=table.soups;
@@ -295,7 +331,7 @@ function openHotpot(){
     }
     save(key,JSON.stringify(state));status();
    }
-   paint();
+   showOrders();paint();
    if(op!=='poll'&&op!=='list')chime(op==='eat'?830:540);
    if(op!=='poll'||table?.note!==msg.dataset.last)msg.textContent=table?.note||'마지막 손님이 일어나면 테이블이 정리돼요.';
    msg.dataset.last=table?.note||'';

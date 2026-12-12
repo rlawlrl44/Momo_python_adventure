@@ -13,7 +13,7 @@ async function hotpotApi(db,user,input){
  function reply(){
   return json({time:t,coins:s.coins,version:s.inventoryVersion||0,tables:tables.map(r=>{
    const seated=r.m.seats.some(a=>a.uid===user.id);
-   return {id:r.id,seats:r.m.seats.map(({uid,name,animal,equipped})=>({name,animal,me:uid===user.id,equipped})),soups:r.m.soups,...(seated?{food:r.m.food,note:r.m.note,event:r.m.event}: {})};
+   return {id:r.id,seats:r.m.seats.map(({uid,name,animal,equipped})=>({name,animal,me:uid===user.id,equipped})),soups:r.m.soups,...(seated?{food:r.m.food,note:r.m.note,event:r.m.event,orders:r.m.orders||[]}: {})};
   })});
  }
  if(op==='list'||(!mine&&op==='leave'))return reply();
@@ -34,28 +34,31 @@ async function hotpotApi(db,user,input){
   const idx=(n,list)=>Number.isInteger(n)&&n>=0&&n<list.length;
   if(op==='leave'){
    m.seats=m.seats.filter(a=>a.uid!==user.id);
-   if(!m.seats.length)Object.assign(m,{soups:[],food:[],event:null,note:''});
+   if(!m.seats.length)Object.assign(m,{soups:[],food:[],orders:[],event:null,note:''});
    else m.note=user.nickname+'님이 일어났어요.';
   }else if(op==='pot'){
    const soups=input.soups;
    if(m.soups.length||m.seats[0]!==seat)return bad('첫 손님이 냄비를 주문할 수 있어요.',409);
    if(!Array.isArray(soups)||![1,2,4].includes(soups.length)||!soups.every(i=>idx(i,hotMenu.soups)))return bad('모든 칸의 육수를 골라 주세요.');
-   m.soups=soups;cost=soups.length;m.note=user.nickname+'님이 육수를 부었어요.';
+   m.soups=soups;cost=soups.length;m.note=user.nickname+'님이 '+soups.length+'구 냄비에 '+soups.map(i=>hotMenu.soups[i][0]).join(' · ')+' 주문함';
   }else if(op==='add'){
    const {dish,part}=input;
    if(!idx(dish,hotMenu.dishes)||!idx(part,m.soups))return bad('재료와 넣을 칸을 확인해 주세요.');
    if(m.food.filter(f=>f.part===part).length>=4)return bad('이 칸은 가득 찼어요. 먼저 한 접시를 비워 주세요.');
    const [name,price]=hotMenu.dishes[dish];cost=price;
    m.food.push({key:crypto.randomUUID(),dish,part,ready:t+4000,left:4});
-   m.note=user.nickname+'님이 '+name+' 한 접시를 넣었어요.';
+   m.note=user.nickname+'님이 '+name+' 한 접시 주문함 · '+(part+1)+'번 칸 '+hotMenu.soups[m.soups[part]][0];
   }else if(op==='eat'){
    const f=m.food.find(f=>f.key===input.key);
    if(!f||t<f.ready)return bad('아직 익지 않았거나 다 먹은 재료예요.',409);
    if(--f.left===0)m.food=m.food.filter(a=>a!==f);
    m.note=user.nickname+'님이 '+hotMenu.dishes[f.dish][0]+' 한입!';m.event={name:user.nickname,at:t,dish:f.dish};
   }else if(op==='tea'){
-   m.note=user.nickname+'님이 따뜻한 차 한 모금!';m.event={name:user.nickname,at:t,dish:-1};
+   m.note=user.nickname+'님이 따뜻한 차 주문함 · 무료';m.event={name:user.nickname,at:t,dish:-1};
   }else if(op!=='poll')return bad('메뉴를 확인해 주세요.');
+ }
+ if(cost||op==='tea'){
+  m.orders=[{at:t,label:m.note,cost},...(m.orders||[])].slice(0,20);
  }
  if(cost){
   if(input.version!==(s.inventoryVersion||0))return bad('잔액이 바뀌었어요. 다시 확인해 주세요.',409);

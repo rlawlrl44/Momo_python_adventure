@@ -244,6 +244,14 @@ async function run(){
  const pair=await Promise.all([1,2].map(()=>dine(1,'add',{part:2,dish:0,version:0})));
  assert.equal(pair.filter(v=>v.status===200).length,1);
  const order=(await dine(1,'poll')).data;
+ const shared=(await dine(2,'poll')).data.tables[0].orders;
+ assert.equal(shared.length,3);
+ assert.match(shared[0].label,/식객1님이 우삼겹 한 접시 주문함 · 3번 칸 토마토탕/);
+ assert.equal(shared[0].cost,3);
+ assert.match(shared[1].label,/식객0님이 4구 냄비에 홍탕 · 백탕 · 토마토탕 · 버섯탕 주문함/);
+ assert.equal(shared[2].label,'식객3님이 따뜻한 차 주문함 · 무료');
+ assert.equal(shared[2].cost,0);
+ assert.equal((await dine(4,'list')).data.tables[0].orders,undefined);
  assert.equal(order.coins,17);assert.equal(order.tables[0].food.length,1);
  assert.equal(order.tables[0].seats.length,4);
  assert.equal(order.tables[0].seats[1].me,true);
@@ -257,6 +265,7 @@ async function run(){
  assert.equal((await dine(2,'poll')).data.coins,20);
  for(let i=0;i<4;i++)await dine(i,'leave');
  assert.deepEqual((await dine(4,'join')).data.tables[0].soups,[]);
+ assert.deepEqual((await dine(4,'poll')).data.tables[0].orders,[]);
  for(const [version,soups] of [[0,[0]],[1,[1,2]]]){
   assert.equal((await dine(4,'pot',{version,soups})).status,200);
   await dine(4,'leave');await dine(4,'join');
