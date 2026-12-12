@@ -102,8 +102,12 @@ function show(kicker,title,body){
  resetKeys();
  ui.modal.classList.remove('photo-modal','map-modal');
  const art=node('div','','quest-art');
- const img=node('img');const banner=title==='원정대 랭킹'?'ranking':title==='장비창'||kicker==='장비창'?'closet':title==='친구와 함께 놀기'?'friends':title.includes('게시판')?'board':title.includes('문법집')||kicker.includes('코딩')?'study':(title+kicker).includes('퀘스트')?'quest':null;
+ const img=node('img');const banner=kicker==='마을 사진관'?'photo-studio':title==='오목 두기'?'omok-garden':title==='원정대 랭킹'?'ranking':title==='장비창'||kicker==='장비창'?'closet':title==='친구와 함께 놀기'?'friends':title.includes('게시판')?'board':title.includes('문법집')||kicker.includes('코딩')?'study':(title+kicker).includes('퀘스트')?'quest':null;
  img.src=banner?'./'+banner+'.webp':'./quest-garden.svg';img.alt='';
+ if(banner==='photo-studio'||banner==='omok-garden'){
+  img.alt=banner==='photo-studio'?'사진관에서 플래시가 터지는 순간 포즈를 취하는 모모와 곰 친구':'정원에서 흑돌과 백돌을 번갈아 놓으며 오목을 두는 모모와 곰 친구';
+  art.style.height='auto';art.style.aspectRatio='1500 / 297';img.style.objectFit='contain';
+ }
  if(banner==='ranking'){img.alt='금빛 트로피를 든 모모와 시상대 위 친구들';art.style.height='auto';art.style.aspectRatio='5 / 1';img.style.objectPosition='center 46%';}
  art.append(img);
  ui.panel.replaceChildren(art,node('div',kicker,'kicker'),node('h2',title),node('p',body));if(!ui.modal.open)ui.modal.showModal();hints();
