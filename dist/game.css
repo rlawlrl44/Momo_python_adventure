@@ -161,3 +161,5 @@ dialog.map-modal{width:min(940px,calc(100% - 1rem))}.map-modal .quest-art{displa
 .home-info canvas{display:block;max-width:100%;margin:auto}
 #panel .home-info [aria-pressed=true]{background:#bceecf}
 @media(max-width:560px){.fest-tabs,.styles{grid-template-columns:repeat(2,minmax(0,1fr))}.plan{grid-template-columns:1fr}.plan canvas{max-width:220px;margin:auto}.house-options{grid-template-columns:1fr 1fr}.house-options select{max-width:100%}}
+
+footer{flex-wrap:wrap;line-height:1.55}footer a{color:inherit;text-underline-offset:.15em}

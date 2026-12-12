@@ -1,7 +1,8 @@
 {
   "name": "momo-python-adventure",
-  "version": "5.2.1",
+  "version": "5.2.2",
   "private": true,
+  "license": "UNLICENSED",
   "scripts": {
     "build": "node scripts/build-worker.mjs",
     "test": "node tests/review.cjs && node tests/quest.cjs && node tests/round-art.cjs && node tests/python-help.cjs && node tests/advanced.cjs && node tests/server.cjs",

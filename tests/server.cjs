@@ -173,6 +173,19 @@ async function run(){
  }
  console.log('First clear, duplicate suppression, placement, password, owner-only 49 gifts, 8 leaderboards verified.');
  const art=await call('/round-art.js');assert.equal(art.status,200);const credits=await call('/credits.html');assert.match(credits.data,/chelsea.xixi/);const license=await call('/licenses/pyodide.txt');assert.match(license.data,/Mozilla Public License/);
+ for(const url of ['/','/notebook.html']){
+  const page=await call(url);
+  assert.match(page.data,/© 2026 chelsea\.xixi/);
+  assert.match(page.data,/href="\.\/credits\.html"/);
+ }
+ assert.match(credits.data,/Momo_python_adventure\/blob\/main\/LICENSE/);
+ const notices=new Set([...credits.data.matchAll(/href="\.\/(licenses\/[^"]+\.txt)"/g)].map(m=>m[1]));
+ assert.ok(notices.size>=10);
+ for(const path of notices){
+  const notice=await call('/'+path);
+  assert.equal(notice.status,200,path);
+  assert.match(notice.data,/license|copyright/i,path);
+ }
  console.log('Identity, one-time rewards, map and friend chat, ranking, Omok and deterministic equipment drops verified.');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});
