@@ -41,3 +41,13 @@ for(const i of bossZones){
  assert.ok(captured.includes(zones[i].honor));
 }
 console.log('All outfit previews, portraits and 8 title tiers passed.');
+const poseAt=vm.runInNewContext(readFileSync('dist/hotpot.js','utf8')+';teaPose;');
+for(let i=0;i<=240;i++){
+ const pose=poseAt(i/240);
+ assert.ok(pose.rim>=22&&pose.rim<=30);
+ assert.ok(pose.tilt>=0&&pose.tilt<.1);
+ assert.ok(pose.rim+16+1+11*Math.sin(pose.tilt)<48,'cup clears name plate');
+ if(i>0)assert.ok(Math.abs(pose.rim-poseAt((i-1)/240).rim)<.35);
+}
+assert.equal(poseAt(.5).rim,22);
+assert.equal(poseAt(0).alpha+poseAt(1).alpha,0);

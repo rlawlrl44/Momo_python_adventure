@@ -71,24 +71,27 @@ function hotBite(c,d,x,y,k=1){
  }
  c.restore();
 }
+// In the 96px portrait the lower lip is at (+3, +21). Anchor the rim there.
+function teaPose(q){
+ const ease=(a,b)=>{const u=Math.max(0,Math.min(1,(q-a)/(b-a)));return u*u*(3-2*u);};
+ const lift=ease(.06,.39)-ease(.61,.95);
+ const sip=ease(.36,.46)-ease(.54,.65);
+ return {lift,sip,alpha:ease(0,.09)-ease(.91,1),rim:30-6*lift-2*sip,tilt:.095*sip};
+}
 function hotSip(c,x,y,q,dir){
- const {box,oval,path}=hotTools(c);
- const lift=Math.sin(Math.min(1,q*4,(1-q)*4)*Math.PI/2);
- c.save();c.translate(x+dir*(59-55*lift),y+24-9*lift);
- c.globalAlpha*=Math.min(1,q*12,(1-q)*12);
- c.rotate(-dir*.23*lift);
- oval(20,1,10,10,'#fff3d3','#663728',3);
- oval(20,1,5,5,'#78ae90');
- box(-18,-9,36,25,9,'#75b9a4','#59382d',2.8);
- oval(0,-8,18,8,'#fff2cf','#59382d',2.5);
- oval(0,-7,14,5,'#bc712a');
- path('M-9 -7 Q-5 -11 3 -9',null,'#ffd479',2);
- path('M-6 3 Q0 2 0 10 Q-7 9 -6 3 M0 10 Q1 1 7 3 Q7 9 0 10','#fff4c5');
- for(const side of [-1,1]){
-  oval(side*17,8,7,6,'#fff1cd','#72452e',2);
-  c.save();c.translate(side*7,-18);c.rotate(.23*Math.sin(q*12+side));
-  path('M0 0 q-5 -5 0 -10 t0 -10',null,'#ffffffdd',3);c.restore();
- }
+ const {oval,path}=hotTools(c),{lift,alpha,rim,tilt}=teaPose(q);
+ c.save();c.globalAlpha*=alpha;
+ c.translate(x+3+dir*(40-38*lift),y+rim);
+ c.scale(dir,1);c.rotate(-tilt);
+ // A shallow teacup held in both paws, with steam drifting away from the face.
+ path('M-11 3 Q-10 16 0 16 Q10 16 11 3Z','#79bfaa','#5b4035',1.7);
+ oval(0,3,11,3,'#fff6d7','#5b4035',1.5);
+ oval(0,3,8,1.8,'#b47b34');
+ path('M-4 8 Q0 8 0 13 Q-4 12 -4 8 M0 13 Q0 8 4 8 Q4 12 0 13','#fffbe1');
+ for(const side of [-1,1])oval(side*10,11,4.3,4,'#fff1cd','#72452e',1.4);
+ c.globalAlpha*=.65*(1-lift);
+ c.translate(7,-1);c.rotate(.13*Math.sin(q*16));
+ path('M0 0 q5 -4 2 -8 t3 -8',null,'#fffaf0',1.8);
  c.restore();
 }
 function hotDining(c,soups,food,t,clock,part,emptyCount=1){
@@ -167,14 +170,15 @@ function openHotpot(){
  let tables=[],table=null,selection=[0,1],part=0,tab=0,busy=false,closed=false,offset=0,signature='',last=0;
  const portraits=new Map(),clock=()=>Date.now()+offset;
  const post=data=>apiRequest('hotpot',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data),keepalive:true});
- function portrait(c,seat,x,y,r){
+ function portrait(c,seat,x,y,r,rest=false){
   const {oval,text}=hotTools(c);
   oval(x,y,r,r,'#fff1c4','#743c2a',3);
   if(!seat){text('+',x,y+6,19,'#b56840');return;}
-  if(!portraits.has(seat.name)){
-   const canvas=node('canvas');canvas.width=canvas.height=112;paintedWorld.portrait(canvas,seat.animal,seat.equipped);portraits.set(seat.name,canvas);
+  const portraitKey=seat.name+(rest?':sip':'');
+  if(!portraits.has(portraitKey)){
+   const canvas=node('canvas');canvas.width=canvas.height=112;paintedWorld.portrait(canvas,seat.animal,seat.equipped,rest?'sleepy':undefined);portraits.set(portraitKey,canvas);
   }
-  c.save();c.beginPath();c.arc(x,y,r-1,0,7);c.clip();c.drawImage(portraits.get(seat.name),x-r,y-r,r*2,r*2);c.restore();
+  c.save();c.beginPath();c.arc(x,y,r-1,0,7);c.clip();c.drawImage(portraits.get(portraitKey),x-r,y-r,r*2,r*2);c.restore();
  }
  const frame=node('div','','hp-frame'),canvas=node('canvas'),side=node('div','','hp-side'),hud=node('div','','hp-hud'),under=node('div','','hp-under'),scene=node('div','','hp-scene');
  canvas.width=1440;canvas.height=940;canvas.setAttribute('aria-label','훠궈어때 식당');canvas.setAttribute('role','img');
@@ -227,10 +231,12 @@ function openHotpot(){
   for(let i=0;i<4;i++){
    const x=i%2?587:133,y=i<2?167:338,a=table.seats[i];
    const e=table.event,q=e?(clock()-e.at)/4000:2,eating=a&&a.name===e?.name&&q>=0&&q<1;
-   portrait(c,a,x,y-(eating?6*Math.sin(q*16):0),48);
+   const drinking=eating&&e.dish===-1;
+   const headY=y-(eating&&!drinking?6*Math.sin(q*16):0);
+   portrait(c,a,x,headY,48,drinking&&q>.37&&q<.63);
    box(x-78,y+48,156,31,14,a?.me?'#366554':a?'#8c3e27':'#ac7956',null);
    text(a?(a.me?'나 · ':'')+a.name:'빈자리',x,y+69,(a?.name.length||0)>7?12:17);
-   if(eating&&e.dish===-1)hotSip(c,x,y,q,i%2?-1:1);
+   if(drinking)hotSip(c,x,y,q,i%2?-1:1);
    else if(eating){
     const v=Math.min(1,q*2.8);
     c.save();c.translate(360+(x-360)*v,275+(y-257)*v-90*Math.sin(v*Math.PI));

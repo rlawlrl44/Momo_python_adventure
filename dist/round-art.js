@@ -708,10 +708,10 @@ function skillArt(c,id,color,range,p,weapon){
   }
  }
 }
-function portrait(canvas,animal,equipped){
+function portrait(canvas,animal,equipped,expression){
  const c=canvas.getContext('2d');c.save();c.clearRect(0,0,112,112);
  c.translate(56,125);c.scale(1.45,1.45);
- momo(c,0,0,{time:0,face:1,vy:0,hurt:0,walk:false,grounded:true,animal:animal||'rabbit',equipped:{head:equipped?.head,accessory:equipped?.accessory,outfit:equipped?.outfit}});
+ momo(c,0,0,{time:0,face:1,vy:0,hurt:0,walk:false,grounded:true,expression,animal:animal||'rabbit',equipped:{head:equipped?.head,accessory:equipped?.accessory,outfit:equipped?.outfit}});
  c.restore();
 }
 function keycap(c,t){
