@@ -6,7 +6,7 @@ function save(k,v){try{localStorage.setItem(k,v);return true;}catch{return false
 function restore(){try{return restoreProgress(JSON.parse(read(key)));}catch{return fresh();}}
 const state=restore(), active=()=>zones[state.zone], px={x:103,y:GROUND,vy:0,on:true,face:1,hp:3,hurt:0,attackUntil:0,attackKind:'tap'};
 const hideOpenPortalLabel=new Set(zones.map((_,i)=>i).filter(i=>state.qs[i]===3));
-let signedIn=false,nickname='',syncTimer=null,syncChain=Promise.resolve(),peers=[],pollStarted=false,chatMode='room',friendId='',lastRoomMessageId=0,lastPresenceAt=0,lastPresenceX=0;
+let signedIn=false,nickname='',syncTimer=null,syncChain=Promise.resolve(),peers=[],pollStarted=false,chatMode='room',friendId='',lastRoomMessageId=0,lastPresenceAt=0,lastPresenceX=0,lastFloor=1;
 const bubbles=new Map(),bubbleSeen=new Map();
 let repaintWardrobe=null;
 window.addEventListener('momo-outfit-art-ready',()=>repaintWardrobe?.());
@@ -68,8 +68,13 @@ function status(){
  ui.area.textContent=z.name;ui.objective.textContent=advanced.isDungeon(i)?'안내원에게 ↑ · '+(advanced.next(state,advanced.stageOf(i))?'새 심화 문제 풀기':'준비된 문제 모두 완료'):q===0?z.npc+'에게 퀘스트 받기':q===1?(n<3?(z.questType==='climb'?'높은 발판 끝의 보물 찾기':z.item+' '+n+' / 3'):'NPC에게 돌아가 코딩 시작'):q===2?'정답 확인 후 보상 받기':bossZones.includes(i)?(state.bossWins.includes(i)?'보스 처치! 깃발 앞에서 ↑':z.boss+' · 남은 HP '+state.bossHPs[i]):'오른쪽 포털 앞에서 ↑로 이동';
 }
 function screenWidth(){return matchMedia('(max-width:680px)').matches?650:960;}
-function portalMarker(x,type){return {x,r:68,type};}
+function portalMarker(x,type){
+ const decks=active().floors;
+ const y=decks&&['ranking','omok','photo'].includes(type)?decks.social:type==='hotpot'?decks.dining:GROUND;
+ return {x,r:decks?48:68,type,y};
+}
 function nearby(){
+ if(active().village&&!px.on)return;
  const a=[portalMarker(npcX,'npc'),portalMarker(gateX(),'gate')];
  if(active().village)for(const [type,x] of Object.entries(active().stops))a.push(portalMarker(x,type));
  const loot=groundItems.find(d=>Math.abs(px.x-d.x)<45&&px.y>320);
@@ -77,9 +82,9 @@ function nearby(){
  if(state.zone===finalZone)a.push(portalMarker(400,'board'));
  if(state.zone===0)a.push(portalMarker(670,'special'));
  if(estate.design?.zone===state.zone)a.push(portalMarker(estate.design.x,'house'));
- if(active().village)a.push(portalMarker(hotSpot(state.zone,estate.design),'hotpot'));
+ if(active().village)a.push(portalMarker(active().floors.restaurantX,'hotpot'));
  if(state.zone>0)a.push(portalMarker(48,'back'));
- return a.filter(m=>Math.abs(px.x-m.x)<m.r&&px.y>GROUND-75).sort((x,y)=>Math.abs(px.x-x.x)-Math.abs(px.x-y.x))[0];
+ return a.filter(m=>Math.abs(px.x-m.x)<m.r&&(active().village?px.y===m.y:px.y>GROUND-75)).sort((x,y)=>Math.abs(px.x-x.x)-Math.abs(px.x-y.x))[0];
 }
 function hints(){const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({hotpot:'훠궈어때 · 무료 입장 ↑',house:'현관 · ↑',loot:'장비 줍기 · ↑',forest:active().eventHost+' · '+active().eventName+' · ↑',npc:active().npc+' · ↑',gate:advanced.isDungeon(state.zone)?'던전 출구 · ↑':bossZones.includes(state.zone)?(state.bossWins.includes(state.zone)?'보스 깃발 · ↑':'보스 · 방패를 풀고 공격'):'포털 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
 function resetKeys(){input.left.clear();input.right.clear();jump=false;downHeld=false;clearTimeout(altJumpTimer);}
@@ -120,7 +125,7 @@ function setProfile(profile){
  if(state.animal===null)chooseCharacter();else flash(nickname+'님, '+active().name+'에 돌아왔어요.',3000);
  ui['chat-panel'].hidden=false;ui['chat-toggle'].setAttribute('aria-expanded','true');void refreshWorld();if(!pollStarted){pollStarted=true;
   setInterval(pruneChatMessages,1000);
-  setInterval(()=>{if(signedIn&&!document.hidden&&((Math.abs(px.x-lastPresenceX)>24&&Date.now()-lastPresenceAt>5000)||Date.now()-lastPresenceAt>25000))void refreshWorld(false);},5000);
+  setInterval(()=>{if(signedIn&&!document.hidden&&(standingFloor()!==lastFloor||(Math.abs(px.x-lastPresenceX)>24&&Date.now()-lastPresenceAt>5000)||Date.now()-lastPresenceAt>25000))void refreshWorld(false);},5000);
   setInterval(()=>{if(signedIn&&!document.hidden){void refreshRoom().catch(()=>{});if(chatMode==='friend')void refreshFriendChat().catch(err=>ui['chat-error'].textContent=err.message);}},8000);
   document.addEventListener('visibilitychange',()=>{if(signedIn&&!document.hidden)void refreshWorld();});
  }
@@ -152,11 +157,17 @@ async function bootstrap(){
   if(err.status===404)showLogin();else if(err.status===401)showChatGPTLogin();else showChatGPTLogin('서버 연결을 확인하고 다시 접속해 주세요.');
  }
 }
+function standingFloor(){
+ const f=active().floors;
+ if(!f)return 1;
+ return px.on?(px.y===f.social?3:px.y===f.dining?2:1):lastFloor;
+}
 async function refreshWorld(includeRoom=true){
  if(!signedIn)return;
  try{
   const zone=state.zone;
-  await apiRequest('presence',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({zone,x:Math.round(px.x)})});lastPresenceAt=Date.now();lastPresenceX=px.x;
+  const floor=standingFloor();
+  await apiRequest('presence',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({zone,x:Math.round(px.x),floor})});lastFloor=floor;lastPresenceAt=Date.now();lastPresenceX=px.x;
   if(active().village)void loadEstate();if(includeRoom)await refreshRoom();return true;
  }catch(err){if(chatMode==='room')ui['chat-error'].textContent=err.message;}
 }
@@ -453,7 +464,7 @@ function map(){
   }
   const unlockedDungeon=advanced.unlocked(state,page);
   dungeonSlot.replaceChildren(unlockedDungeon?action(advanced.names[page]+' 심화 던전 입장',()=>travel(advanced.baseCount+page)):node('p','이곳의 보스를 클리어하면 심화 던전이 열려요.'));
-  dungeonSlot.append(action('이벤트 · '+zones[page*6].eventName,()=>forestRun(page)));caption.textContent='현재 위치: '+active().name+' · 이 페이지에서 방문 가능한 지역 '+unlocked.length+'곳';
+  dungeonSlot.append(action('이벤트 · '+zones[page*6].eventName,()=>forestRun(page)));caption.textContent='2층 훠궈어때 · 3층 오목, 랭킹, 사진관 · 현재 위치: '+active().name+' · 이 페이지에서 방문 가능한 지역 '+unlocked.length+'곳';
   for(const button of chapters.children)button.setAttribute('aria-pressed',String(Number(button.dataset.page)===page));
  }
  for(let p=0;p<groups.length;p++)if(zones.some((_,i)=>Math.floor(i/6)===p&&canTravel(state,i))){
@@ -633,7 +644,7 @@ async function maybeDrop(index){
 }
 ui.attack.addEventListener('click',()=>attack());
 document.getElementById('basic-attack').addEventListener('click',()=>attack('tap'));
-document.getElementById('drop-platform').addEventListener('click',()=>{dropUntil=performance.now()+420;});
+document.getElementById('drop-platform').addEventListener('click',()=>{dropUntil=performance.now()+(active().village?135:420);});
 function bossChoices(i){
  const stage=Math.floor(i/6);
  show(zones[i].boss+' 처치 · '+zones[i].honor,i===finalZone?'원정대 깃발을 올렸어!':'다음 길이 열렸어요!',advanced.names[stage]+' 문법집과 칭호를 얻었어요. 심화 던전은 지도에서 언제든 다시 방문할 수 있어요.');
@@ -833,8 +844,8 @@ addEventListener('keydown',e=>{
   return;
  }
  if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement||e.target.isContentEditable)return;
- if((e.code==='AltLeft'||e.code==='AltRight')&&!e.repeat){e.preventDefault();clearTimeout(altJumpTimer);if(downHeld){jump=false;dropUntil=performance.now()+420;}else altJumpTimer=setTimeout(()=>{jump=true;},110);return;}
- if(e.code==='ArrowDown'){e.preventDefault();downHeld=true;if(e.altKey){clearTimeout(altJumpTimer);jump=false;dropUntil=performance.now()+420;}return;}
+ if((e.code==='AltLeft'||e.code==='AltRight')&&!e.repeat){e.preventDefault();clearTimeout(altJumpTimer);if(downHeld){jump=false;dropUntil=performance.now()+(active().village?135:420);}else altJumpTimer=setTimeout(()=>{jump=true;},110);return;}
+ if(e.code==='ArrowDown'){e.preventDefault();downHeld=true;if(e.altKey&&!e.repeat){clearTimeout(altJumpTimer);jump=false;dropUntil=performance.now()+(active().village?135:420);}return;}
  if((e.code==='ControlLeft'||e.code==='ControlRight')&&!e.repeat){e.preventDefault();attack('tap');return;}
  if(e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)attack('tap');return;}
@@ -842,7 +853,7 @@ addEventListener('keydown',e=>{
  if(/^Digit[1-9]$/.test(e.code)){
   const skill=skills[Number(e.code.slice(-1))-1];if(skill.level<=1+experience(state)/90){ui['skill-select'].value=skill.id;flash(skill.name+' 선택',850);}return;
  }
- if(e.code==='ArrowUp'&&nearby()){e.preventDefault();if(!e.repeat)interact();return;}
+ if(e.code==='ArrowUp'&&nearby()&&(!active().village||(!input.left.size&&!input.right.size))){e.preventDefault();if(!e.repeat)interact();return;}
  const d=direction(e);if(d){e.preventDefault();input[d].add(e.code);}
  if(['ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(!e.repeat)jump=true;}
  if(e.code==='KeyE'&&!e.repeat)interact();if(e.code==='KeyM'&&!e.repeat)map();if(e.code==='KeyQ'&&!e.repeat)questJournal();
@@ -856,7 +867,7 @@ function advanceTask(i,n){
 }
 function step(dt){
  const z=active(),i=state.zone,dir=Number(input.right.size>0)-Number(input.left.size>0);
- if(dir){px.face=dir;px.x=clamp(px.x+dir*(4.6*({horse:1.2,deer:1.3,fox:1.4}[state.equipped.mount]||1))*dt,20,z.span-28);}
+ if(dir){px.face=dir;px.x=clamp(px.x+dir*(4.6*(1+(mountSpeed[state.equipped.mount]||0)/100))*dt,20,z.span-28);}
  if(jump&&px.on){px.vy=-13.6;px.on=false;chime(230);}jump=false;
  const before=px.y;px.vy+=.67*dt;px.y+=px.vy*dt;px.on=false;
  let landing=GROUND;

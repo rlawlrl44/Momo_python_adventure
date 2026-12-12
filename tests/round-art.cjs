@@ -116,3 +116,29 @@ world.equip(restored,'narrow-shades');
 assert.equal(restored.equipped.bag,'green-bag');assert.equal(restored.equipped.feet,'mint-clogs');
 assert.equal(world.restoreProgress({...fresh(),owned:['ugly-boots'],equipped:{accessory:'ugly-boots'}}).equipped.feet,'ugly-boots');
 for(let lv=7;lv<=20;lv++)paint(context,{...view,burst:{started:view.t-200,id:'nova'+lv,range:300,color:'#ffe',x:200,y:360}});
+// Exercise the actual jump physics and interaction radius at every stop.
+const gameSource=readFileSync('dist/game.js','utf8');
+const controls=gameSource.slice(gameSource.indexOf('function portalMarker'),gameSource.indexOf('function hints()'))+
+ gameSource.slice(gameSource.indexOf('function step(dt)'),gameSource.lastIndexOf('function render()'));
+for(const z of towns){
+ const actor={x:460,y:389,on:true,vy:0},sim={active:()=>z,state:{...fresh(),zone:zones.indexOf(z)},px:actor,npcX:195,gateX:()=>z.span-107,
+  estate:{},groundItems:[],finalZone:47,GROUND:389,input:{left:new Set(),right:new Set()},jump:false,now:1000,dropUntil:0,charge:0,drops:[],camera:0,
+  screenWidth:()=>650,clamp:(v,l,h)=>Math.max(l,Math.min(h,v)),hints(){},chime(){}};
+ vm.runInNewContext(controls,sim);
+ function move(up){
+  sim.jump=up;if(!up)sim.dropUntil=sim.now+135;
+  for(let k=0;k<48;k++){sim.now+=1000/60;sim.step(1);}
+ }
+ move(true);assert.equal(actor.y,279);
+ actor.x=z.floors.restaurantX;assert.equal(sim.nearby()?.type,'hotpot');
+ actor.x=460;move(true);assert.equal(actor.y,169);
+ for(const type of ['ranking','photo','omok']){
+  actor.x=z.stops[type];assert.equal(sim.nearby()?.type,type);
+  for(const y of [389,279]){actor.y=y;assert.equal(sim.nearby(),undefined);}
+  actor.y=169;
+ }
+ move(false);assert.equal(actor.y,279);move(false);assert.equal(actor.y,389);
+ actor.x=z.floors.restaurantX;assert.equal(sim.nearby(),undefined);
+ actor.x=z.stops.forest;assert.equal(sim.nearby()?.type,'forest');
+}
+console.log('Eight villages: floor changes and station proximity verified.');

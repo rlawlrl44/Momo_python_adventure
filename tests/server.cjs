@@ -10,6 +10,7 @@ db.exec(readFileSync('drizzle/0004_chat_expiry.sql','utf8').replaceAll('--> stat
 db.exec(readFileSync('drizzle/0005_ground.sql','utf8'));
 db.exec(readFileSync('drizzle/0006_town.sql','utf8'));
 db.exec(readFileSync('drizzle/0007_hotpot.sql','utf8'));
+db.exec(readFileSync('drizzle/0008_village_floor.sql','utf8'));
 const d1={async batch(items){const out=[];for(const q of items)out.push(await q.run());return out;},prepare(sql){let args=[];return {bind(...values){args=values;return this;},async first(){return db.prepare(sql).get(...args)||null;},async all(){return {results:db.prepare(sql).all(...args)};},async run(){const result=db.prepare(sql).run(...args);return {meta:{changes:Number(result.changes)}};}};}};
 const origin='http://localhost:4173';
 async function run(){
@@ -57,10 +58,10 @@ async function run(){
  assert.equal((await call('/api/reward','POST',{zone:48,progress:after},owner)).status,400);
  const connections=await call('/api/friends','GET',null,owner),friendId=connections.data.friends[0].id;
  assert.equal((await call('/api/chat','POST',{zone:0,body:'준비됐어?'},owner)).status,403,'room chat needs same-map presence');
- await call('/api/presence','POST',{zone:0,x:100},owner);
+ await call('/api/presence','POST',{zone:0,x:100,floor:3},owner);
  await call('/api/presence','POST',{zone:0,x:130},'chatgpt-2');
  const chat=await call('/api/chat','POST',{zone:0,body:'같이 풀어볼래?'},owner);assert.equal(chat.status,200);
- const room=await call('/api/room?zone=0','GET',null,'chatgpt-2');assert.equal(room.data.messages[0].body,'같이 풀어볼래?');
+ const room=await call('/api/room?zone=0','GET',null,'chatgpt-2');assert.ok(room.data.players.some(p=>p.x===100&&p.floor===3));assert.equal(room.data.messages[0].body,'같이 풀어볼래?');
  assert.equal((await call('/api/room?zone=0&after='+room.data.messages[0].id,'GET',null,owner)).data.messages.length,0,'incremental room response does not replay history');
  assert.equal((await call('/api/room?zone=1','GET',null,owner)).status,403);
  const privateMessage=await call('/api/friend-chat','POST',{friend_id:friendId,body:'우리 둘만 이야기하자.'},owner);assert.equal(privateMessage.status,200);
@@ -176,7 +177,7 @@ async function run(){
  assert.deepEqual(added.data.gift.filter(id=>!cafe.includes(id)),giftState.owned.filter(id=>!cafe.includes(id)));
  assert.deepEqual(added.data.gift.filter(id=>cafe.includes(id)).sort(),cafe.slice().sort());
  assert.equal(db.prepare('SELECT player,gifted FROM founder WHERE id=1').get().player,winnerId);
- assert.equal(db.prepare('SELECT gifted FROM founder WHERE id=1').get().gifted,4);
+ assert.equal(db.prepare('SELECT gifted FROM founder WHERE id=1').get().gifted,5);
  assert.ok(!(await home(champion,{op:'enter',pin})).data.gift);
  assert.ok(!(await home(guest2,{op:'enter',pin})).data.gift);
  // A v2 recipient keeps all previous gifts and receives only the new soup.
@@ -192,7 +193,7 @@ async function run(){
  const buyerId=db.prepare('SELECT id FROM players WHERE auth_user_id=?').get(guest2).id;
  let buyer=(await call('/api/me','GET',null,guest2)).data.progress;
  buyer.coins=500;db.prepare('UPDATE players SET state_json=? WHERE id=?').run(JSON.stringify(buyer),buyerId);
- const purchases=shopItems.filter(x=>cafe.includes(x.id)||x.slot==='feet'||['green-bag','heart-shades'].includes(x.id));
+ const purchases=shopItems.filter(x=>cafe.includes(x.id)||x.slot==='feet'||['green-bag','heart-shades','cowboy-scarf'].includes(x.id));
  for(const item of purchases){
   buyer.owned.push(item.id);buyer.coins-=item.price;buyer.equipped[item.slot]=item.id;
   assert.equal((await call('/api/progress','PUT',{progress:buyer},guest2)).status,200);
@@ -202,7 +203,7 @@ async function run(){
  assert.equal(buyer.coins,500-purchases.reduce((n,x)=>n+x.price,0));
  assert.equal(buyer.equipped.bag,'green-bag');
  assert.equal(buyer.equipped.glasses,'heart-shades');
- assert.equal(buyer.equipped.feet,'rose-flat');
+ assert.equal(buyer.equipped.feet,'rose-flat');assert.equal(buyer.equipped.accessory,'cowboy-scarf');
  console.log('Café catalogue prices, purchase/reload/mount, and legacy founder top-up verified.');
  for(let game=0;game<8;game++){
   const token=(await call('/api/event','POST',{op:'start',game},champion)).data.token;

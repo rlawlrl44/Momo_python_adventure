@@ -26,13 +26,14 @@ function books(page){
   d.append(node('summary',title),node('p',bookNotes[page][j]),node('strong','따라 해 보기'),node('p',story),node('pre',[setup,solution].filter(Boolean).join('\n')),node('b','결과  '+answer),node('p',hint));ui.panel.append(d);
  });
 }
+const mountSpeed={horse:20,deer:30,fox:40};
 function stable(){
- const el=node('div','','stable');el.append(node('strong','탈것'),node('p',state.rides?'걷기 기준 · 조랑말 +20% · 꽃사슴 +30% · 여우 +40%':'물레별 마을에 도착하면 탈 수 있어요.'));
+ const el=node('div','','stable');el.append(node('strong','탈것'));if(!state.rides)el.append(node('p','물레별 마을에 도착하면 탈 수 있어요.'));
  for(const [id,label,lv] of [['horse','조랑말',13],['deer','꽃사슴',25],['fox','여우',37]]){
-  const riding=state.equipped.mount===id,b=action(riding?label+' 내리기':label+' · Lv.'+lv,()=>{
+  const riding=state.equipped.mount===id,b=action(label,()=>{
    state.equipped.mount=riding?null:id;commit();openEquipment();
   },'volume');b.disabled=!state.rides||1+experience(state)/90<lv;
-  const pic=node('canvas');pic.width=110;pic.height=70;mountArt(pic.getContext('2d'),50,60,{time:0,face:1,walk:false,equipped:{mount:id}});b.prepend(pic);el.append(b);
+  const pic=node('canvas');pic.width=110;pic.height=70;mountArt(pic.getContext('2d'),50,60,{time:0,face:1,walk:false,equipped:{mount:id}});b.prepend(pic);b.append(node('small','이동속도 +'+mountSpeed[id]+'%','speed'),node('small',riding?'내리기':'Lv. '+lv));el.append(b);
  }
  ui.panel.append(el);
 }

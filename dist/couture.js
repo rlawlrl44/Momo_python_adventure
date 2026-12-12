@@ -185,8 +185,12 @@ function couture(c,id,worn=false){
   path('M-40 -12 Q0 -2 40 -12 Q46 -3 40 10 Q0 22 -40 10 Q-46 -3 -40 -12Z','#ed7295');line('M-37 4 Q0 14 37 4',cream,3);ribbon(10,0,.83)
  }else if(id==='bukangi'){
   ink='#344b74';
-  path('M-26 0 Q-34 -16 -44 -13 Q-43 -2 -38 4 Q-47 15 -43 19 Q-33 17 -25 12 Q5 38 36 18 C52 8 39 -17 14 -20 Q4 -35 -12 -32 L-8 -19 Q-16 -18 -26 0Z','#63bbef');
-  path('M-20 12 Q-3 1 11 8 Q23 13 42 6 Q36 34 2 26Z',cream,null);dot(23,-4,4,dark);dot(24,-5,1.4);dot(18,2,5,'#ff9d9e',null,2);line('M28 4 Q32 9 38 4',ink,2);
+  const outline=new Path2D('M-26 0 Q-34 -16 -44 -13 Q-43 -2 -38 4 Q-47 15 -43 19 Q-33 17 -25 12 Q5 38 36 18 C52 8 39 -17 14 -20 Q4 -35 -12 -32 L-8 -19 Q-16 -18 -26 0Z');
+  paint(outline,'#63bbef');
+  c.save();c.clip(outline);
+  path('M-25 15 Q-3 1 11 8 Q23 13 48 4 L45 34 H-24Z',cream,null);
+  c.restore();paint(outline,null,ink,2.7);
+  dot(23,-4,4,dark);dot(24,-5,1.4);dot(18,2,5,'#ff9d9e',null,2);line('M28 4 Q32 9 38 4',ink,2);
   path('M2 8 Q-7 23 -17 17 L-10 5','#448cda');line('M9 -7 L7 -2 M4 -8 L2 -3',ink,2);shine(22,-24,.7,gold)
  }else if(id==='dujjonku'){
   path('M-37 13 C-44 -31 -5 -43 20 -29 Q44 -16 33 10 Q20 40 -37 13Z','#76412e');

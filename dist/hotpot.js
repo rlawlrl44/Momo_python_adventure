@@ -1,5 +1,5 @@
 'use strict';
-function hotSpot(zone,home){return home?.zone===zone&&Math.abs(home.x-1450)<130?798:1450;}
+
 function hotTools(c){
  const brown='#663728';
  function box(x,y,w,h,r,col,edge=brown,lw=2){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=col;c.fill();if(edge){c.strokeStyle=edge;c.lineWidth=lw;c.stroke();}}
@@ -15,7 +15,7 @@ function hotTools(c){
  c.lineCap=c.lineJoin='round';return {box,oval,path,text,lantern};
 }
 function hotStore(c,x,y,t){
- c.save();c.translate(x,y);if(x===798)c.scale(.68,.8);
+ c.save();c.translate(x,y);c.scale(.8,.72);
  const {box,oval,path,text,lantern}=hotTools(c);
  oval(0,-1,102,9,'#54352535');
  box(-84,-116,168,114,6,'#ffd68c','#683429',4);

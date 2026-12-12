@@ -121,6 +121,10 @@ const shopItems=[
  {id:'berry-runners',name:'딸기우유 운동화',slot:'feet',price:24},
  {id:'blue-high',name:'별밤 하이탑',slot:'feet',price:26},
  {id:'honey-rain',name:'꿀벌 장화',slot:'feet',price:25},
+ {id:'cowboy-boots',name:'카우보이 부츠',slot:'feet',price:28},
+ {id:'penguin-feet',name:'펭귄 신발',slot:'feet',price:24},
+ {id:'dino-feet',name:'공룡 신발',slot:'feet',price:24},
+ {id:'cowboy-scarf',name:'카우보이 스카프',slot:'accessory',price:22},
  {id:'rose-flat',name:'꽃잎 리본 구두',slot:'feet',price:22},
  {id:'narrow-shades',name:'날렵한 선글라스',slot:'glasses',price:24},{id:'heart-shades',name:'하트 선글라스',slot:'glasses',price:25},{id:'photo-bunny',name:'네컷 토끼 귀 소품',slot:'head',price:22},{id:'photo-mustache',name:'네컷 콧수염 소품',slot:'accessory',price:18},{id:'scarf-charm',name:'리본 스카프',slot:'accessory',price:20}
 ];

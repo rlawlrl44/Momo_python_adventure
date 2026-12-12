@@ -57,6 +57,13 @@
       "when": 1797050000000,
       "tag": "0007_hotpot",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797060000000,
+      "tag": "0008_village_floor",
+      "breakpoints": true
     }
   ]
 }

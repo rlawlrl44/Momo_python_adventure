@@ -172,4 +172,24 @@ dialog:has(.quest-editor){overflow-x:hidden}
 #panel .quest-hint p{padding:.4rem .65rem;margin:.3rem 0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;text-indent:0;line-height:1.65;background:#edf5e7;border-radius:.55rem}
 #panel textarea.quest-editor{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:115px;max-height:none;field-sizing:content;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
 #panel:has(.quest-editor) .modal-actions>*{min-width:0;max-width:100%;white-space:normal}
-.health{flex-wrap:wrap;gap:2px;max-width:140px}.health .heart{width:12px;height:12px}.quest-journal [hidden]{display:none!important}@media(max-width:540px){.health{max-width:78px}.health .heart{width:13px;height:13px}}
+
+.quest-journal [hidden]{display:none!important}
+.player{min-width:0}
+.player>div{min-width:0}
+.vitals{display:flex;align-items:center;gap:5px}
+.vitals .health{flex:none;gap:1px;padding:2px 0}
+.vitals .heart{width:16px;height:16px}
+.vitals .meters{flex:1;min-width:24px}
+.vitals progress{width:0;flex:1;min-width:0}
+.vitals:has(.heart:nth-child(7)){display:grid;gap:0}
+.vitals:has(.heart:nth-child(7)) .health{justify-content:space-between}
+#panel .stable .volume{padding:.45rem .15rem;min-width:0;line-height:1.25}
+#panel .stable .speed{white-space:nowrap;font-size:clamp(.65rem,2.75vw,.82rem);font-weight:700;color:#386b56}
+@media(max-width:680px){
+ .player{max-width:54%;gap:4px}
+ .player #avatar{width:37px;height:37px;flex:none}
+ .player>div{font-size:.8rem;line-height:1.25}
+ .vitals .heart{width:clamp(10px,3vw,14px);height:auto;aspect-ratio:1}
+ .vitals .meters{min-width:15px}
+ .stable{gap:.3rem;padding:.46rem}
+}
