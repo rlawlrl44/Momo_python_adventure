@@ -78,8 +78,8 @@ function houseStudio(){
   const w=villageWidths[h.zone/6],m=map.getContext('2d');m.clearRect(0,0,660,66);m.fillStyle='#ebe3d9';m.fillRect(0,38,660,18);m.fillStyle='#5aab84';
   for(const x of plots)m.fillRect(x*660/w,38,1,18);
   m.fillStyle='#486056';m.textAlign='center';m.font='bold 12px sans-serif';
-  const stops=villageStops[h.zone/6];
-  for(const [x,name] of [[350,'안내'],[stops.forest,festivalHosts[h.zone/6]],[670,'상점'],[w-107,'문']])m.fillText(name,x*660/w,21);
+  const stops=guides(h.zone/6,h);
+  for(const [x,name] of [[stops.guideX,'안내'],[stops.forest,festivalHosts[h.zone/6]],[670,'상점'],[w-107,'문']])m.fillText(name,x*660/w,21);
   m.fillStyle='#e46453';m.fillRect(h.x*660/w-4,29,8,35);lot.max=plots.length-1;lot.value=plots.indexOf(h.x);
   pos.textContent=routes[h.zone/6][0]+' · 위치 '+h.x+' · '+houseNames[h.style]+' '+h.floors+'층';
  }

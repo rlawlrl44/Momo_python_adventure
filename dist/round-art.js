@@ -715,8 +715,8 @@ function draw(c,o){
  }
  c.save();c.translate(-camera,0);
  if(z.village){
-  villageHouse(c,k,[171,148,174,169,163,156,170,164][k],false,t);
-  villageHouse(c,k,[670,640,699,662,637,707,651,683][k],true,t);
+  villageHouse(c,k,z.houses[0],false,t);
+  villageHouse(c,k,z.houses[1],true,t);
  }
  if(i===0){tag(c,'스페셜 상점',670,215);c.save();c.translate(670,277);c.scale(.28,.28);specialMotif(c,'dujjonku',t);c.restore();}
  rounded(c,-8,389,z.span+16,80,[12,12,0,0],P.earth);
@@ -735,7 +735,7 @@ function draw(c,o){
 
  });
  if(z.village&&typeof hotStore==='function')hotStore(c,z.floors.restaurantX,z.floors.dining,t);
- if(z.village){for(const [x,kind,label] of [[z.stops.omok,'omok','오목'],[z.stops.ranking,'ranking','랭킹'],[z.stops.photo,'photo','사진관']]){c.save();c.translate(x,z.floors.social);c.scale(.79,.76);townStation(c,0,0,kind,t);c.restore();tag(c,label,x,z.floors.social+8);}}
+ if(z.village){for(const [x,kind,label] of [[z.stops.omok,'omok','오목'],[z.stops.ranking,'ranking','랭킹'],[z.stops.photo,'photo','사진관']]){c.save();c.translate(x,z.floors.social);if(kind==='ranking'){c.translate(0,4);c.scale(1.12,1.14);}else c.scale(.79,.76);townStation(c,0,0,kind,t);c.restore();tag(c,label,x,z.floors.social+8);}}
  z.items.forEach(([x,y],n)=>{if(q!==1||(s.bags[i]&(1<<n)))return;
  if(z.questType==='climb'){
   rounded(c,x-17,y-11,34,24,5,'#bd7141','#79452e',2);rounded(c,x-18,y-3,36,4,2,'#ffd371');rounded(c,x-4,y-4,8,9,2,'#fff6ab');

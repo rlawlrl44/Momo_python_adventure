@@ -81,7 +81,7 @@ const towns=zones.filter(z=>z.village);
 assert.equal(new Set(towns.map(z=>z.eventHost)).size,8);
 assert.deepEqual(towns.map(z=>[z.eventHost,z.eventKind,z.eventName]),[["스프링콩", "sprout", "새싹 징검다리 점프"], ["머쉬매치", "pair", "쌍둥이 버섯의 그림 짝 맞추기"], ["타임캡쳐", "timer", "7.00초를 맞춰라!"], ["에코비트", "note", "메아리 따라 연주하기"], ["넘버팝", "math", "별책 암산 스프린트"], ["스노우핑", "snow", "첫눈 반응 챌린지"], ["팥셰프", "bake", "붕어빵 주문대로 굽기"], ["코멧대시", "comet", "별똥별 피하기"]]);
 assert.equal(new Set(towns.map(z=>JSON.stringify(z.stops))).size,8);
-for(const z of towns)assert.deepEqual([z.stops.omok,z.stops.ranking,z.stops.photo].sort((a,b)=>a-b),[950,1080,1225]);
+for(const z of towns)assert.deepEqual([z.stops.omok,z.stops.ranking,z.stops.photo].sort((a,b)=>a-b),[962.5,1087.5,1212.5]);
 const rideArt=vm.runInNewContext(['animals','couture','round-art'].map(n=>readFileSync('dist/'+n+'.js','utf8')).join('\n')+';paintedWorld;', {bossZones,bossMax,zones,Path2D:class{ellipse(){}}});
 for(const z of towns){
  captured.length=0;
@@ -124,10 +124,13 @@ for(const z of towns){
  const [upper,lower,restaurant]=z.platforms;
  assert.equal(z.platforms.length,3);
  assert.deepEqual(restaurant,[1368,279,164]);
- assert.equal(upper[2]*2,lower[2]*3);
+ assert.equal(upper[2],375);
+ assert.equal(lower[2]*3,500);
+ const sorted=[z.stops.ranking,z.stops.photo,z.stops.omok].sort((a,b)=>a-b);
+ sorted.forEach((x,j)=>assert.equal(x,upper[0]+(j+.5)*upper[2]/3));
  const center=upper[0]+upper[2]/2;
  assert.equal(center,lower[0]+lower[2]/2);
- for(const [x,y] of z.items)assert.ok(x>=lower[0]+30&&x<=lower[0]+lower[2]-30&&y===lower[1]-25);
+ for(const [x,y] of z.items)assert.ok(x>=lower[0]+24&&x<=lower[0]+lower[2]-24&&y===lower[1]-25);
  const actor={x:center,y:389,on:true,vy:0},sim={active:()=>z,state:{...fresh(),zone:zones.indexOf(z)},px:actor,npcX:195,gateX:()=>z.span-107,
   estate:{},groundItems:[],finalZone:47,GROUND:389,input:{left:new Set(),right:new Set()},jump:false,now:1000,dropUntil:0,charge:0,drops:[],camera:0,
   screenWidth:()=>650,clamp:(v,l,h)=>Math.max(l,Math.min(h,v)),hints(){},chime(){}};
@@ -154,8 +157,12 @@ const hitCode=gameSource.slice(gameSource.indexOf('function mapTarget('),gameSou
 const place=vm.runInNewContext(readFileSync('dist/curriculum.js','utf8')+';placeRestaurant');
 for(const z of towns){
  const zone=z.chapter*6;
- for(const home of [null,{zone,x:1450},{zone,x:810},{zone,x:1365}]){
+ for(const home of [null,{zone,x:465},{zone,x:510},{zone,x:555},{zone,x:1450},{zone,x:810},{zone,x:1365}]){
   place(z,home);
+  assert.ok(z.guideX>=z.houses[0]+110);
+  assert.ok(z.stops.forest-z.guideX>=96);
+  assert.ok(z.stops.forest<=z.houses[1]-130);
+  if(home)assert.ok(Math.abs(z.stops.forest-home.x)>=108);
   for(const [x,y,w] of z.platforms){
    assert.ok(w<=375);
    for(const [center,r] of [[170,100],[670,150],...(home?[[home.x,78]]:[])])assert.ok(x+w<center-r||x>center+r);

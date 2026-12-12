@@ -9,16 +9,28 @@ const festivals=[
  {host:'코멧대시',kind:'comet',title:'별똥별 피하기'}
 ];
 const festivalHosts=festivals.map(f=>f.host);
-// Permute reserved lots without encroaching on player housing.
+// Each facility occupies the center of one third of the upper deck.
+const plazaCenter=1087.5,plazaWidth=375;
+const villageHouses=[[171,670],[148,640],[174,699],[169,662],[163,637],[156,707],[170,651],[164,683]];
+function guides(c,home){
+ const [house,shop]=villageHouses[c];
+ const occupied=home?.zone===c*6&&home.x>house&&home.x<shop;
+ const leftHouse=occupied?Math.min(house,home.x-317):house;
+ const left=leftHouse+80,right=occupied?home.x-78:shop-100;
+ const mid=(left+right)/2,space=Math.max(96,(right-left)/2.5);
+ return {leftHouse,shop,guideX:Math.round(mid-space/2),forest:Math.round(mid+space/2)};
+}
 const villageStops=[
- [350,925,1080,1250],[350,1250,925,1080],[925,350,1250,1080],[1080,1250,350,925],
- [1250,1080,925,350],[925,1080,350,1250],[1080,350,1250,925],[1250,925,350,1080]
-].map(([forest,omok,ranking,photo])=>{
- // Reserve the first house's right side for the quest guide.
- const upper=x=>({925:950,1080:1080,1250:1225})[x===350?forest:x];
- return {forest:upper(forest===350?925:forest),omok:upper(omok),ranking:upper(ranking),photo:upper(photo)};
+ [0,1,2],[2,0,1],[0,2,1],[2,1,0],[1,2,0],[1,0,2],[1,2,0],[0,2,1]
+].map(([o,r,p],c)=>{
+ const pos=j=>plazaCenter+(j-1)*plazaWidth/3;
+ return {forest:guides(c).forest,omok:pos(o),ranking:pos(r),photo:pos(p)};
 });
 function placeRestaurant(z,home){
+ const layout=guides(z.chapter,home);
+ z.guideX=layout.guideX;
+ z.stops.forest=layout.forest;
+ z.houses=[layout.leftHouse,layout.shop];
  const x=home?.zone===z.chapter*6&&Math.abs(home.x-1450)<185?390:1450;
  z.floors.restaurantX=x;
  z.platforms[z.platforms.length-1][0]=x-82;
@@ -104,19 +116,18 @@ function makeCurriculum(templates){
   const mission={gather:'가운데 발판 위에서 '+token+' 세 개를 찾아 줘.',order:'발판의 번호를 1 → 2 → 3 순서로 밟아 줘.',hunt:'몬스터 세 마리를 공격해 물리쳐 줘.',hold:'세 발판에서 각각 잠깐 멈춰 빛을 충전해 줘.',climb:'계단을 올라 꼭대기의 보물 상자를 열어 줘.',strike:'발판 위의 봉인 세 개를 공격해서 깨 줘.'}[type];
   const points=[490,915,1350].map((x,j)=>[x+(c*37+n*19+j*23)%100-50,310-(c*17+n*23+j*31)%44]);
   const floors={ground:389,dining:279,social:169,restaurantX:1450};
-  const stops=villageStops[c],pads=[stops.omok,stops.ranking,stops.photo].sort((a,b)=>a-b);
-  const center=(pads[0]+pads[2])/2,upperWidth=pads[2]-pads[0]+100;
-  const lowerWidth=upperWidth*2/3;
+  const center=plazaCenter,upperWidth=plazaWidth;
+  const lowerWidth=upperWidth*4/9;
   const decks=[[center-upperWidth/2,floors.social,upperWidth],
                [center-lowerWidth/2,floors.dining,lowerWidth]];
   decks.push([floors.restaurantX-82,floors.dining,164]);
   const platforms=climb?[[400,330,120],[600,288,120],[810,247,120],[1020,207,120],[1240,168,120],[1460,130,180]]:n===0?decks:points.map(([x,y])=>[x-85,y,170]);
-  return {...proto,name:routes[c][n],village:n===0,guideX:n===0?350:195,floors:n===0?floors:null,honor:routes[c][7],stops:villageStops[c],eventKind:festivals[c].kind,eventHost:festivalHosts[c],eventName:routes[c][8],npc:boss?'도우미 '+['모모','루루','코코','두두','하니','라미','수리','미루'][c]:proto.npc,
+  return {...proto,name:routes[c][n],village:n===0,houses:villageHouses[c],guideX:n===0?guides(c).guideX:195,floors:n===0?floors:null,honor:routes[c][7],stops:{...villageStops[c]},eventKind:festivals[c].kind,eventHost:festivalHosts[c],eventName:routes[c][8],npc:boss?'도우미 '+['모모','루루','코코','두두','하니','라미','수리','미루'][c]:proto.npc,
    title,story,setup,code:'# 여기에 풀이 코드를 작성해요.\n',answer,solution,hints:[hint,'정답을 마지막에 print()로 출력하고 Ctrl+Enter로 실행해 봐요.'],
    boss:boss?chapter.boss:undefined,chapter:c,questType:type,order:c%2?[1,0,2]:[0,2,1],
    desc:title+' · '+mission+' 돌아오면 코딩을 시작하자.',
    finish:boss?'방패가 풀렸어! 보스를 공격하고 다음 마을로 가자.':'좋아! 다음 길에서 새 문법을 배워 보자.',
-   item,platforms,items:climb?[[1535,103]]:type==='hunt'?[]:n===0?[-1,0,1].map(d=>[center+d*(lowerWidth/2-35),floors.dining-25]):points.map(([x,y])=>[x,y-25]),
+   item,platforms,items:climb?[[1535,103]]:type==='hunt'?[]:n===0?[-1,0,1].map(d=>[center+d*(lowerWidth/2-25),floors.dining-25]):points.map(([x,y])=>[x,y-25]),
    foes:boss?[[570,36],[740,52],[970,38],[1160,51],[1390,40],[1590,53]]:n===0?[]:type==='hunt'?[[454,54],[690,75],[960,52],[1230,63],[1480,47]]:proto.foes,
    span:climb?1800:Math.max(1750,proto.span)
   };

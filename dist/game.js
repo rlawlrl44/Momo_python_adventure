@@ -686,7 +686,7 @@ function mapTarget(event){
  if(!z.village)return;
  if(hit(z.stops.forest,296,396,43))return {type:'forest'};
  for(const type of ['omok','ranking','photo']){
-  if(hit(z.stops[type],z.floors.social-81,z.floors.social+22,45))return {type};
+  if(hit(z.stops[type],z.floors.social-81,z.floors.social+22,type==='ranking'?51:45))return {type};
  }
  if(hit(z.floors.restaurantX,z.floors.dining-128,z.floors.dining+6,82))return {type:'hotpot'};
  if(state.zone===0&&hit(670,202,389,85))return {type:'special'};
