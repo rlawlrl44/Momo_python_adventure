@@ -29,3 +29,15 @@ for(let i=0;i<zones.length;i++)for(const q of [0,1,2,3]){
  assert.doesNotThrow(()=>paint(context,{i,z,s,p,q,t:9e5,w:960,camera:125,npcX:195,gateX:z.span-107,enemyX:e=>e[0],walk:false}));
 }
 console.log('Rounded renderer smoke-tested for all zones and quest states.');
+const fullArt=vm.runInNewContext(['couture','round-art'].map(n=>readFileSync('dist/'+n+'.js','utf8')).join('\n')+';paintedWorld;', {bossZones,bossMax,zones,Path2D:class{ellipse(){}}});
+for(const animal of require('../dist/world.js').animals)for(const item of shopItems){
+ const pic={width:210,height:185,getContext:()=>context},eq={[item.slot]:item.id};
+ fullArt.previewAvatar(pic,animal,eq,{time:245});
+ fullArt.portrait(pic,animal,eq);
+}
+for(const i of bossZones){
+ captured.length=0;
+ fullArt.draw(context,{...view,s:{...completed,bossWins:[i],equipped:{charm:'enter-key'}},t:245});
+ assert.ok(captured.includes(zones[i].honor));
+}
+console.log('All outfit previews, portraits and 8 title tiers passed.');

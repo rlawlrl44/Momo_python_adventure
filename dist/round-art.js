@@ -143,7 +143,8 @@ function momo(c,x,y,a){
  const animal=a.animal||'rabbit';
  const fur={rabbit:'#fff2d9',tiger:'#efb36c',lion:'#eac188',fox:'#e8a37c',bear:'#bfa38b',cat:'#d5c6dc'}[animal];
  const coat={outfit:{'cowboy-vest':'#bd7148','blue-coat':'#80b9dd','pink-coat':'#edaab9','mint-coat':'#9fd8b4','purple-cape':'#b8a0d8','sunny-vest':'#f1cb77','coral-coat':'#ef9984','sky-overalls':'#87bfe2','penguin-pajamas':'#344f60','leopard-dress':'#dcae58','trench-coat':'#c5a47e','dino-suit':'#7fba91','cloud-hoodie':'#b9d9e8'}}.outfit[a.equipped?.outfit]||'#91bf86';
- if(animal==='rabbit')ears(c,earBend,fur);
+ const hooded=['penguin-hat','dino-hood','photo-bunny'].includes(a.equipped?.head);
+ if(hooded&&animal!=='lion'){}else if(animal==='rabbit')ears(c,earBend,fur);
  else if(animal==='lion')ellipse(c,1,-35,30,27,'#b58157',ink,2);
  else for(const dx of [-16,16]){
   if(animal==='fox'||animal==='cat'||animal==='tiger')shape(c,fur,ink,b=>{b.moveTo(dx-9,-43);b.lineTo(dx,-62);b.lineTo(dx+9,-43);});
@@ -157,7 +158,7 @@ function momo(c,x,y,a){
  const outfit=a.equipped?.outfit;
  if(outfit){
   c.save();c.beginPath();c.ellipse(1,-15,18,14,0,0,tau);c.clip();
-  c.translate(1,-16);c.scale(.405,.39);typeof couture==='function'?couture(c,outfit,true):itemArt(c,outfit);c.restore();
+  c.translate(1,-16);c.scale(.47,.38);typeof couture==='function'?couture(c,outfit,true):itemArt(c,outfit);c.restore();
   if(typeof couture!=='function'&&outfit==='sunny-vest'){
     line(c,'#aa7a4a',1.1,b=>{b.moveTo(1,-25);b.lineTo(1,-3);b.moveTo(-14,-17);b.quadraticCurveTo(-17,-10,-13,-5);b.moveTo(15,-17);b.quadraticCurveTo(17,-10,14,-5);});
     for(const yy of [-17,-12,-7])ellipse(c,2.6,yy,1.15,1.15,'#fff4c7','#ab844f',.65);
@@ -207,20 +208,24 @@ function momo(c,x,y,a){
  const accessory=a.equipped?.accessory;
  if(accessory&&accessory!=='ugly-boots'){
   const fits={
-   'green-bag':[-15,-12,.19],'cloud-bag':[-15,-12,.19],'orange-satchel':[-15,-12,.19],
-   'heart-necklace':[1,-19,.22],'pearl-necklace':[1,-19,.22],'scarf-charm':[1,-20,.25],
-   'star-glasses':[1.5,-36,.34],'narrow-shades':[1.5,-36,.34],'heart-shades':[1.5,-36,.34],'photo-mustache':[2,-32,.16],
+   'green-bag':[-12,-10,.19],'cloud-bag':[-12,-10,.19],'orange-satchel':[-12,-10,.19],
+   'heart-necklace':[1,-15,.25],'pearl-necklace':[1,-15,.25],'scarf-charm':[1,-15,.27],
+   'star-glasses':[1.5,-36,.39],'narrow-shades':[1.5,-36,.39],'heart-shades':[1.5,-36,.39],'photo-mustache':[2,-31,.19],
   };
   if(fits[accessory]){
    const [x,y,scale]=fits[accessory];
-   if(accessory.endsWith('bag')||accessory==='orange-satchel')line(c,'#a47e65',2,b=>{b.moveTo(5,-23);b.quadraticCurveTo(-3,-14,-15,-13);});
+   if(accessory.endsWith('bag')||accessory==='orange-satchel')line(c,'#a47e65',2,b=>{b.moveTo(5,-23);b.quadraticCurveTo(-3,-14,-12,-13);});
    c.save();c.translate(x,y);c.scale(scale,scale);itemArt(c,accessory);c.restore();
   }
  }
  const head=a.equipped?.head;
  if(head){
-  const fits={'cowboy-hat':[0,-58,.54],'red-bow':[-15,-53,.25],'star-clip':[-17,-53,.19],'flower-pin':[-16,-53,.19],'yellow-hat':[0,-59,.51],'blue-cap':[0,-58,.49],'straw-hat':[0,-60,.52],'moon-crown':[0,-60,.48],'dino-hood':[0,-61,.5],'butterfly-headband':[0,-61,.47],'photo-bunny':[0,-62,.46]};
-  if(fits[head]){const [x,y,scale]=fits[head];c.save();c.translate(x,y);c.scale(scale,scale);itemArt(c,head);c.restore();}
+  const fits={'cowboy-hat':[1,-61,.55],'red-bow':[-13,-49,.28],'star-clip':[-15,-48,.21],'flower-pin':[-14,-48,.22],'yellow-hat':[1,-61,.54],'blue-cap':[1,-59,.56],'straw-hat':[1,-61,.54],'moon-crown':[1,-60,.48],'dino-hood':[1,-61,.58],'penguin-hat':[1,-59,.58],'butterfly-headband':[1,-52,.56],'photo-bunny':[1,-52,.56]};
+  if(fits[head]){
+   const [x,y,k]=fits[head];c.save();c.translate(x,y);c.scale(k,k);
+   if(typeof couture!=='function'||!couture(c,head,true))itemArt(c,head);
+   c.restore();
+  }
  }
  const weapon=a.equipped?.weapon;
  if(weapon||attacking){
@@ -231,8 +236,8 @@ function momo(c,x,y,a){
   ellipse(c,0,0,5,5,fur,ink,1.35);c.restore();
  }
  if(a.equipped?.charm){
-  const shark=a.equipped.charm==='bukangi';c.save();c.translate(shark?Math.sin(a.time/480)*22:0,-91+Math.sin(a.time/320)*4);
-  c.scale(shark&&Math.sin(a.time/550)<0?-.43:.43,.43);itemArt(c,a.equipped.charm);c.restore();
+  const shark=a.equipped.charm==='bukangi';c.save();c.translate(shark?Math.sin(a.time/480)*22:0,-105+Math.sin(a.time/320)*2);
+  c.scale(shark&&Math.sin(a.time/550)<0?-.43:.43,.43);if(a.equipped.charm==='enter-key')keycap(c,a.time);else itemArt(c,a.equipped.charm);c.restore();
  }
  c.restore();
 }
@@ -464,25 +469,25 @@ function draw(c,o){
  tag(c,z.npc,npcX,302,q===0||q===2);
  const attackPhase=Math.max(0,(hero.attackUntil-t)/380);
  momo(c,hero.x,hero.y,{time:t,face:hero.face,vy:hero.vy,hurt:hero.hurt,walk:o.walk,grounded:hero.on,animal:s.animal,equipped:s.equipped,attackPhase});
- if(s.bossWins?.length&&typeof zones!=='undefined')tag(c,zones[Math.max(...s.bossWins)].honor,hero.x,hero.y-120-(s.equipped?.mount?23:0));
+ if(s.bossWins?.length&&typeof zones!=='undefined')honor(c,zones[Math.max(...s.bossWins)].honor,hero.x,hero.y-(s.equipped?.charm?151:114)-(s.equipped?.mount?23:0),1+Math.floor(Math.max(...s.bossWins)/6),t,camera,w);
  namePlate(c,o.nickname,hero.x,hero.y+22);
- if(o.bubbles?.[o.nickname])speechBubble(c,o.bubbles[o.nickname],hero.x,hero.y-(s.equipped?.mount?23:0)-(s.bossWins?.length?150:s.equipped?.charm?115:80),camera,camera+w);
+ if(o.bubbles?.[o.nickname])speechBubble(c,o.bubbles[o.nickname],hero.x,hero.y-(s.equipped?.mount?23:0)-(s.bossWins?.length?(s.equipped?.charm?190:155):s.equipped?.charm?139:90),camera,camera+w);
  for(const peer of (o.peers||[]).filter(p=>p.x>camera-30&&p.x<camera+w+30).slice(0,12)){
   momo(c,peer.x,389,{time:t,face:1,vy:0,hurt:0,walk:false,grounded:true,animal:peer.animal,equipped:peer.equipped||{}});
-  if(peer.title)tag(c,peer.title,peer.x,peer.equipped?.mount?246:269);namePlate(c,peer.nickname,peer.x,411);
+  if(peer.title)honor(c,peer.title,peer.x,389-(peer.equipped?.charm?151:114)-(peer.equipped?.mount?23:0),peer.rankTier||1,t,camera,w);namePlate(c,peer.nickname,peer.x,411);
   if(o.bubbles?.[peer.nickname])speechBubble(c,o.bubbles[peer.nickname],peer.x,peer.equipped?.charm?274:309,camera,camera+w);
  }
  c.restore();
 }
 function previewAvatar(canvas,animal,equipped,options={}){
  const c=canvas.getContext('2d');if(!c)return;
- const w=canvas.width,h=canvas.height,scale=Math.min(w/(equipped?.weapon||equipped?.mount?135:105),h/((equipped?.charm?135:100)+(equipped?.mount?30:0)));
+ const w=canvas.width,h=canvas.height,scale=Math.min(w/(equipped?.weapon||equipped?.mount?146:105),h/((equipped?.charm?152:110)+(equipped?.mount?30:0)));
  c.clearRect(0,0,w,h);
  const sky=c.createLinearGradient(0,0,w,h);sky.addColorStop(0,'#d9f0e3');sky.addColorStop(1,'#fff0d7');
  rounded(c,2,2,w-4,h-4,18,sky,'#c0d3b0',2);
  ellipse(c,w/2,h*.84,w*.27,h*.055,'#80ac8a65');
  c.save();c.translate(equipped?.weapon?w*.43:w/2,equipped?.charm?h*.87:h*.82);c.scale(scale,scale);
- momo(c,0,0,{time:0,face:1,vy:0,hurt:0,walk:false,grounded:true,animal,equipped,expression:options.expression,pose:options.pose});
+ momo(c,0,0,{time:options.time||0,face:1,vy:0,hurt:0,walk:false,grounded:true,animal,equipped,expression:options.expression,pose:options.pose});
  c.restore();
 }
 function itemIcon(canvas,id){
@@ -607,7 +612,50 @@ function skillArt(c,id,color,range,p,weapon){
   }
  }
 }
+function portrait(canvas,animal,equipped){
+ const c=canvas.getContext('2d');c.save();c.clearRect(0,0,112,112);
+ c.translate(56,125);c.scale(1.45,1.45);
+ momo(c,0,0,{time:0,face:1,vy:0,hurt:0,walk:false,grounded:true,animal:animal||'rabbit',equipped:{head:equipped?.head,accessory:equipped?.accessory,outfit:equipped?.outfit}});
+ c.restore();
+}
+function keycap(c,t){
+ const p=t%1540,press=p<400?Math.sin(p*Math.PI/400)**2:0;
+ c.save();
+ rounded(c,-36,-23,72,57,15,'#ab88cb','#563f66',3);
+ rounded(c,-36,-33+press*10,72,55,15,'#ffe8f3','#563f66',3);
+ c.translate(0,press*10);
+ rounded(c,-27,-26,54,40,10,'#ffd2e8','#e9a2c7',2);
+ line(c,'#664075',5,b=>{b.moveTo(13,-15);b.lineTo(13,-4);b.lineTo(-12,-4);b.moveTo(-5,-11);b.lineTo(-12,-4);b.lineTo(-5,3)});
+ c.restore();
+ if(p>185&&p<685){const u=(p-185)/500;for(let j=0;j<5;j++){
+  const a=j*Math.PI/4; sparkle(c,Math.cos(a)*(36+u*22),-10-Math.sin(a)*(27+u*27),9*(1-u),j%2?'#ff9577':'#ffcf45');
+ }}
+}
+function honor(c,title,x,y,tier,t,left,w){
+ const [base,trim]=[['#39745e','#caf6bd'],['#266979','#b5f1ff'],['#445798','#bddaff'],['#733b83','#ffd1f9'],['#8f3958','#ffdb99'],['#684629','#ffce63'],['#4c3279','#ffe899'],['#292357','#ffdc70']][tier-1];
+ c.save();c.font='bold 14px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
+ const r=c.measureText(title).width/2+13,pad=tier>=4?24:10;
+ if(x<left-10||x>left+w+10){c.restore();return;}
+ c.translate(Math.max(left+r+pad,Math.min(left+w-r-pad,x)),Math.max(28,y));
+ if(tier>=4)for(const side of [-1,1]){
+  c.save();c.scale(side,1);
+  shape(c,base,trim,b=>{b.moveTo(r-9,-6);b.lineTo(r+18,-8);b.lineTo(r+12,2);b.lineTo(r+18,12);b.lineTo(r-8,9);},1.3);
+  if(tier>=7)for(let j=0;j<3;j++)ellipse(c,r+7+j*3,1-j*4,10-j,2.8,'#fff3cd',trim,1,-.43);
+  c.restore();
+ }
+ rounded(c,-r,-12,r*2,24,12,base,trim,tier>=5?2.3:1.4);
+ if(tier>=3)rounded(c,-r+3,-9,r*2-6,18,9,null,trim+'75',1);
+ c.fillStyle='#fffdf3';c.fillText(title,0,.5);
+ if(tier>=6)shape(c,trim,base,b=>{b.moveTo(-8,-12);b.lineTo(-11,-21);b.lineTo(-4,-17);b.lineTo(0,-24);b.lineTo(4,-17);b.lineTo(11,-21);b.lineTo(8,-12)},1.3);
+ for(let j=0;j<tier-1;j++){
+  const a=t*.0013+j*2.4,side=j%2?1:-1;
+  sparkle(c,side*(r-3+5*Math.sin(a)),Math.cos(a)*13,2+tier*.45+1.7*Math.sin(3*a),tier===8?['#ffc9ed','#98faff','#fff29d'][j%3]:trim);
+ }
+ if(tier===8)for(let j=0;j<5;j++)sparkle(c,((t*.038+j*31)%(2*r))-r,12+Math.sin(t*.003+j)*2,3,'#fff4b0');
+ c.restore();
+}
 function itemArt(c,id){
+ if(id==='enter-key')return keycap(c,0);
  if(typeof couture==='function'&&couture(c,id))return;
  if(['star-wand','leaf-sword','rainbow-staff','moon-hammer','wax-ball'].includes(id)){
   c.save();c.rotate(.49);weaponArt(c,id);c.restore();return;
@@ -713,5 +761,5 @@ function itemArt(c,id){
  }
  c.restore();
 }
-function trailHero(c,x,y,s,t){momo(c,x,y,{time:t,face:1,vy:0,hurt:0,walk:false,grounded:true,animal:s.animal,equipped:{...s.equipped,mount:null,weapon:null}})}return {draw,previewAvatar,itemIcon,trailHero};
+function trailHero(c,x,y,s,t){momo(c,x,y,{time:t,face:1,vy:0,hurt:0,walk:false,grounded:true,animal:s.animal,equipped:{...s.equipped,mount:null,weapon:null}})}return {draw,previewAvatar,itemIcon,trailHero,portrait};
 })();

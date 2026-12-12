@@ -73,6 +73,8 @@ for(let stage=0;stage<advancedRules.stageCount;stage++){
    sky:[dark,light],far:light,back:dark,grass,soil,platforms:[[370,314,150],[760,295,154],[1165,312,190]],items:[],questType:'advanced',foes:[[410,49,1.7],[650,60,1.5],[980,55,1.9],[1270,68,1.9]],span:1530});
 }
 const shopItems=[
+ {id:'penguin-hat',name:'눈송이 펭귄 모자',slot:'head',price:28},
+ {id:'enter-key',name:'톡톡 엔터 키캡',slot:'charm',price:30,description:'머리 위에서 엔터 키가 톡 눌릴 때마다 별빛이 튀어요.'},
  {id:'cowboy-hat',name:'황야의 카우보이 모자',slot:'head',price:28},
  {id:'cowboy-vest',name:'석양의 카우보이 조끼',slot:'outfit',price:32},
  {id:'blue-coat',name:'하늘색 코트',slot:'outfit',price:20},

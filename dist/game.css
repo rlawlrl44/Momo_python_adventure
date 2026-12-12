@@ -125,3 +125,11 @@ dialog.map-modal{width:min(940px,calc(100% - 1rem))}.map-modal .quest-art{displa
 .forest{width:100%;border-radius:1.2rem;touch-action:manipulation;cursor:pointer}
 #panel .equipment-item button{width:100%;font-size:.9rem}
 .chat-tabs,.dungeon-choice{display:flex;gap:.4rem;flex-wrap:wrap}
+#avatar{width:44px;height:44px;padding:0;background:#fff3d6;border:2px solid #fffcf3;box-sizing:border-box}
+.animal-choice canvas{display:block;margin:auto;width:56px;height:56px;border-radius:50%;background:#fff5d8}
+.review-search{width:100%;box-sizing:border-box;border:1px solid #9ebea2;padding:.8rem;border-radius:.8rem;font:inherit;background:white;color:#234739}
+.quest-journal .journal-entry[hidden]{display:none}
+.quest-journal .journal-entry[open]{background:#f7faef;line-height:1.6;padding:1rem}
+.quest-journal .journal-entry strong,.quest-journal .journal-entry small{display:block;margin:.6rem 0 .25rem}
+.quest-journal .journal-entry pre{overflow-wrap:anywhere;font-size:.92rem;line-height:1.55;white-space:pre-wrap}
+.quest-journal .journal-entry li{margin:.45rem 0}

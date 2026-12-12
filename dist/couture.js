@@ -91,12 +91,10 @@ function couture(c,id,worn=false){
   c.restore();
   if(dragon||peng||hood){
    if(!worn){
-    if(dragon)at(0,-20,.58,dino);
-    if(peng){
-     path('M-25 -15 Q-25 -43 0 -43 Q25 -43 25 -15 Q18 -3 0 -6 Q-20 -3 -25 -15Z',f);
-     path('M-20 -15 C-23 -27 -9 -39 0 -29 C9 -39 23 -27 20 -15 Q6 -1 -20 -15Z',cream,null);
-     pair(()=>{dot(10,-22,2.5,s,null,3.5);dot(15,-16,3,rose,null,1.5)});
-     path('M-6 -17 Q0 -23 6 -17 Q1 -10 -6 -17Z',gold,s,1.7);
+    if(dragon||peng){
+     path('M-21 -24 Q-17 -40 0 -37 Q17 -40 21 -24 Q13 -11 0 -12 Q-13 -11 -21 -24Z',b,s);
+     path('M-20 -25 Q0 -12 20 -25 Q12 -7 0 -8 Q-12 -7 -20 -25Z',peng?cream:'#e8f29d',s,2);
+     if(dragon)for(const x of [-11,0,11])at(x,-28,.58,()=>path('M-9 0 Q0 -26 9 0Z',gold,s,2));
     }
     if(hood){cloud(0,-23,1.12);path('M-18 -19 Q0 -34 18 -19 Q0 -2 -18 -19Z',b,s,2)}
    }
@@ -110,6 +108,15 @@ function couture(c,id,worn=false){
    if(id==='cowboy-vest')path('M-12 -21 L0 -4 L13 -21 Q0 -15 -12 -21Z',rose);
    if(!vest&&!dress&&id!=='trench-coat')ribbon(0,-13,.31,b,s)
   }
+ }else if(id==='penguin-hat'){
+  ink='#293e58';
+  path('M-42 23 Q-46 -32 -3 -34 Q42 -37 42 23 Q38 33 29 27 Q0 14 -29 27 Q-38 33 -42 23Z','#416684');
+  path('M-33 13 C-35 -10 -20 -32 0 -16 C20 -32 35 -10 33 13 Q0 7 -33 13Z',cream,null);
+  pair(()=>{dot(15,-5,3.4,ink,null,4.7);dot(14,-7,1.2);dot(24,3,5,'#f9a1a1',null,2.7)});
+  path('M-9 1 Q0 -7 9 1 Q0 14 -9 1Z',gold,'#ae5931',1.9);
+  path('M-40 12 Q0 4 40 12 Q46 20 39 24 Q0 17 -39 24 Q-46 20 -40 12Z','#93dbe6');
+  for(let x=-33;x<=33;x+=6)line('M'+x+' '+(12+x*x/320)+' l-1 5','#538699',1.5);
+  shine(27,-22,.88)
  }else if(id==='dino-hood')dino();
  else if(id==='cowboy-hat'){
   ink='#693830';
@@ -139,7 +146,11 @@ function couture(c,id,worn=false){
   if(id==='star-clip'){brooch(-4,-3,1.6);shine(27,-24,1.1,gold);shine(33,-15,.5,rose)}
   else{path('M0 12 Q19 -33 40 -23 Q36 3 0 12Z',mint);daisy(-9,-5,1.65);daisy(22,8,.85)}
  }else if(id==='butterfly-headband'||id==='photo-bunny'){
-  ink='#733f69';line('M-39 34 C-39 -9 39 -9 39 34',ink,10);line('M-39 34 C-39 -9 39 -9 39 34','#f4a5bf',5);
+  ink='#733f69';if(worn){
+    for(const [color,w] of [[ink,8],['#f4a5bf',4]])line('M-41 29 C-39 -10 39 -10 41 29',color,w);
+    pair(()=>dot(41,29,4.4,'#ffd279',ink));
+    c.scale(.79,.79);c.translate(0,-4)
+  }else {line('M-39 34 C-39 -9 39 -9 39 34',ink,10);line('M-39 34 C-39 -9 39 -9 39 34','#f4a5bf',5);}
   if(id==='photo-bunny'){pair(()=>{path('M6 1 C3 -56 41 -54 29 -17 L21 6Z','#fff9ea');path('M11 -4 Q14 -35 23 -34 Q29 -30 17 -3Z','#ffb4bc',null)});ribbon(20,7,.48)}
   else{pair(()=>{path('M2 1 C9 -31 50 -48 39 -14 Q37 -2 25 0 C48 13 19 32 2 6Z','#ce9deb');path('M8 -1 Q23 -26 33 -23 Q32 -10 8 -1Z','#ffb7cf',ink,1.4);dot(21,8,5,'#fa85ae');shine(27,-17,.8);line('M1 -7 Q3 -24 12 -27',ink,2)});dot(0,0,5,gold,ink,12)}
  }else if(id.endsWith('shades')||id==='star-glasses'){

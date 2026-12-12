@@ -1,0 +1,89 @@
+'use strict';
+const pastAnswers=[
+'print(sum(records) / len(records))','print(max(prices) - min(prices))','print(sorted(crystals)[len(crystals)//2])',
+'count = 0\nfor weight in weights:\n    if weight >= 10:\n        count += 1\nprint(count)',
+'picked = [p for p in prices if p <= 1200]\nprint(sum(picked) / len(picked))',
+'selected = [s for s in scores if s >= 15 and s % 2 == 0]\nprint(sum(selected) / len(selected))',
+'print(len(labels))','print(rows[1][1])','print(values.count(None))','print(sorted(scores)[0])',
+'values = [row[1] for row in rows]\nprint(sum(values) / len(values))',
+'valid = [v for v in values if v is not None]\nprint(sum(valid) / len(valid))',
+'print(values.count(None))','print(sorted(numbers)[len(numbers)//2])',
+'print(sum(group_a)/len(group_a) - sum(group_b)/len(group_b))','print(rates[-1] - rates[0])',
+'print(sum(visitors[-3:]) / 3)','print(visitors[-1] + (visitors[-1] - visitors[-2]))'
+];
+const syntaxNotes=[
+ [/\bprint\(/,'print(값)은 괄호 안을 계산한 결과를 화면에 보여 줘요.'],
+ [/\blen\(/,'len(목록)은 원소 개수를 세요. 마지막 위치는 개수에서 1을 뺀 값이에요.'],
+ [/\bsum\(/,'sum(목록)은 숫자를 모두 더해요. 합계를 개수로 나누면 평균이 돼요.'],
+ [/\b(?:max|min)\(/,'max는 가장 큰 값, min은 가장 작은 값을 꺼내요.'],
+ [/\bsorted\(/,'sorted(목록)은 원래 목록을 유지하고 정렬된 새 목록을 만들어요.'],
+ [/\.count\(/,'.count(값)은 그 값이 몇 번 등장하는지 세요.'],
+ [/\bNone\b/,'None은 값이 없다는 뜻이에요. is not None으로 값이 있는 항목만 남겨요.'],
+ [/\[-?\d/,'대괄호 안 숫자는 위치예요. [0]은 첫 번째, [-1]은 마지막이에요.'],
+ [/\[[^\]]*:[^\]]*\]/,'[시작:끝]은 시작 위치부터 끝 위치 바로 앞까지 잘라요.'],
+ [/\bfor .+ in /,'for 변수 in 목록은 원소를 하나씩 변수에 담아 같은 계산을 반복해요.'],
+ [/\bif\b/,'if 뒤의 조건이 참일 때만 해당 부분을 실행하거나 항목을 골라요.'],
+ [/\bwhile\b/,'while은 조건이 참인 동안 들여쓴 코드를 반복해요.'],
+ [/\bdef /,'def로 계산을 함수에 담고, return으로 결과를 호출한 곳에 돌려줘요.'],
+ [/\bint\(/,'int는 정수로 변환해요. 예를 들어 int("7")은 숫자 7이에요.'],
+ [/%/,'%는 나머지를 구해요. 7 % 2는 1이에요.'],
+ [/\/\//,'//는 나눈 결과를 내림해요. 7 // 2는 3이에요.'],
+ [/\+=/,'x += 1은 x에 1을 더한 뒤 다시 x에 저장해요.'],
+ [/\bimport /,'import는 파이썬에 필요한 도구를 불러와요. as 뒤에는 짧은 이름을 붙여요.'],
+ [/\.groupby\(/,'groupby는 같은 값을 가진 행을 묶어 모둠별 계산을 준비해요.'],
+ [/\.mean\(/,'.mean()은 고른 숫자들의 산술평균을 구해요.'],
+ [/\bclass /,'class는 객체의 속성과 동작을 정의해요. self는 작업 중인 객체를 가리켜요.'],
+ [/\bwith open/,'with open으로 파일을 열면 들여쓰기 구간이 끝날 때 자동으로 닫혀요.']
+];
+function solutionKey(id){return key+'.passed.'+nickname+'.'+id;}
+function reviewEntry(parent,q,label,id,draft,passed,explanation){
+ const el=node('details','','journal-entry');
+ el.append(node('summary',label+' · '+q.title));parent.append(el);
+ function fill(){
+  if(el.children.length>1)return;
+  const example=[q.setup,q.solution].filter(Boolean).join('\n');
+  const original=[q.setup,q.code].filter(Boolean).join('\n');
+  el.append(node('p',q.story),node('strong','문제 코드'),node('pre',original||'# 준비 코드 없이 직접 시작하는 문제예요.'));
+  const submitted=read(solutionKey(id)),saved=read(draft);
+  el.append(node('strong',submitted?'내가 통과한 코드':'내가 작성한 코드'));
+  if(submitted)el.append(node('pre',submitted));
+  else if(saved){el.append(node('small','이 브라우저에 마지막으로 저장한 코드'),node('pre',[q.setup,saved].filter(Boolean).join('\n')));}
+  else el.append(node('p','이 브라우저에 남아 있는 작성 코드가 없어요.'));
+  if(!passed)return;
+  el.append(node('strong','모범 풀이 · 전체 코드'),node('pre',example),node('strong','정답'),node('pre',String(q.answer)),node('strong','풀이 문법'));
+  const notes=node('ul');
+  const tips=[explanation,q.id?q.hints?.at(-1):null,...syntaxNotes.filter(([rx])=>rx.test(example)).map(([,tip])=>tip)];
+  for(const tip of new Set(tips.filter(Boolean)))notes.append(node('li',tip));
+  el.append(notes);
+ }
+ el.addEventListener('toggle',()=>{if(el.open)fill()});
+}
+function showReviews(){
+ show('코드 복습','내 퀘스트 기록','문제를 펼치면 준비 코드부터 풀이 문법까지 볼 수 있어요. 직접 작성한 코드는 이 브라우저에 저장돼요.');
+ const list=node('div','','quest-journal'),filter=node('input','','review-search');
+ filter.placeholder='마을, 주제, 문제 이름으로 찾기';filter.setAttribute('aria-label',filter.placeholder);
+ const empty=node('p','일치하는 기록이 없어요.');empty.hidden=true;
+ const entries=[];
+ function add(q,label,id,draft,passed,tip){
+  reviewEntry(list,q,label,id,draft,passed,tip);entries.push([list.lastElementChild,[label,q.title,q.story].join(' ').toLowerCase()]);
+ }
+ for(let i=47;i>=0;i--){
+  const solved=state.qs[i]>=2;
+  if(!solved&&i!==state.zone&&state.qs[i]!==1)continue;
+  const q=zones[i];
+  add(q,(solved?'완료':'진행 중')+' · '+q.name+' · '+advanced.names[q.chapter],i,key+'.v2.code.'+i,solved,bookNotes[q.chapter][i%6]+' '+q.hints[0]);
+ }
+ const ids=new Set(state.advancedClaims||[]);
+ for(let i=0;i<8;i++){const q=advanced.next(state,i);if(q&&read(solutionKey(q.id)))ids.add(q.id);}
+ for(const id of [...ids].reverse()){
+  const q=advanced.quest(id);if(q)add(q,advanced.names[q.stage]+' 심화 · '+(q.round+1)+'회차',id,key+'.advanced.'+id,true,q.round?'마지막 print에서 괄호 안의 값을 먼저 구한 뒤 문제의 추가 계산을 적용해요.':'');
+ }
+ for(const old of state.legacyReview||[]){
+  const z=oldQuestList[old.i];if(!z)continue;
+  const setup=z.code.split('\n').slice(0,old.i===14?2:1).join('\n');
+  add({...z,...old,setup:'',solution:setup+'\n'+pastAnswers[old.i]},'이전 원정 · '+z.name,'legacy'+old.i,key+'.code.'+old.i,true,z.hints?.[0]);
+ }
+ filter.oninput=()=>{let count=0;for(const [el,text] of entries){el.hidden=!text.includes(filter.value.trim().toLowerCase());if(!el.hidden)count++;}empty.hidden=count>0;};
+ empty.hidden=!!entries.length;
+ ui.panel.append(filter,node('p','기록 '+entries.length+'개'),empty,list);
+}

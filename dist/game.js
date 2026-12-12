@@ -48,7 +48,8 @@ function status(){
  ui['skill-select'].value=unlocked.some(skill=>skill.id===chosen)?chosen:(unlocked.at(-1)?.id||'');
  ui['skill-select'].disabled=ui.attack.disabled=document.getElementById('basic-attack').disabled=!unlocked.length;
  ui['skill-tip'].textContent=unlocked.length?'Ctrl 기본 공격 · F 선택 스킬 · 숫자 1~'+unlocked.length+'로 선택 · 몬스터 코인과 장비 획득':'Lv. 1부터 Ctrl 기본 공격이 열려요.';
- ui.avatar.textContent=({rabbit:'🐰',tiger:'🐯',lion:'🦁',fox:'🦊',bear:'🐻',cat:'🐱'})[state.animal]||'🐰';
+ paintedWorld.portrait(ui.avatar,state.animal,state.equipped);
+
  ui.xp.value=state.finale?90:xp%90;ui.xp.title='누적 '+xp+' XP';ui.health.setAttribute('aria-valuenow',px.hp);ui.health.dataset.danger=String(px.hp===1);
  ui.health.setAttribute('aria-valuetext','하트 3개 중 '+px.hp+'개 남음');
  ui.health.querySelectorAll('.heart').forEach((heart,n)=>heart.classList.toggle('empty',n>=px.hp));
@@ -313,38 +314,7 @@ async function openOmok(){
  }await update();clearInterval(omokTimer);omokTimer=setInterval(()=>{if(ui.modal.open&&ui.panel.contains(area)&&!document.hidden)void update();else {clearInterval(omokTimer);omokTimer=null;}},2200);
 }
 ui.friends.addEventListener('click',()=>void openFriends());ui.board.addEventListener('click',()=>void openBoard());
-function questJournal(){
- show('코드 복습','내 퀘스트 기록','완료한 퀘스트의 문제, 내가 저장한 코드와 풀이 예시를 다시 볼 수 있어요.');
- const list=node('div','','quest-journal');
- for(const old of state.legacyReview||[]){
-  const entry=node('details','','journal-entry');entry.append(node('summary','이전 버전 · '+old.title),node('p',old.story),node('p','당시 목표 답: '+old.answer));
-  const code=read(key+'.code.'+old.i);if(code)entry.append(node('strong','당시 저장한 코드'),node('pre',code));
-  list.append(entry);
- }
- for(let i=0;i<zones.length;i++){
-  if(advanced.isDungeon(i)||state.qs[i]!==3&&state.qs[i]!==2&&i!==state.zone)continue;
-  if(state.qs[i]>=2&&state.legacyReview?.some(old=>old.i===i))continue;
-  const z=zones[i],entry=node('details','','journal-entry'),heading=node('summary',z.name+' · '+(state.qs[i]>=2?'완료':'진행 중'));
-  entry.append(heading,node('p',z.title+' · '+z.story),node('strong','수정되지 않는 문제 데이터'),node('pre',z.setup||''));
-  const saved=read(key+'.v2.code.'+i);
-  if(saved)entry.append(node('strong','내가 작성한 코드'),node('pre',saved));
-  if(state.qs[i]>=2){entry.append(node('p','목표 답: '+z.answer));if(z.solution)entry.append(node('strong','풀이 예시'),node('pre',z.solution));}
-  list.append(entry);
- }
- for(let stage=0;stage<advanced.stageCount;stage++){
-  const records=(state.advancedClaims||[]).map(advanced.quest).filter(p=>p?.stage===stage);
-  if(!records.length)continue;
-  const group=node('details','','journal-entry');group.append(node('summary',advanced.names[stage]+' 심화 · '+records.length+'문제 완료'));
-  group.addEventListener('toggle',()=>{if(!group.open||group.children.length>1)return;for(const q of records){
-    const item=node('details','','journal-entry');item.append(node('summary',q.title),node('p',q.story),node('pre',q.setup));
-    const saved=read(key+'.advanced.'+q.id);if(saved)item.append(node('strong','이 기기에서 작성한 코드'),node('pre',saved));
-    item.append(node('strong','풀이 예시'),node('pre',q.solution),node('p','목표 답: '+q.answer));group.append(item);
-  }});
-  list.append(group);
- }
- if(!list.children.length)list.append(node('p','첫 퀘스트를 시작하면 여기에 기록이 나타나요.'));
- ui.panel.append(list);
-}
+function questJournal(){showReviews();}
 ui.quests.addEventListener('click',questJournal);
 function map(){
  if(ui.modal.open){hide();return;}
@@ -395,11 +365,22 @@ const animalNames={rabbit:'토끼',tiger:'호랑이',lion:'사자',fox:'여우',
 function chooseCharacter(){
  show('나의 원정대','함께 떠날 동물을 골라 주세요','어떤 동물이든 같은 퀘스트를 즐길 수 있어요. 나중에 상점에서 옷과 액세서리를 꾸밀 수 있어요.');
  const grid=node('div','','animal-grid');
- const icons={rabbit:'🐰',tiger:'🐯',lion:'🦁',fox:'🦊',bear:'🐻',cat:'🐱'};
- for(const [id,name] of Object.entries(animalNames))grid.append(action(icons[id]+'\n'+name,()=>{chooseAnimal(state,id);commit();ui.close.hidden=false;ui.modal.close();status();flash(name+'와 함께 모험 시작!',3000);},'animal-choice'));
+ for(const [id,name] of Object.entries(animalNames)){
+  const pic=node('canvas');pic.width=pic.height=112;paintedWorld.portrait(pic,id,{});
+  const b=action(name,()=>{chooseAnimal(state,id);commit();ui.close.hidden=false;ui.modal.close();status();flash(name+'와 함께 모험 시작!',3000);},'animal-choice');b.prepend(pic);grid.append(b);
+ }
  ui.panel.append(grid);ui.close.hidden=true;
 }
 const slotNames={outfit:'옷',weapon:'무기',accessory:'액세서리',head:'모자',charm:'머리 위 효과'};
+function animateKeycap(model,equipment){
+ const tick=t=>{
+  if(!ui.modal.open||!model.isConnected)return;
+  const wear=equipment();
+  if(wear.charm==='enter-key')paintedWorld.previewAvatar(model,state.animal,wear,{time:t});
+  requestAnimationFrame(tick);
+ };
+ requestAnimationFrame(tick);
+}
 function openShop(initialPreview=null,special=false){
  if(state.animal===null)return;
  show(special?'마을의 한정 상점':'꾸미기 상점',special?'2026 스페셜 상점':'원정대 아이템 상점',special?'올해의 화제 아이템을 모았어요. 그림을 누르면 내 캐릭터에서 미리 볼 수 있어요. 왁뿌볼은 장난감 무기, 나머지는 머리 위 효과예요.':'아래 아이템 그림을 누르면 내 캐릭터에게 무료로 입혀볼 수 있어요. 구입하면 바로 착용되고, 장비창에서 다시 바꿀 수 있어요.');
@@ -443,9 +424,9 @@ function openShop(initialPreview=null,special=false){
   const thumb=node('canvas');thumb.width=110;thumb.height=110;thumb.setAttribute('aria-hidden','true');
   card.append(thumb);
   paintedWorld.itemIcon(thumb,item.id);
-  card.addEventListener('click',()=>{previewId=item.id;updatePreview();});list.append(card);
+  card.addEventListener('click',()=>{previewId=item.id;updatePreview();fitting.scrollIntoView({block:'nearest'});});list.append(card);
  }
- updateCategory();updatePreview();
+ updateCategory();updatePreview();animateKeycap(model,()=>outfitFor(previewId));
  repaintWardrobe=()=>{
   if(!ui.panel.contains(model))return;
   paintedWorld.previewAvatar(model,state.animal,outfitFor(previewId));
@@ -461,13 +442,13 @@ function openEquipment(){
  info.append(node('strong','내 캐릭터'));
  for(const slot of ['outfit','weapon','accessory','head','charm'])info.append(node('p',slotNames[slot]+': '+(shopItems.find(item=>item.id===state.equipped[slot])?.name||(slot==='outfit'?'기본':'없음'))));
  fitting.append(model,info);ui.panel.append(fitting);
- stable();if(!state.owned.length){ui.panel.append(node('p','아직 구매한 아이템이 없어요. 상점에서 아이템을 골라 보세요.'));ui.panel.append(action('상점 보기',()=>openShop()));return;}
+ animateKeycap(model,()=>state.equipped);stable();if(!state.owned.length){ui.panel.append(node('p','아직 구매한 아이템이 없어요. 상점에서 아이템을 골라 보세요.'));ui.panel.append(action('상점 보기',()=>openShop()));return;}
  const list=node('div','','equipment-grid');
  for(const id of new Set(state.owned)){
   const item=shopItems.find(entry=>entry.id===id);if(!item)continue;
   const card=node('div','','equipment-item'),thumb=node('canvas');card.dataset.itemId=item.id;thumb.width=94;thumb.height=94;thumb.setAttribute('role','img');thumb.setAttribute('aria-label',item.name+' 이미지');paintedWorld.itemIcon(thumb,item.id);
   const wearing=state.equipped[item.slot]===item.id;
-  const button=action(wearing?'벗기':'착용하기',()=>{if(!equip(state,id))return;commit();chime(620);openEquipment();});
+  const button=action(wearing?'벗기':'착용하기',()=>{if(!equip(state,id))return;commit();status();chime(620);openEquipment();});
   card.append(thumb,node('strong',item.name+' ×'+state.owned.filter(v=>v===id).length),button,action('판매 · '+Math.floor(item.price/2)+'코인',()=>confirmTrade(item,'sell'),'secondary'),action('버리기',()=>confirmTrade(item,'discard'),'secondary'));list.append(card);
  }
  ui.panel.append(list,action('상점으로 가기',()=>openShop()));
@@ -643,8 +624,8 @@ function notebook(i,extra){
    }
    if(m.type==='plot'&&typeof m.src==='string'&&/^[A-Za-z0-9+/=]+$/.test(m.src)){const img=node('img');img.alt='코드로 만든 그래프';img.src='data:image/png;base64,'+m.src;res.after(img);img.style.maxWidth='100%';}
    if(m.type==='done'){
-    if(extra&&advanced.validAnswer(out,z.answer)){clearTimeout(timer);label.textContent='정답을 확인했어요.';advancedSolved(z,code,out,editor,run);}
-    else if(!extra&&checkQuest(state,i,out)){commit();status();chime(650);clearTimeout(timer);showCorrectAnswer(i,code,out,editor,run);}
+    if(extra&&advanced.validAnswer(out,z.answer)){clearTimeout(timer);label.textContent='정답을 확인했어요.';save(solutionKey(z.id),code);advancedSolved(z,code,out,editor,run);}
+    else if(!extra&&checkQuest(state,i,out)){save(solutionKey(i),code);commit();status();chime(650);clearTimeout(timer);showCorrectAnswer(i,code,out,editor,run);}
     else finish('모모: 코드는 잘 실행됐어요. 마지막 숫자가 우리가 찾던 값인지 같이 확인해봐요.');
    }
   };
