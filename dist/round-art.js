@@ -535,6 +535,7 @@ function draw(c,o){
  }
  if(z.village&&o.home?.zone===i){drawLandmark(c,o.home.x,389,o.home);tag(c,o.owner+'의 집',o.home.x,135);}
  z.platforms.forEach(([x,y,w])=>platform(c,P,x,y,w,i));
+ if(z.village&&typeof hotStore==='function')hotStore(c,hotSpot(i,o.home),389,t);
  if(z.village){for(const [x,kind,label] of [[925,'omok','오목'],[1080,'ranking','랭킹'],[1250,'photo','사진관']]){townStation(c,x,389,kind,t);tag(c,label,x,kind==='photo'?266:282);}}
  z.items.forEach(([x,y],n)=>{if(q!==0&&!(s.bags[i]&(1<<n)))trinket(c,x,y,i,t);});
  z.foes.forEach((e,n)=>{if(!o.defeated?.has(n)){const fx=enemyX(e,t);slime(c,fx,389,i,t);const hp=o.foeHP?.[n]??1,max=Math.max(1,Math.ceil(1+i/3));rounded(c,fx-18,348,36,5,3,'#fff5dd','#536e5a');rounded(c,fx-16,349,32*Math.max(0,hp/max),3,2,'#e88894');}});

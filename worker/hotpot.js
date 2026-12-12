@@ -1,0 +1,77 @@
+// One revision per table. A D1 batch commits the shared pot and payment together.
+async function hotpotApi(db,user,input){
+ const {op,id}=input, t=now(), s=stateOf(user);
+ if(!villageZone(s.zone)&&op!=='leave')return bad('마을에서 입장해 주세요.',403);
+ const {results}=await db.prepare('SELECT * FROM hotpot_tables ORDER BY id').all();
+ const tables=results.map(row=>{
+  let m=JSON.parse(row.meal);
+  m.seats=m.seats.filter(a=>a.until>t);
+  if(!m.seats.length)m={seats:[],soups:[],food:[],note:''};
+  return {...row,m};
+ });
+ const mine=tables.find(r=>r.m.seats.some(a=>a.uid===user.id));
+ function reply(){
+  return json({time:t,coins:s.coins,version:s.inventoryVersion||0,tables:tables.map(r=>{
+   const seated=r.m.seats.some(a=>a.uid===user.id);
+   return {id:r.id,seats:r.m.seats.map(({uid,name,animal,equipped})=>({name,animal,me:uid===user.id,equipped})),soups:r.m.soups,...(seated?{food:r.m.food,note:r.m.note,event:r.m.event}: {})};
+  })});
+ }
+ if(op==='list'||(!mine&&op==='leave'))return reply();
+ const row=tables.find(r=>r.id===id);
+ if(!row)return bad('테이블을 골라 주세요.');
+ const m=row.m;
+ let cost=0;
+ if(op==='join'){
+  if(mine)return mine===row?reply():bad('먼저 원래 자리에서 일어나 주세요.',409);
+  if(m.seats.length>=4)return bad('네 자리가 모두 찼어요.',409);
+  m.seats.push({uid:user.id,name:user.nickname,animal:s.animal,equipped:s.equipped,until:t+120000});
+  m.note=user.nickname+'님이 앉았어요.';
+ }else{
+  if(mine!==row)return bad('테이블에서 자리를 다시 골라 주세요.',409);
+  const seat=m.seats.find(a=>a.uid===user.id);
+  if(op==='poll'&&seat.until>t+80000)return reply();
+  seat.until=t+120000;
+  const idx=(n,list)=>Number.isInteger(n)&&n>=0&&n<list.length;
+  if(op==='leave'){
+   m.seats=m.seats.filter(a=>a.uid!==user.id);
+   if(!m.seats.length)Object.assign(m,{soups:[],food:[],event:null,note:''});
+   else m.note=user.nickname+'님이 일어났어요.';
+  }else if(op==='pot'){
+   const soups=input.soups;
+   if(m.soups.length||m.seats[0]!==seat)return bad('첫 손님이 냄비를 주문할 수 있어요.',409);
+   if(!Array.isArray(soups)||![1,2,4].includes(soups.length)||!soups.every(i=>idx(i,hotMenu.soups)))return bad('모든 칸의 육수를 골라 주세요.');
+   m.soups=soups;cost=soups.length;m.note=user.nickname+'님이 육수를 부었어요.';
+  }else if(op==='add'){
+   const {dish,part}=input;
+   if(!idx(dish,hotMenu.dishes)||!idx(part,m.soups))return bad('재료와 넣을 칸을 확인해 주세요.');
+   if(m.food.filter(f=>f.part===part).length>=4)return bad('이 칸은 가득 찼어요. 먼저 한 접시를 비워 주세요.');
+   const [name,price]=hotMenu.dishes[dish];cost=price;
+   m.food.push({key:crypto.randomUUID(),dish,part,ready:t+4000,left:4});
+   m.note=user.nickname+'님이 '+name+' 한 접시를 넣었어요.';
+  }else if(op==='eat'){
+   const f=m.food.find(f=>f.key===input.key);
+   if(!f||t<f.ready)return bad('아직 익지 않았거나 다 먹은 재료예요.',409);
+   if(--f.left===0)m.food=m.food.filter(a=>a!==f);
+   m.note=user.nickname+'님이 '+hotMenu.dishes[f.dish][0]+' 한입!';m.event={name:user.nickname,at:t,dish:f.dish};
+  }else if(op==='tea'){
+   m.note=user.nickname+'님이 따뜻한 차 한 모금!';m.event={name:user.nickname,at:t,dish:-1};
+  }else if(op!=='poll')return bad('메뉴를 확인해 주세요.');
+ }
+ if(cost){
+  if(input.version!==(s.inventoryVersion||0))return bad('잔액이 바뀌었어요. 다시 확인해 주세요.',409);
+  if(s.coins<cost)return bad('코인이 부족해요.',409);
+  s.coins-=cost;s.inventoryVersion=input.version+1;
+ }
+ const stamp=crypto.randomUUID();
+ let sql='UPDATE hotpot_tables SET meal=?,revision=? WHERE id=? AND revision=?';
+ const args=[JSON.stringify(m),stamp,id,row.revision];
+ if(op==='join'){
+  sql+=" AND NOT EXISTS(SELECT 1 FROM hotpot_tables h,json_each(h.meal,'$.seats') a WHERE json_extract(a.value,'$.uid')=? AND json_extract(a.value,'$.until')>?)";
+  args.push(user.id,t);
+ }
+ if(cost){sql+=' AND EXISTS(SELECT 1 FROM players WHERE id=? AND state_json=?)';args.push(user.id,user.state_json);}
+ const write=db.prepare(sql).bind(...args);
+ const saved=cost?await db.batch([write,db.prepare('UPDATE players SET state_json=? WHERE id=? AND EXISTS(SELECT 1 FROM hotpot_tables WHERE id=? AND revision=?)').bind(JSON.stringify(s),user.id,id,stamp)]):[await write.run()];
+ if(saved.some(q=>q.meta.changes!==1))return bad('테이블이 바뀌었어요. 확인 후 다시 눌러 주세요.',409);
+ return reply();
+}

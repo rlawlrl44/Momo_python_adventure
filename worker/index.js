@@ -106,6 +106,7 @@ async function api(request, env, url) {
   }
   const user = await identity(request,db);
   if (!user) return bad(request.headers.get('oai-authenticated-user-id')?'닉네임을 먼저 정해 주세요.':'ChatGPT 로그인이 필요해요.',request.headers.get('oai-authenticated-user-id')?404:401);
+  if(url.pathname==='/api/hotpot'&&request.method==='POST')return hotpotApi(db,user,await bodyJSON(request));
   if(url.pathname==='/api/estate')return request.method==='GET'?json(await townInfo(db,user)):homeApi(db,user,await bodyJSON(request));
   if(url.pathname==='/api/event'&&request.method==='POST')return eventApi(db,user,await bodyJSON(request));
   if(url.pathname==='/api/scores'){

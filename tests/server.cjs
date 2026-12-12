@@ -9,6 +9,7 @@ db.exec(readFileSync('drizzle/0003_adventure.sql','utf8'));
 db.exec(readFileSync('drizzle/0004_chat_expiry.sql','utf8').replaceAll('--> statement-breakpoint',''));
 db.exec(readFileSync('drizzle/0005_ground.sql','utf8'));
 db.exec(readFileSync('drizzle/0006_town.sql','utf8'));
+db.exec(readFileSync('drizzle/0007_hotpot.sql','utf8'));
 const d1={async batch(items){const out=[];for(const q of items)out.push(await q.run());return out;},prepare(sql){let args=[];return {bind(...values){args=values;return this;},async first(){return db.prepare(sql).get(...args)||null;},async all(){return {results:db.prepare(sql).all(...args)};},async run(){const result=db.prepare(sql).run(...args);return {meta:{changes:Number(result.changes)}};}};}};
 const origin='http://localhost:4173';
 async function run(){
@@ -222,6 +223,47 @@ async function run(){
   assert.equal(notice.status,200,path);
   assert.match(notice.data,/license|copyright/i,path);
  }
+ const diners=['guest-a','guest-b','guest-c','guest-d','guest-e'];
+ const dine=(n,op,more={})=>call('/api/hotpot','POST',{op,id:1,...more},diners[n]);
+ for(const [i,who] of diners.entries()){
+  assert.equal((await call('/api/profile','POST',{nickname:'식객'+i,progress:{...progress,coins:0}},who)).status,200);
+  db.prepare("UPDATE players SET state_json=json_set(state_json,'$.coins',?) WHERE auth_user_id=?").run(i===3?0:20,who);
+ }
+ assert.equal((await dine(0,'list')).data.tables.length,6);
+ const joins=await Promise.all(diners.map((_,i)=>dine(i,'join')));
+ assert.equal(joins.filter(x=>x.status===200).length,1);
+ for(let i=1;i<4;i++)assert.equal((await dine(i,'join')).status,200);
+ assert.equal((await dine(4,'join')).status,409);
+ assert.equal((await dine(3,'tea')).data.coins,0);
+ assert.equal((await dine(2,'join',{id:2})).status,409);
+ assert.equal((await dine(1,'pot',{soups:[0],version:0})).status,409);
+ assert.equal((await dine(0,'pot',{soups:[0,1,2],version:0})).status,400);
+ assert.equal((await dine(0,'pot',{soups:[0,1,2,3],version:0})).data.coins,16);
+ assert.equal((await dine(3,'add',{part:0,dish:2,version:0})).status,409);
+ assert.equal((await dine(1,'add',{part:4,dish:3,version:0})).status,400);
+ const pair=await Promise.all([1,2].map(()=>dine(1,'add',{part:2,dish:0,version:0})));
+ assert.equal(pair.filter(v=>v.status===200).length,1);
+ const order=(await dine(1,'poll')).data;
+ assert.equal(order.coins,17);assert.equal(order.tables[0].food.length,1);
+ assert.equal(order.tables[0].seats.length,4);
+ assert.equal(order.tables[0].seats[1].me,true);
+ assert.equal(order.tables[0].seats[0].uid,undefined);
+ assert.equal((await dine(1,'add',{part:2,dish:0,version:0})).status,409);
+ const bite={key:order.tables[0].food[0].key};
+ assert.equal((await dine(2,'eat',bite)).status,409);
+ db.exec("UPDATE hotpot_tables SET meal=json_set(meal,'$.food[0].ready',0) WHERE id=1");
+ for(let i=0;i<4;i++)assert.equal((await dine(i,'eat',bite)).status,200);
+ assert.equal((await dine(1,'eat',bite)).status,409);
+ assert.equal((await dine(2,'poll')).data.coins,20);
+ for(let i=0;i<4;i++)await dine(i,'leave');
+ assert.deepEqual((await dine(4,'join')).data.tables[0].soups,[]);
+ for(const [version,soups] of [[0,[0]],[1,[1,2]]]){
+  assert.equal((await dine(4,'pot',{version,soups})).status,200);
+  await dine(4,'leave');await dine(4,'join');
+ }
+ db.exec("UPDATE hotpot_tables SET meal=json_set(meal,'$.seats[0].until',0) WHERE id=1");
+ assert.equal((await dine(4,'list')).data.tables[0].seats.length,0);
+ console.log('Hotpot seating, concurrent orders, broth partitions, debit, cooking and shared portions passed.');
  console.log('Identity, one-time rewards, map and friend chat, ranking, Omok and deterministic equipment drops verified.');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});
