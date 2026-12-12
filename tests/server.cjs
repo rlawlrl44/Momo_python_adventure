@@ -296,5 +296,43 @@ async function run(){
  assert.deepEqual(meal(),cleared);
  console.log('Hotpot seating, concurrent orders, broth partitions, debit, cooking and shared portions passed.');
  console.log('Identity, one-time rewards, map and friend chat, ranking, Omok and deterministic equipment drops verified.');
+ const rings=require('../dist/ring-rules.js'),world=require('../dist/world.js');
+ for(const id of rings.ids)assert(!world.shopItems.some(item=>item.id===id));
+ for(const [qty,price] of [[1,20],[3,50],[8,100]]){
+  const account='arc'+qty;
+  const post=(op,args={})=>call('/api/arcade','POST',{zone:0,op,version:0,...args},account);
+  const profile=await call('/api/profile','POST',{nickname:account,progress:{...progress,coins:price+120,rings:rings.ids,tickets:999,equipped:{keyring:'mini-0'}}},account);
+  assert.deepEqual(profile.data.progress.rings,[]);assert.equal(profile.data.progress.tickets,0);
+  assert.equal((await post('capsule')).status,409);
+  await call('/api/presence','POST',{zone:0,x:1000},account);
+  assert.equal((await post('tickets',{quantity:9})).status,400);
+  const paid=await post('tickets',{quantity:qty});assert.equal(paid.data.coins,120);assert.equal(paid.data.tickets,qty);
+  assert.equal((await post('tickets',{quantity:qty})).status,409);
+  assert.equal((await call('/api/me','GET',null,account)).data.progress.tickets,qty);
+  let version=1;
+  for(let j=0;j<qty;j++){
+   const miss=qty===1;
+   const got=await post('grab',{version:version++,elapsed:miss?390:130});
+   assert.equal(got.status,200);assert.equal(got.data.tickets,qty-j-1);assert.equal(got.data.coins,120);
+   if(miss)assert.equal(got.data.prize,null);else assert(rings.prizes('claw').includes(got.data.prize));
+   if(qty===8)assert.equal(got.data.rings.length,j+1);
+  }
+  assert.equal((await post('grab',{version,elapsed:130})).status,400);
+  for(let j=0;j<4;j++){
+   const roll=await post('capsule',{version:version++});
+   assert.equal(roll.data.coins,90-j*30);assert(rings.prizes('capsule').includes(roll.data.prize));
+   assert.equal(roll.data.rings.filter(id=>rings.prizes('capsule').includes(id)).length,j+1);
+  }
+  assert.equal((await post('capsule',{version})).status,400);
+  if(qty===1)assert.equal((await post('tickets',{version,quantity:1})).status,409);
+  const p=(await call('/api/me','GET',null,account)).data.progress;
+  const worn=await call('/api/progress','PUT',{progress:{...p,rings:rings.ids,tickets:990,equipped:{keyring:'mini-1'}}},account);
+  assert.deepEqual(worn.data.progress.rings,p.rings);assert.equal(worn.data.progress.tickets,0);
+  assert.equal(world.restoreProgress(worn.data.progress).equipped.keyring,'mini-1');
+  for(const op of ['sell','discard','pickup'])assert.equal((await call('/api/gear','POST',{op,item:'mini-1',version},account)).status,400);
+  const room=(await call('/api/room?zone=0','GET',null,account)).data;
+  assert.equal(room.players.find(a=>a.nickname===account).equipped.keyring,'mini-1');
+ }
+ console.log('Arcade prices, ticket persistence, misses, 12 collectibles, exclusivity and gear sync verified.');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

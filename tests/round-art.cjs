@@ -152,10 +152,10 @@ function verifyRoute(z,dt){
  for(const ledge of z.platforms)assert.ok(reachable.has(ledge),z.name+' unreachable '+ledge+' dt='+dt);
  for(const [x,y] of z.items)assert.ok(z.platforms.some(([a,h,w])=>h===y+25&&a+20<=x&&x<=a+w-20),z.name+' unsupported item');
  if(!z.village)return;
- for(const type of ['ranking','photo','omok','hotpot','npc','forest']){
+ for(const type of ['ranking','photo','omok','hotpot','npc','forest','capsule','claw']){
   const {social,dining,restaurantX}=z.floors;
   p.x=type==='hotpot'?restaurantX:type==='npc'?z.guideX:z.stops[type];
-  const level=type==='hotpot'?dining:['npc','forest'].includes(type)?389:social;
+  const level=type==='hotpot'?dining:['npc','forest','capsule','claw'].includes(type)?389:social;
   assert.ok([...reachable].some(([a,h,w])=>h===level&&p.x>=a+20&&p.x<=a+w-20));
   for(const y of [389,dining,social]){
    p.on=true;p.y=y;assert.equal(sim.nearby()?.type===type,y===level,z.name+' '+type);
@@ -183,7 +183,7 @@ for(const z of towns){
    const rect={left:10,top:151,width:width===650?414:960,height:width===650?293:460};
    const sim={active:()=>z,state:{zone},screenWidth:()=>width,cv:{getBoundingClientRect:()=>rect}};
    vm.runInNewContext(hitCode,sim);
-   for(const [type,x,y] of [['npc',z.guideX,350],['forest',z.stops.forest,345],['hotpot',z.floors.restaurantX,z.floors.dining-60],...['omok','photo','ranking'].map(k=>[k,z.stops[k],z.floors.social-30])]){
+   for(const [type,x,y] of [['npc',z.guideX,350],['forest',z.stops.forest,345],['capsule',z.stops.capsule,342],['claw',z.stops.claw,342],['hotpot',z.floors.restaurantX,z.floors.dining-60],...['omok','photo','ranking'].map(k=>[k,z.stops[k],z.floors.social-30])]){
     sim.camera=Math.min(z.span-width,Math.max(0,x-width/2));
     const click={clientX:rect.left+(x-sim.camera)*rect.width/width,clientY:rect.top+y*rect.height/460};
     assert.equal(sim.mapTarget(click)?.type,type);
@@ -227,3 +227,13 @@ for(const z of zones){
  }
 }
 console.log('Distinct coarse silhouettes and step spacing:',shapes.size);
+const mini=vm.runInNewContext(['ring-rules','arcade','animals','couture','round-art'].map(n=>readFileSync('dist/'+n+'.js','utf8')).join('\n')+';({toyArt,ringRules,paintedWorld});',{bossZones,bossMax,zones,Path2D:class{ellipse(){}}});
+for(const id of mini.ringRules.ids){
+ for(const bag of [null,'green-bag','cloud-bag','orange-satchel']){
+  for(const mount of [null,'horse','deer','fox']){
+   mini.paintedWorld.previewAvatar({width:210,height:185,getContext:()=>context},'rabbit',{keyring:id,bag,mount,feet:'mint-clogs',head:'moon-crown',glasses:'star-glasses'});
+  }
+ }
+}
+for(const v of towns)mini.paintedWorld.draw(context,{...view,z:v,i:v.chapter*6});
+console.log('192 keyring, bag and mount combinations and 8 arcade locations rendered.');

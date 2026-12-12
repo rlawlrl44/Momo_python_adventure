@@ -130,7 +130,7 @@ const shopItems=[
  {id:'narrow-shades',name:'날렵한 선글라스',slot:'glasses',price:24},{id:'heart-shades',name:'하트 선글라스',slot:'glasses',price:25},{id:'photo-bunny',name:'네컷 토끼 귀 소품',slot:'head',price:22},{id:'photo-mustache',name:'네컷 콧수염 소품',slot:'accessory',price:18},{id:'scarf-charm',name:'리본 스카프',slot:'accessory',price:20}
 ];
 const bossZones=zones.map((z,i)=>z.boss?i:null).filter(i=>i!==null),bossMax=i=>24+Math.floor(i/6)*12;
-const fresh=()=>({curriculumVersion:2,legacyReview:[],zone:0,qs:zones.map(()=>0),bags:zones.map(()=>0),crown:false,finale:false,bossDefeated:false,bossHP:24,bossHPs:{},bossWins:[],monsterDrops:[],animal:null,coins:0,owned:[],equipped:{outfit:null,head:null,accessory:null,weapon:null,charm:null},rewardClaims:[],advancedClaims:[],position:{x:103}});
+const fresh=()=>({rings:[],tickets:0,curriculumVersion:2,legacyReview:[],zone:0,qs:zones.map(()=>0),bags:zones.map(()=>0),crown:false,finale:false,bossDefeated:false,bossHP:24,bossHPs:{},bossWins:[],monsterDrops:[],animal:null,coins:0,owned:[],equipped:{outfit:null,head:null,accessory:null,weapon:null,charm:null},rewardClaims:[],advancedClaims:[],position:{x:103}});
 function canTravel(s,i){
  if(advancedRules.isDungeon(i))return advancedRules.unlocked(s,advancedRules.stageOf(i));
  return Number.isInteger(i)&&i>=0&&i<advancedRules.baseCount&&s.qs.slice(0,i).every(q=>q===3)&&bossZones.every(b=>i<=b||s.bossWins?.includes(b));
@@ -162,6 +162,10 @@ function restoreProgress(data){
  for(const slot of ['outfit','head','accessory','bag','glasses','feet','weapon','charm']){
   const id=slot==='feet'&&data.equipped?.accessory==='ugly-boots'?'ugly-boots':slot==='weapon'?(data.equipped?.weapon||data.equipped?.accessory==='star-wand'&&'star-wand'):(data.equipped?.[slot]||data.equipped?.accessory);s.equipped[slot]=s.owned.includes(id)&&shopItems.some(item=>item.id===id&&item.slot===slot)?id:null;
  }
+ const rules=typeof ringRules!=='undefined'?ringRules:typeof require==='function'?require('./ring-rules.js'):null;
+ s.tickets=data.tickets||0;
+ s.rings=rules?.clean(data.rings)||[];
+ if(s.rings.includes(data.equipped?.keyring))s.equipped.keyring=data.equipped.keyring;
  s.inventoryVersion=data.inventoryVersion||0;
  s.rides=data.rides===true||data.zone>=12&&data.zone<48||data.zone>=50||s.qs[12]>0;
  s.records=data.records||{};

@@ -87,7 +87,7 @@ function nearby(){
  if(state.zone>0)a.push(portalMarker(48,'back'));
  return a.filter(m=>Math.abs(px.x-m.x)<m.r&&(active().village?px.y===m.y:px.y>GROUND-75)).sort((x,y)=>Math.abs(px.x-x.x)-Math.abs(px.x-y.x))[0];
 }
-function hints(){const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({hotpot:'훠궈어때 · 무료 입장 ↑',house:'현관 · ↑',loot:'장비 줍기 · ↑',forest:active().eventHost+' · '+active().eventName+' · ↑',npc:active().npc+' · ↑',gate:advanced.isDungeon(state.zone)?'던전 출구 · ↑':bossZones.includes(state.zone)?(state.bossWins.includes(state.zone)?'보스 깃발 · ↑':'보스 · 방패를 풀고 공격'):'포털 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
+function hints(){const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({capsule:'가챠샵 · ↑',claw:'인형뽑기 · ↑',hotpot:'훠궈어때 · 무료 입장 ↑',house:'현관 · ↑',loot:'장비 줍기 · ↑',forest:active().eventHost+' · '+active().eventName+' · ↑',npc:active().npc+' · ↑',gate:advanced.isDungeon(state.zone)?'던전 출구 · ↑':bossZones.includes(state.zone)?(state.bossWins.includes(state.zone)?'보스 깃발 · ↑':'보스 · 방패를 풀고 공격'):'포털 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
 function resetKeys(){input.left.clear();input.right.clear();jump=false;downHeld=false;clearTimeout(altJumpTimer);}
 function travel(i){
  if(!canTravel(state,i))return false; const back=i<state.zone;state.zone=i;groundItems=[];if((i>=12&&i<48)||i>=50)state.rides=true;
@@ -512,7 +512,7 @@ function animateKeycap(model,equipment){
  const tick=t=>{
   if(!ui.modal.open||!model.isConnected)return;
   const wear=equipment();
-  if(wear.charm==='enter-key')paintedWorld.previewAvatar(model,state.animal,wear,{time:t});
+  if(wear.keyring||wear.charm==='enter-key')paintedWorld.previewAvatar(model,state.animal,wear,{time:t});
   requestAnimationFrame(tick);
  };
  requestAnimationFrame(tick);
@@ -580,13 +580,16 @@ function openEquipment(category='all'){
  info.append(node('strong','내 캐릭터'));
  for(const slot of ['outfit','weapon','accessory','bag','glasses','feet','head','charm'])info.append(node('p',slotNames[slot]+': '+(shopItems.find(item=>item.id===state.equipped[slot])?.name||(slot==='outfit'?'기본':'없음'))));
  fitting.append(model,info);ui.panel.append(fitting);
- animateKeycap(model,()=>state.equipped);stable();if(!state.owned.length){ui.panel.append(node('p','아직 구매한 아이템이 없어요. 상점에서 아이템을 골라 보세요.'));ui.panel.append(action('상점 보기',()=>openShop()));return;}
+ animateKeycap(model,()=>state.equipped);stable();
+ info.append(node('p','키링: '+ringName(state.equipped.keyring)));
  const tabs=node('div','','shop-categories'),list=node('div','','equipment-grid');
- for(const [slot,label] of Object.entries({all:'전체',...slotNames})){
+ for(const [slot,label] of Object.entries({all:'전체',keyring:'키링',...slotNames})){
   const tab=action(label,()=>openEquipment(slot),'shop-category');
   tab.classList.toggle('active',slot===category);tab.setAttribute('aria-pressed',String(slot===category));tabs.append(tab);
  }
  ui.panel.append(tabs);
+ if(category==='keyring')ui.panel.append(node('p','키링 '+state.rings.length+' / 12 · 마을의 가챠샵과 인형뽑기에서만 얻어요. 가방이 없으면 허리에 달아요.'));
+ if(category==='keyring'||category==='all')addRingCards(list,category);
  for(const id of new Set(state.owned)){
   const item=shopItems.find(entry=>entry.id===id);if(!item||(category!=='all'&&category!==item.slot))continue;
   const card=node('div','','equipment-item'),thumb=node('canvas');card.dataset.itemId=item.id;thumb.width=94;thumb.height=94;thumb.setAttribute('role','img');thumb.setAttribute('aria-label',item.name+' 이미지');paintedWorld.itemIcon(thumb,item.id);
@@ -594,12 +597,12 @@ function openEquipment(category='all'){
   const button=action(wearing?'벗기':'착용하기',()=>{if(!equip(state,id))return;commit();status();chime(620);openEquipment(category);});
   card.append(thumb,node('strong',item.name+' ×'+state.owned.filter(v=>v===id).length),button,action('판매 · '+Math.floor(item.price/2)+'코인',()=>confirmTrade(item,'sell'),'secondary'),action('버리기',()=>confirmTrade(item,'discard'),'secondary'));if(estate.gifted&&state.owned.filter(v=>v===id).length===1){card.lastChild.remove();card.lastChild.remove();card.append(node('small','드레스룸 선물'));}list.append(card);
  }
- if(!list.children.length)ui.panel.append(node('p','보유한 '+slotNames[category]+' 아이템이 없어요.'));
- ui.panel.append(list,action('상점으로 가기',()=>openShop()));
+ if(!list.children.length)ui.panel.append(node('p',category==='all'?'보유한 장비가 없어요. 키링 탭에서 수집 목록을 확인하세요.':'보유한 '+slotNames[category]+' 아이템이 없어요.'));
+ ui.panel.append(list);if(category!=='keyring')ui.panel.append(action('상점으로 가기',()=>openShop()));
  repaintWardrobe=()=>{
   if(!ui.panel.contains(model))return;
   paintedWorld.previewAvatar(model,state.animal,state.equipped);
-  for(const card of list.children)paintedWorld.itemIcon(card.querySelector('canvas'),card.dataset.itemId);
+  for(const card of list.children)if(card.dataset.itemId)paintedWorld.itemIcon(card.querySelector('canvas'),card.dataset.itemId);
  };
 }
 function rewardScreen(i){
@@ -709,6 +712,7 @@ function mapTarget(event){
  const hit=(cx,top,bottom,r)=>Math.abs(cx-x)<=r&&y>=top&&y<=bottom;
  if(hit(z.guideX??npcX,287,396,46))return {type:'npc'};
  if(!z.village)return;
+ for(const type of ['capsule','claw'])if(hit(z.stops[type],297,412,48))return {type};
  if(hit(z.stops.forest,296,396,43))return {type:'forest'};
  for(const type of ['omok','ranking','photo']){
   if(hit(z.stops[type],z.floors.social-81,z.floors.social+22,type==='ranking'?51:45))return {type};
@@ -734,6 +738,7 @@ function interact(target){
  if(p.type==='loot')return trade('pickup',p.loot.item,p.loot.id);
  if(p.type==='board'){void openBoard();return;}
  if(p.type==='special'){openShop(null,true);return;}
+ if(['capsule','claw'].includes(p.type))return openArcade(p.type);
  if(p.type==='omok'){void openOmok();return;}
  if(p.type==='ranking'){void openRanking();return;}
  if(p.type==='photo'){openPhoto();return;}

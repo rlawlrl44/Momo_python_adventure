@@ -376,6 +376,7 @@ function momo(c,x,y,a){
    c.save();c.translate(x,y);c.scale(scale,scale);itemArt(c,accessory);c.restore();
   }
  }
+ if(a.equipped?.keyring&&typeof toyArt!=='undefined')toyArt.wear(c,a,gait);
  const head=a.equipped?.head;
  if(head){
   const fits={'cowboy-hat':[1,-54,0.61,0.42],'red-bow':[-13,-49,.28],'star-clip':[-15,-48,.21],'flower-pin':[-14,-48,.22],'yellow-hat':[1,-54,0.6,0.42],'blue-cap':[1,-53,0.63,0.45],'straw-hat':[1,-54,0.62,0.42],'moon-crown':[0,-54,.55,.36],'dino-hood':[1,-54,0.59,0.43],'penguin-hat':[1,-54,0.59,0.47],'butterfly-headband':[1,-52,.56],'photo-bunny':[1,-52,.56]};
@@ -757,6 +758,11 @@ function draw(c,o){
  }
  if(z.village&&o.home?.zone===i){drawLandmark(c,o.home.x,389,o.home);tag(c,o.owner+'의 집',o.home.x,135);}
  z.platforms.forEach(([x,y,w])=>platform(c,P,x,y,w,k,z.village));
+ if(z.village&&typeof toyArt!=='undefined'){
+  for(const [type,label] of [['capsule','가챠샵'],['claw','인형뽑기']]){
+   const x=z.stops[type];toyArt.cabinet(c,x,389,type==='claw',t);tag(c,label,x,402);
+  }
+ }
  if(z.village&&typeof hotStore==='function')hotStore(c,z.floors.restaurantX,z.floors.dining,t);
  if(z.village){for(const [x,kind,label] of [[z.stops.omok,'omok','오목'],[z.stops.ranking,'ranking','랭킹'],[z.stops.photo,'photo','사진관']]){c.save();c.translate(x,z.floors.social);if(kind==='ranking'){c.translate(0,4);c.scale(1.12,1.14);}else c.scale(.79,.76);townStation(c,0,0,kind,t);c.restore();tag(c,label,x,z.floors.social+8);}}
  z.items.forEach(([x,y],n)=>{if(q!==1||(s.bags[i]&(1<<n)))return;

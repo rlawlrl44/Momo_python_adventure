@@ -46,6 +46,7 @@ function safeState(input) {
   state.rides=state.bossWins.includes(11)&&level>=13&&(state.rides===true||state.qs[12]>0||state.zone>=12&&state.zone<48||state.zone>=50);
   const need={horse:13,deer:25,fox:37};
   if(!state.rides||!Object.hasOwn(need,state.equipped.mount)||level<need[state.equipped.mount])delete state.equipped.mount;
+  protectRings(state,state);
   return state;
 }
 const blank = () => ({ curriculumVersion:2,zone: 0, qs: Array(zoneCount).fill(0), bags: Array(zoneCount).fill(0), crown: false, finale: false, bossDefeated: false, bossWins:[],bossHPs:{},monsterDrops:[], animal: null, coins: 0, owned: [], equipped: { outfit: null, head: null, accessory: null, weapon: null, charm: null }, rewardClaims: [], position: { x: 103 } });
@@ -72,7 +73,7 @@ const stateOf = row => safeState(JSON.parse(row.state_json)) || blank();
 // Only public avatar fields go into the map snapshot.
 function appearance(state){
  const equipped={};
- for(const key of ['outfit','head','accessory','bag','glasses','feet','weapon','charm','mount']){
+ for(const key of ['outfit','head','accessory','bag','glasses','feet','weapon','charm','mount','keyring']){
   const id=state.equipped[key];if(typeof id==='string'&&id)equipped[key]=id;
  }
  const rankTier=state.bossWins.length?1+Math.floor(Math.max(...state.bossWins)/6):0;
@@ -126,6 +127,7 @@ async function api(request, env, url) {
       return json({nickname:linked.nickname,progress:stateOf(linked)});
     }
     const state=safeState(input.progress)||blank(),id=hex(bytes(16));
+    protectRings(state);
     try{
       await db.prepare('INSERT INTO players(id,nickname,salt,pin_hash,state_json,created_at,auth_user_id) VALUES(?,?,?,?,?,?,?)').bind(id,nickname,'chatgpt','disabled:'+hex(bytes(16)),JSON.stringify(state),now(),accountId).run();
       for(const i of state.rewardClaims)await db.prepare('INSERT OR IGNORE INTO quest_rewards(player_id,zone) VALUES(?,?)').bind(id,i).run();
@@ -137,6 +139,7 @@ async function api(request, env, url) {
    ?await db.prepare('SELECT p.id,pr.zone FROM players p LEFT JOIN presence pr ON p.id=pr.player_id AND pr.seen_at>? WHERE p.auth_user_id=?').bind(now()-60000,account).first()
    :await identity(request,db);
   if (!user) return bad(request.headers.get('oai-authenticated-user-id')?'닉네임을 먼저 정해 주세요.':'ChatGPT 로그인이 필요해요.',request.headers.get('oai-authenticated-user-id')?404:401);
+  if(url.pathname==='/api/arcade'&&request.method==='POST')return arcadeApi(db,user,await bodyJSON(request));
   if(url.pathname==='/api/hotpot'&&request.method==='POST')return hotpotApi(db,user,await bodyJSON(request));
   if(url.pathname==='/api/estate')return request.method==='GET'?json(await townInfo(db,user)):homeApi(db,user,await bodyJSON(request));
   if(url.pathname==='/api/event'&&request.method==='POST')return eventApi(db,user,await bodyJSON(request));
@@ -179,6 +182,7 @@ async function api(request, env, url) {
     if(!incoming)return bad('저장할 진행 기록을 확인해 주세요.');
     const old=stateOf(user);
     if((incoming.inventoryVersion||0)!==(old.inventoryVersion||0))return bad('장비가 변경됐어요. 새로고침해 주세요.',409);
+    protectRings(incoming,old);
     incoming.advancedClaims=old.advancedClaims||[];
     if(advanced.isDungeon(incoming.zone)&&!advanced.unlocked(old,advanced.stageOf(incoming.zone)))incoming.zone=old.zone;
     const claims=await db.prepare('SELECT zone FROM quest_rewards WHERE player_id=?').bind(user.id).all();
@@ -238,6 +242,7 @@ async function api(request, env, url) {
     const inserted=valid?(await db.batch([record,db.prepare('INSERT OR IGNORE INTO story_proofs VALUES(?,?)').bind(user.id,zone)]))[0]:await record.run();
     const fresh=inserted.meta?.changes===1;
     const updated=fresh?(provided||current):current;
+    protectRings(updated,current);
     updated.owned=current.owned;updated.inventoryVersion=current.inventoryVersion||0;updated.advancedClaims=current.advancedClaims||[];
     updated.qs[zone]=3;if(!updated.rewardClaims.includes(zone))updated.rewardClaims.push(zone);
     updated.coins=fresh?Math.max(current.coins,updated.coins)+20:current.coins;

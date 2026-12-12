@@ -48,7 +48,7 @@ function placeRestaurant(z,home){
  const shift=x=>plot!==null&&plot<=555&&x<520?Math.min(x,plot-166):x;
  const [o,r,p]=stationOrder[c].map(j=>shift(centers[j]));
  z.guideX=layout.guideX;
- z.stops={forest:layout.forest,omok:o,ranking:r,photo:p};
+ z.stops={capsule:975+(c%3)*22,claw:1150+(c%3)*22,forest:layout.forest,omok:o,ranking:r,photo:p};
  z.houses=[layout.leftHouse,layout.shop];
  z.floors={ground:389,dining,social,restaurantX:shift(restaurant)};
  const ledges=(spans,y)=>spans.map(([x,w])=>[shift(x)-w/2,y,w]);

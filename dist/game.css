@@ -193,3 +193,16 @@ dialog:has(.quest-editor){overflow-x:hidden}
  .vitals .meters{min-width:15px}
  .stable{gap:.3rem;padding:.46rem}
 }
+.toy-room{max-width:490px;margin:auto;text-align:center}
+.toy-room>canvas{display:block;width:100%;height:auto}
+.toy-wallet,.toy-buttons,.toy-note{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0}
+.toy-wallet{justify-content:space-between;font-size:14px;color:#604033}
+.toy-buttons button{flex:1 1 auto;padding:8px 10px;font-size:14px}
+.toy-buttons small{display:block;font-size:13px;color:inherit}
+.toy-note{background:#fff0cd;font-size:14px;padding:9px;border-radius:14px;min-height:46px}
+.toy-note canvas{width:54px!important}
+.toy-shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.toy-shelf>div{display:grid;justify-items:center;align-content:start;padding:4px 1px 8px;background:#fff7e7;border:1px solid #ebd7bc;border-radius:14px}
+.toy-shelf span,.toy-shelf small{font-size:12px;word-break:keep-all}
+.toy-shelf span{color:#36755e}
+.toy-shelf canvas,.mini-card canvas{height:auto}
