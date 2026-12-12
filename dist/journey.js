@@ -67,7 +67,7 @@ function jumpingRun(i,session){
  const title=routes[i][8],steps=6+Math.floor(i/2),seed=Math.random()*6;
  const colors=['#a9e5cb','#ffcdb8','#98d6e7','#ffe6a0','#edc396','#b4dcfa','#fac5dd','#aca2eb'];
  state.records||={};
- show(routes[i][0]+' · 숲지기의 부탁',title,'별이 초록 구간에 들어오면 점프! 발판 '+steps+'개를 건너 숲지기를 만나세요. 놓쳐도 그 자리에서 계속할 수 있어요.');
+ show(routes[i][0]+' · '+festivalHosts[i]+'의 부탁',title,'별이 초록 구간에 들어오면 점프! 발판 '+steps+'개를 건너 도착점에서 '+festivalHosts[i]+' 만나기. 놓쳐도 그 자리에서 계속할 수 있어요.');
  ui.panel.querySelector('.quest-art').remove();
  const canvas=node('canvas'),c=canvas.getContext('2d'),readout=node('p'),go=action('점프 · Space',leap);
  canvas.width=660;canvas.height=350;canvas.className='forest';ui.panel.append(canvas,readout,go);go.focus();

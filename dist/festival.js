@@ -35,7 +35,7 @@ function openRanking(i=-1){
  select(i);
 }
 async function finishEvent(i,score,session,detail=''){
- show(routes[i][0],routes[i][8],detail);
+ show(routes[i][0]+' · '+festivalHosts[i],routes[i][8],detail);
  const box=node('div','','festival');ui.panel.append(box);box.append(node('strong',prettyScore(i,score),'big-score'),node('p','기록 확인 중…'));
  try{
   const r=await postTown('event',{op:'finish',game:i,score,token:session});
@@ -47,7 +47,7 @@ async function finishEvent(i,score,session,detail=''){
 }
 function forestRun(i){
  if(!canTravel(state,i*6))return;
- show(routes[i][0],routes[i][8],eventRules[i]);
+ show(routes[i][0]+' · '+festivalHosts[i],routes[i][8],eventRules[i]);
  const area=node('div','','festival'),mascot=node('canvas');mascot.width=134;mascot.height=105;
  forestArt(mascot.getContext('2d'),67,100,i,0);
  const btn=action('도전 시작',async()=>{
@@ -86,7 +86,7 @@ function playFestival(i,session,area){
  }else if(i===2){
   grid.style.gridTemplateColumns='1fr';
   function tick(){if(!alive())return;msg.textContent=ms()<2000?(ms()/1000).toFixed(2)+'초':'?.??초';requestAnimationFrame(tick)}
-  const stop=pad('멈추기',()=>{const cs=Math.round(ms()/10);if(cs>1400||cs<100){over=true;show(routes[i][0],routes[i][8],'1초부터 14초 사이에 멈춰야 기록이 남아요.');ui.panel.append(action('다시 도전',()=>forestRun(i)));return;}done(Math.abs(cs-700),'멈춘 시각 '+(cs/100).toFixed(2)+'초');});
+  const stop=pad('멈추기',()=>{const cs=Math.round(ms()/10);if(cs>1400||cs<100){over=true;show(routes[i][0]+' · '+festivalHosts[i],routes[i][8],'1초부터 14초 사이에 멈춰야 기록이 남아요.');ui.panel.append(action('다시 도전',()=>forestRun(i)));return;}done(Math.abs(cs-700),'멈춘 시각 '+(cs/100).toFixed(2)+'초');});
   hint.textContent='버튼 또는 스페이스로 멈춰요';stop.focus();tick();
  }else if(i===3){
   grid.style.gridTemplateColumns='repeat(4,1fr)';

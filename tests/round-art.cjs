@@ -77,3 +77,30 @@ for(const face of [-1,1]){
   assert.ok(cocoaColors.includes('#ffda70'));
  }
 }
+const towns=zones.filter(z=>z.village);
+assert.equal(new Set(towns.map(z=>z.eventHost)).size,8);
+assert.equal(towns[1].eventHost,'버섯돌이');
+assert.equal(new Set(towns.map(z=>JSON.stringify(z.stops))).size,8);
+for(const z of towns)assert.deepEqual(Object.values(z.stops).sort((a,b)=>a-b),[350,925,1080,1250]);
+const rideArt=vm.runInNewContext(['animals','couture','round-art'].map(n=>readFileSync('dist/'+n+'.js','utf8')).join('\n')+';paintedWorld;', {bossZones,bossMax,zones,Path2D:class{ellipse(){}}});
+for(const z of towns){
+ captured.length=0;
+ rideArt.draw(context,{...view,z,i:zones.indexOf(z)});
+ assert.ok(captured.includes(z.eventHost));
+}
+for(const mount of ['horse','deer','fox'])for(const animal of require('../dist/world.js').animals){
+ for(const head of shopItems.filter(it=>it.slot==='head')){
+  for(const t of [103,311]){
+   const feet=[];
+   const ctx={...context,ellipse(x,y,a,b){if(a===8&&b===5)feet.push([x,y])}};
+   rideArt.draw(ctx,{...view,t,walk:true,s:{...completed,animal,equipped:{mount,head:head.id}}});
+   assert.ok(feet.some(([x,y])=>x===-1&&y===6));
+  }
+ }
+}
+for(const item of shopItems.filter(v=>v.slot==='head')){
+ let earCount=0;
+ const ctx={...context,ellipse(x,y,a,b){if(a===7.3&&b===16)earCount++}};
+ rideArt.previewAvatar({width:180,height:185,getContext:()=>ctx},'rabbit',{head:item.id});
+ assert.equal(earCount,['red-bow','star-clip','flower-pin','moon-crown','butterfly-headband'].includes(item.id)?2:0,item.id);
+}

@@ -65,6 +65,7 @@ function mountArt(c,x,y,a){
  eye(2,-1,t+700,.85);dot(-3,4,3,1.7,'#f28876');dot(14,4,2,1.6,ink);
  path('M8 8 Q11 10 13 7',null,ink,1.2);
  c.restore();
+ return 27+Math.abs(step)*2;
 }
 function forestArt(c,x,y,i,t=0){
  c.save();c.translate(x,y);

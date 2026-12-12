@@ -1,3 +1,9 @@
+const festivalHosts=['새싹폴짝','버섯돌이','째깍칠초','솔솔음표','셈돌밤톨','눈송이','팥붕이','유성콩'];
+// Permute reserved lots without encroaching on player housing.
+const villageStops=[
+ [350,925,1080,1250],[350,1250,925,1080],[925,350,1250,1080],[1080,1250,350,925],
+ [1250,1080,925,350],[925,1080,350,1250],[1080,350,1250,925],[1250,925,350,1080]
+].map(([forest,omok,ranking,photo])=>({forest,omok,ranking,photo}));
 const routes=[
 '달콩 마을|버섯 우편길|잉크빛 굴|엽서 나루|활자 시장|쉼표 우체국|오타 도둑 콤마|첫 문장의 배달부|새싹 징검다리',
 '보따리 마을|줄세움 언덕|쌍둥이 절벽|열쇠 골목|조약돌 정원|잠긴 보물창고|열쇠 먹는 꾸러기|천 개의 열쇠지기|버섯 짝 맞추기',
@@ -74,7 +80,7 @@ function makeCurriculum(templates){
   const proto=templates[Math.min(palette.length-1,(c*5+n)%palette.length)];
   const boss=n===5,climb=!boss&&(n===4)&&(c%2===1);
   const platforms=climb?[[400,330,120],[600,288,120],[810,247,120],[1020,207,120],[1240,168,120],[1460,130,180]]:proto.platforms;
-  return {...proto,name:routes[c][n],village:n===0,honor:routes[c][7],eventName:routes[c][8],npc:boss?'도우미 '+['모모','루루','코코','두두','하니','라미','수리','미루'][c]:proto.npc,
+  return {...proto,name:routes[c][n],village:n===0,honor:routes[c][7],stops:villageStops[c],eventHost:festivalHosts[c],eventName:routes[c][8],npc:boss?'도우미 '+['모모','루루','코코','두두','하니','라미','수리','미루'][c]:proto.npc,
    title,story,setup,code:'# 여기에 풀이 코드를 작성해요.\n',answer,solution,hints:[hint,'정답을 마지막에 print()로 출력하고 Ctrl+Enter로 실행해 봐요.'],
    boss:boss?chapter.boss:undefined,chapter:c,questType:climb?'climb':undefined,
    desc:boss?'다섯 길을 지나왔어. 마지막 코딩 암호를 풀어 보스의 방패를 열어 줘.':title+' · 흩어진 단서 세 개를 찾고 코딩해 봐.',
