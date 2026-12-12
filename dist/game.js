@@ -540,15 +540,16 @@ function openShop(initialPreview=null,special=false,initialCategory="all"){
  model.width=210;model.height=185;model.setAttribute('role','img');
  const gold=node('span','','gold-coin');gold.setAttribute('aria-hidden','true');balance.append(gold);
  fitting.append(model,info);ui.panel.append(balance,fitting,categories,list);
- const products=shopItems.filter(item=>(special===Boolean(item.special||item.slot==='charm'||item.id==='wax-ball')));
+ const products=shopItems.filter(item=>(special===isSpecialItem(item)));
  let previewId=products.some(item=>item.id===initialPreview)?initialPreview:null;
  let selectedCategory=initialCategory;
- for(const [slot,label] of (special?[['all','전체'],['charm','머리 위 효과'],['weapon','장난감 무기']]:[['all','전체'],['outfit','옷'],['weapon','무기'],['accessory','액세서리'],['bag','가방'],['glasses','안경·선글라스'],['feet','신발'],['head','모자']])){
-  const tab=action(label,()=>{selectedCategory=slot;if(slot!=="all"&&!products.some(item=>item.id===previewId&&item.slot===slot)){previewId=null;updatePreview();}updateCategory();},'shop-category');tab.dataset.slot=slot;categories.append(tab);
+ const matches=(item,key)=>key==='all'||key===item.slot||key===item.theme;
+ for(const [slot,label] of (special?[['all','전체'],['charm','머리 위 효과'],['weapon','장난감 무기']]:[['all','전체'],...Array.from(new Set(themeGear.map(i=>i.theme)),name=>[name,name]),['outfit','옷'],['weapon','무기'],['accessory','액세서리'],['bag','가방'],['glasses','안경·선글라스'],['feet','신발'],['head','모자']])){
+  const tab=action(label,()=>{selectedCategory=slot;if(slot!=="all"&&!products.some(item=>item.id===previewId&&matches(item,slot))){previewId=null;updatePreview();}updateCategory();},'shop-category');tab.dataset.slot=slot;categories.append(tab);
  }
  function updateCategory(){
   categories.querySelectorAll('button').forEach(tab=>{const active=tab.dataset.slot===selectedCategory;tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active));});
-  list.querySelectorAll('.shop-item').forEach(card=>{card.hidden=selectedCategory!=='all'&&card.dataset.slot!==selectedCategory;});
+  list.querySelectorAll('.shop-item').forEach(card=>{card.hidden=!matches(card.dataset,selectedCategory);});
  }
  function outfitFor(id){const equipment={...state.equipped};const item=shopItems.find(entry=>entry.id===id);if(item)equipment[item.slot]=id;return equipment;}
  function updatePreview(){
@@ -571,7 +572,7 @@ function openShop(initialPreview=null,special=false,initialCategory="all"){
  for(const item of products){
   const card=node('button','','shop-item');card.type='button';
   card.dataset.itemId=item.id;
-  card.dataset.slot=item.slot;
+  card.dataset.slot=item.slot;card.dataset.theme=item.theme||"";
   card.setAttribute('aria-label',item.name+' · '+(state.owned.includes(item.id)?'보유 중':'가격 '+item.price+'코인')+' · 입어보기');
   const thumb=node('canvas');thumb.width=110;thumb.height=110;thumb.setAttribute('aria-hidden','true');
   card.append(thumb);

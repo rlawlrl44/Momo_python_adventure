@@ -15,13 +15,16 @@ function collect(directory,prefix=''){
 }
 collect(publicDir.pathname);
 if(!assets['index.html'])throw new Error('Game page is missing');
-const {zones}=createRequire(import.meta.url)('../dist/world.js');
+const {zones,themeGear,shopItems,isSpecialItem}=createRequire(import.meta.url)('../dist/world.js');
 const source=readFileSync(new URL('../worker/index.js',import.meta.url),'utf8');
 const advanced=readFileSync(new URL('../dist/advanced.js',import.meta.url),'utf8');
 const town=readFileSync(new URL('../dist/plots.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../worker/town.js',import.meta.url),'utf8').replace('__ANSWERS__',JSON.stringify(zones.slice(0,48).map(z=>z.answer)));
 const restaurant=['dist/menu.js','worker/hotpot.js'].map(f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')).join('\n');
 const arcade=['dist/ring-rules.js','worker/arcade.js'].map(f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')).join('\n');
-const built=arcade+'\n'+restaurant+'\n'+town+'\n'+advanced+'\n'+source.replace('const ASSETS = __ASSETS__;',`const ASSETS = ${JSON.stringify(assets)};`).replace('__FOE_COUNTS__',JSON.stringify(zones.map(z=>z.foes.length)));
+const built=arcade+'\n'+restaurant+'\n'+town+'\n'+advanced+'\n'+source
+ .replace('__NORMAL_IDS__',JSON.stringify(shopItems.filter(i=>!isSpecialItem(i)).map(i=>i.id)))
+ .replace('__GEAR_V6__',JSON.stringify(Object.fromEntries(themeGear.map(i=>[i.id,i.price]))))
+ .replace('const ASSETS = __ASSETS__;',`const ASSETS = ${JSON.stringify(assets)};`).replace('__FOE_COUNTS__',JSON.stringify(zones.map(z=>z.foes.length)));
 const target=new URL('../dist/server/',import.meta.url);mkdirSync(target,{recursive:true});
 writeFileSync(new URL('index.js',target),built);
 writeFileSync(new URL('package.json',target),'{"type":"module"}\n');

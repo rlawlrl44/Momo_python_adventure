@@ -101,6 +101,10 @@ async function run(){
  await call('/api/presence','POST',{zone:1,x:100},owner);
  let dropIndex=-1;for(let n=0;n<10;n++){const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('탐험가1:1:'+n)));if(hash[0]%10<3){dropIndex=n;break;}}
  assert.ok(dropIndex>=0);const dropped=await call('/api/drop','POST',{zone:1,foe:dropIndex},owner);assert.equal(dropped.status,200);assert.equal(dropped.data.dropped,true);assert.ok(dropped.data.progress.owned.includes(dropped.data.item));assert.notEqual(dropped.data.item,'godiva-crepe');
+ const catalog=require('../dist/world.js');
+ const normal=JSON.parse(readFileSync('dist/server/index.js','utf8').match(/const normalShopIds=new Set\((.*)\);/)[1]);
+ assert(normal.includes(dropped.data.item));
+ for(const item of catalog.shopItems)assert.equal(normal.includes(item.id),!(item.special||item.slot==='charm'||item.id==='wax-ball'),item.id);
  assert.equal((await call('/api/drop','POST',{zone:1,foe:dropIndex},owner)).data.dropped,false,'same monster cannot grant a second item');
  const post=await call('/api/help','POST',{zone:0,body:'평균에서 막혔어요.'},owner);assert.equal(post.status,200);
  const listing=await call('/api/help','GET',null,'chatgpt-2');assert.equal(listing.data.posts.length,1);
@@ -183,7 +187,7 @@ async function run(){
  assert.deepEqual(added.data.gift.filter(id=>!cafe.includes(id)),giftState.owned.filter(id=>!cafe.includes(id)));
  assert.deepEqual(added.data.gift.filter(id=>cafe.includes(id)).sort(),cafe.slice().sort());
  assert.equal(db.prepare('SELECT player,gifted FROM founder WHERE id=1').get().player,winnerId);
- assert.equal(db.prepare('SELECT gifted FROM founder WHERE id=1').get().gifted,5);
+ assert.equal(db.prepare('SELECT gifted FROM founder WHERE id=1').get().gifted,6);
  assert.ok(!(await home(champion,{op:'enter',pin})).data.gift);
  assert.ok(!(await home(guest2,{op:'enter',pin})).data.gift);
  // A v2 recipient keeps all previous gifts and receives only the new soup.
@@ -198,15 +202,15 @@ async function run(){
  // Purchase each café piece and re-read like a reload, using a player who is not the founder.
  const buyerId=db.prepare('SELECT id FROM players WHERE auth_user_id=?').get(guest2).id;
  let buyer=(await call('/api/me','GET',null,guest2)).data.progress;
- buyer.coins=500;db.prepare('UPDATE players SET state_json=? WHERE id=?').run(JSON.stringify(buyer),buyerId);
- const purchases=shopItems.filter(x=>cafe.includes(x.id)||x.slot==='feet'||['green-bag','heart-shades','cowboy-scarf'].includes(x.id));
+ buyer.coins=1200;db.prepare('UPDATE players SET state_json=? WHERE id=?').run(JSON.stringify(buyer),buyerId);
+ const purchases=shopItems.filter(x=>x.theme||cafe.includes(x.id)||x.slot==='feet'||['green-bag','heart-shades','cowboy-scarf'].includes(x.id));
  for(const item of purchases){
   buyer.owned.push(item.id);buyer.coins-=item.price;buyer.equipped[item.slot]=item.id;
   assert.equal((await call('/api/progress','PUT',{progress:buyer},guest2)).status,200);
   buyer=(await call('/api/me','GET',null,guest2)).data.progress;
   assert.ok(buyer.owned.includes(item.id));assert.equal(buyer.equipped[item.slot],item.id);
  }
- assert.equal(buyer.coins,500-purchases.reduce((n,x)=>n+x.price,0));
+ assert.equal(buyer.coins,1200-purchases.reduce((n,x)=>n+x.price,0));
  assert.equal(buyer.equipped.bag,'green-bag');
  assert.equal(buyer.equipped.glasses,'heart-shades');
  assert.equal(buyer.equipped.feet,'rose-flat');assert.equal(buyer.equipped.accessory,'cowboy-scarf');

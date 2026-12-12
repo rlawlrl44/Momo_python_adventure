@@ -73,7 +73,26 @@ for(let stage=0;stage<advancedRules.stageCount;stage++){
  zones.push({...base,name:advancedRules.names[stage]+' 심화 던전',boss:undefined,chapter:stage,npc:'심화 안내원 '+['모모','루루','코코','두두','하니','라미','수리','미루'][stage],
    sky:[dark,light],far:light,back:dark,grass,soil,...dungeonLayout(stage,5),questType:'advanced',foes:[[410,49,1.7],[650,60,1.5],[980,55,1.9],[1270,68,1.9]],span:1530});
 }
+function isSpecialItem(item){return Boolean(item.special||item.slot==='charm'||item.id==='wax-ball')}
+const themeGear=[
+ ['bowler','런던 신사모자','head',28,'영국 신사'],
+ ['tux','미드나잇 턱시도','outfit',36,'영국 신사'],
+ ['bow-tie','체리 나비넥타이','accessory',18,'영국 신사'],
+ ['oxford','클래식 정장 구두','feet',26,'영국 신사'],
+ ['round-specs','동그란 신사 안경','glasses',22,'영국 신사'],
+ ['gent-umbrella','런던 신사 우산','weapon',35,'영국 신사','우산을 휘두르면 소나기가 내리고 물보라가 튀어요.'],
+ ['jungle-tunic','호피 한쪽 어깨옷','outfit',34,'정글 탐험'],
+ ['stone-bone','석기시대 뼈다구','weapon',30,'정글 탐험','흙먼지 사이로 꼬마 짐승의 발자국이 쿵쿵 찍혀요.'],
+ ['astral-hat','별빛 마법사 모자','head',30,'별빛 마법학교'],
+ ['astral-cloak','은하수 마법사 망토','outfit',38,'별빛 마법학교'],
+ ['astral-wand','초승달 마법 지팡이','weapon',38,'별빛 마법학교','초승달이 지나간 자리에 별자리가 그려져요.'],
+ ['astral-pin','별빛 수정 브로치','accessory',20,'별빛 마법학교'],
+ ['astral-specs','별자리 금테 안경','glasses',24,'별빛 마법학교'],
+ ['astral-bag','비밀 주문서 가방','bag',25,'별빛 마법학교'],
+ ['astral-boots','밤하늘 마법 부츠','feet',28,'별빛 마법학교']
+].map(([id,name,slot,price,theme,description])=>({id,name,slot,price,theme,description}));
 const shopItems=[
+ ...themeGear,
  {id:'penguin-hat',name:'눈송이 펭귄 모자',slot:'head',price:28},
  {id:'enter-key',name:'톡톡 엔터 키캡',slot:'charm',price:30,description:'머리 위에서 엔터 키가 톡 눌릴 때마다 별빛이 튀어요.'},
  {id:'cowboy-hat',name:'황야의 카우보이 모자',slot:'head',price:28},
@@ -190,4 +209,4 @@ function chooseAnimal(s,animal){if(!animals.includes(animal))return false;s.anim
 function buy(s,id){const item=shopItems.find(x=>x.id===id);if(!item||s.owned.includes(id)||s.coins<item.price)return false;s.coins-=item.price;s.owned.push(id);s.equipped[item.slot]=id;return true;}
 function equip(s,id){const item=shopItems.find(x=>x.id===id);if(!item||!s.owned.includes(id))return false;s.equipped[item.slot]=s.equipped[item.slot]===id?null:id;return true;}
 const experience=s=>s.qs.slice(0,advancedRules.baseCount).filter(q=>q===3).length*90;
-if(typeof module!=='undefined')module.exports={zones,animals,shopItems,bossZones,bossMax,fresh,restoreProgress,canTravel,accept,pick,count,checkQuest,claim,chooseAnimal,buy,equip,experience};
+if(typeof module!=='undefined')module.exports={zones,animals,isSpecialItem,themeGear,shopItems,bossZones,bossMax,fresh,restoreProgress,canTravel,accept,pick,count,checkQuest,claim,chooseAnimal,buy,equip,experience};

@@ -237,3 +237,11 @@ for(const id of mini.ringRules.ids){
 }
 for(const v of towns)mini.paintedWorld.draw(context,{...view,z:v,i:v.chapter*6});
 console.log('192 keyring, bag and mount combinations and 8 arcade locations rendered.');
+
+const effects={'gent-umbrella':'#70cbf5','stone-bone':'#93513b','astral-wand':'#c8a4ff'};
+for(const [weapon,color] of Object.entries(effects)){
+ const strokes=new Set();
+ const ctx={...context,stroke(){strokes.add(this.strokeStyle)},fill(){strokes.add(this.fillStyle)}};
+ for(const t of [0,260,550])fullArt.draw(ctx,{...view,t,s:{...completed,equipped:{weapon}},burst:{id:'tap',started:0,x:200,y:360,range:160,color:'#fff'}});
+ assert(strokes.has(color),weapon);
+}
