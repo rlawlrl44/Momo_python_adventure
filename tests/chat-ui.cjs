@@ -1,0 +1,22 @@
+const assert=require('node:assert/strict'),vm=require('node:vm');
+const code=require('node:fs').readFileSync('dist/game.js','utf8');
+const list={children:[],scrollHeight:600,clientHeight:100,scrollTop:48,append(li){this.children.push(li)}};
+const ui={'chat-messages':list,'friend-select':{selectedOptions:[{textContent:'동료'}]},'chat-title':{},'chat-presence':{},'global-chat-tab':{}};
+let result,clock=500;
+const sim={ui,state:{zone:0},signedIn:true,chatMode:'room',lastRoomMessageId:0,friendId:'a',lastFriendMessageId:0,
+ roomSince:Date.now()-18000,bubbles:new Map(),bubbleSeen:new Map(),performance:{now:()=>clock},
+ active:()=>({name:'마을'}),nickname:'나',zones:[{},{},{},{},{},{honor:'칭호'}],
+ node:()=>({dataset:{},append(){},classList:{add(){}}}),apiRequest:async()=>result};
+vm.runInNewContext(code.slice(code.indexOf('async function refreshRoom'),code.indexOf('async function setChatMode')),sim);
+(async()=>{
+ const msg={id:5,nickname:'동료',body:'안녕',created_at:Date.now()-12000};
+ result={total:2,gearTable:[['feet','mint-clogs']],players:[['동료',105,3,1,'cat',[0]]],messages:[{...msg,id:4,nickname:'과거',created_at:Date.now()-90000},msg]};
+ await sim.refreshRoom();assert.equal(sim.bubbles.size,1);assert.equal(sim.bubbles.get('동료').until,3500);
+ assert.equal(sim.peers[0].title,'칭호');assert.equal(sim.peers[0].equipped.feet,'mint-clogs');
+ clock=2000;await sim.refreshRoom();assert.equal(sim.bubbles.get('동료').until,3500);
+ sim.chatMode='friend';list.children=[];result={messages:[msg]};await sim.refreshFriendChat();
+ list.scrollTop=48;result={messages:[]};await sim.refreshFriendChat();assert.equal(list.scrollTop,48);
+ result={messages:[msg,{...msg,id:6}]};await sim.refreshFriendChat();assert.equal(list.children.length,2);assert.equal(list.scrollTop,48);
+ list.scrollTop=500;result={messages:[{...msg,id:7}]};await sim.refreshFriendChat();assert.equal(list.scrollTop,600);
+ console.log('Delayed chat, duplicate suppression, compact gear and reading position passed.');
+})();

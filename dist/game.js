@@ -7,6 +7,7 @@ function restore(){try{return restoreProgress(JSON.parse(read(key)));}catch{retu
 const state=restore(), active=()=>zones[state.zone], px={x:103,y:GROUND,vy:0,on:true,face:1,hp:3,hurt:0,attackUntil:0,attackKind:'tap'};
 const hideOpenPortalLabel=new Set(zones.map((_,i)=>i).filter(i=>state.qs[i]===3));
 let signedIn=false,nickname='',syncTimer=null,syncChain=Promise.resolve(),peers=[],pollStarted=false,chatMode='room',friendId='',lastRoomMessageId=0,lastPresenceAt=0,lastPresenceX=0,lastFloor=1;
+let roomSince=Date.now()-6000,estateChecked=0,lastFriendMessageId=0;
 const bubbles=new Map(),bubbleSeen=new Map();
 let repaintWardrobe=null;
 window.addEventListener('momo-outfit-art-ready',()=>repaintWardrobe?.());
@@ -91,8 +92,8 @@ function resetKeys(){input.left.clear();input.right.clear();jump=false;downHeld=
 function travel(i){
  if(!canTravel(state,i))return false; const back=i<state.zone;state.zone=i;groundItems=[];if((i>=12&&i<48)||i>=50)state.rides=true;
  Object.assign(px,{x:back?active().span-175:103,y:GROUND,vy:0,on:true,hurt:0,hp:maxHearts()});
- defeated=new Set();drops=[];burst=null;resetFoes();lastRoomMessageId=0;ui['chat-messages'].replaceChildren();
- peers=[];bubbles.clear();bubbleSeen.clear();void refreshWorld();
+ defeated=new Set();drops=[];burst=null;resetFoes();lastRoomMessageId=0;if(chatMode!=='friend')ui['chat-messages'].replaceChildren();
+ peers=[];bubbles.clear();bubbleSeen.clear();roomSince=Date.now()-6000;void refreshWorld();
  camera=clamp(px.x-screenWidth()*.35,0,active().span-screenWidth());commit();hide();status();flash(active().name);chime(355);return true;
 }
 function node(tag,text='',cls=''){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e;}
@@ -101,8 +102,9 @@ function show(kicker,title,body){
  resetKeys();
  ui.modal.classList.remove('photo-modal','map-modal');
  const art=node('div','','quest-art');
- const img=node('img');const banner=title==='장비창'||kicker==='장비창'?'closet':title==='친구와 함께 놀기'?'friends':title.includes('게시판')?'board':title.includes('문법집')||kicker.includes('코딩')?'study':(title+kicker).includes('퀘스트')?'quest':null;
+ const img=node('img');const banner=title==='원정대 랭킹'?'ranking':title==='장비창'||kicker==='장비창'?'closet':title==='친구와 함께 놀기'?'friends':title.includes('게시판')?'board':title.includes('문법집')||kicker.includes('코딩')?'study':(title+kicker).includes('퀘스트')?'quest':null;
  img.src=banner?'./'+banner+'.webp':'./quest-garden.svg';img.alt='';
+ if(banner==='ranking'){img.alt='금빛 트로피를 든 모모와 시상대 위 친구들';art.style.height='auto';art.style.aspectRatio='5 / 1';img.style.objectPosition='center 46%';}
  art.append(img);
  ui.panel.replaceChildren(art,node('div',kicker,'kicker'),node('h2',title),node('p',body));if(!ui.modal.open)ui.modal.showModal();hints();
 }
@@ -115,7 +117,7 @@ async function apiRequest(path,options){
  const data=await response.json();if(!response.ok){const error=new Error(data.error||'서버에 연결하지 못했어요.');error.status=response.status;throw error;}return data;
 }
 function setProfile(profile){
- nickname=profile.nickname;signedIn=true;void loadEstate();
+ nickname=profile.nickname;signedIn=true;roomSince=Date.now()-6000;estateChecked=Date.now();void loadEstate();
  Object.assign(state,restoreProgress(profile.progress));
  px.x=clamp(state.position?.x||103,20,active().span-28);px.y=GROUND;
  resetFoes();
@@ -125,8 +127,16 @@ function setProfile(profile){
  if(state.animal===null)chooseCharacter();else flash(nickname+'님, '+active().name+'에 돌아왔어요.',3000);
  ui['chat-panel'].hidden=false;ui['chat-toggle'].setAttribute('aria-expanded','true');void refreshWorld();if(!pollStarted){pollStarted=true;
   setInterval(pruneChatMessages,1000);
-  setInterval(()=>{if(signedIn&&!document.hidden&&(standingFloor()!==lastFloor||(Math.abs(px.x-lastPresenceX)>24&&Date.now()-lastPresenceAt>5000)||Date.now()-lastPresenceAt>25000))void refreshWorld(false);},5000);
-  setInterval(()=>{if(signedIn&&!document.hidden){void refreshRoom().catch(()=>{});if(chatMode==='friend')void refreshFriendChat().catch(err=>ui['chat-error'].textContent=err.message);}},8000);
+  // Stagger class-wide logins and wait for slow responses before scheduling another poll.
+  function poll(ms,task){
+   async function tick(){
+    try{if(signedIn&&!document.hidden)await task();}catch{}finally{schedule();}
+   }
+   function schedule(){setTimeout(tick,ms*(.9+Math.random()*.1));}
+   schedule();
+  }
+  poll(5000,()=>{if(standingFloor()!==lastFloor||Math.abs(px.x-lastPresenceX)>24||Date.now()-lastPresenceAt>25000)return refreshWorld(false);});
+  poll(8000,()=>Promise.allSettled([refreshRoom(),refreshFriendChat().catch(err=>ui['chat-error'].textContent=err.message)]));
   document.addEventListener('visibilitychange',()=>{if(signedIn&&!document.hidden)void refreshWorld();});
  }
 }
@@ -166,18 +176,23 @@ async function refreshWorld(includeRoom=true){
  if(!signedIn)return;
  try{
   const zone=state.zone;
-  const floor=standingFloor();
-  await apiRequest('presence',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({zone,x:Math.round(px.x),floor})});lastFloor=floor;lastPresenceAt=Date.now();lastPresenceX=px.x;
-  if(active().village)void loadEstate();if(includeRoom)await refreshRoom();return true;
+  const floor=standingFloor(),sentX=Math.round(px.x);
+  await apiRequest('presence',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({zone,x:sentX,floor})});if(zone!==state.zone)return false;lastFloor=floor;lastPresenceAt=Date.now();lastPresenceX=sentX;
+  if(active().village&&Date.now()-estateChecked>30000){estateChecked=Date.now();void loadEstate();}if(includeRoom)await refreshRoom();return true;
  }catch(err){if(chatMode==='room')ui['chat-error'].textContent=err.message;}
 }
 async function refreshRoom(){
  if(!signedIn)return;
- const mode=chatMode,zone=state.zone,after=lastRoomMessageId,result=await apiRequest('room?zone='+zone+'&after='+after+(mode==='global'?'&global=1':''));if(mode!==chatMode||zone!==state.zone)return;groundItems=result.loot||[];ui['global-chat-tab'].textContent='전체 서버 '+result.total+'명';
+ const mode=chatMode,zone=state.zone,after=lastRoomMessageId,result=await apiRequest('room?compact=1&zone='+zone+'&after='+after+(mode==='global'?'&global=1':mode==='friend'?'&silent=1':''));if(mode!==chatMode||zone!==state.zone)return;groundItems=result.loot||[];ui['global-chat-tab'].textContent='전체 서버 '+result.total+'명';
  if(zone!==state.zone)return;
- peers=result.players.filter(player=>player.nickname!==nickname);
+ peers=result.players.map(row=>{
+  if(!Array.isArray(row))return row;
+  const [nickname,x,floor,rankTier,animal,gear]=row;
+  const equipped=Array.isArray(gear)?Object.fromEntries(gear.map(i=>result.gearTable[i])):gear;
+  return {nickname,x,floor,rankTier,animal,equipped,title:zones[rankTier*6-1]?.honor};
+ }).filter(player=>player.nickname!==nickname);
  if(mode==='room')for(const message of result.messages){
-  if(message.id<=(bubbleSeen.get(message.nickname)||0)||Date.now()-message.created_at>6000)continue;
+  if(message.id<=(bubbleSeen.get(message.nickname)||0)||message.created_at<roomSince||message.created_at+600000<=Date.now())continue;
   bubbleSeen.set(message.nickname,message.id);bubbles.set(message.nickname,{text:message.body,until:performance.now()+3000});
  }
  if(chatMode==='friend')return;
@@ -188,15 +203,25 @@ async function refreshRoom(){
 function pruneChatMessages(){for(const li of ui['chat-messages'].children)if(Number(li.dataset.expiresAt)<=Date.now())li.remove();}
 async function refreshFriendChat(){
  if(!signedIn||chatMode!=='friend'||!friendId)return;
- const selected=friendId,result=await apiRequest('friend-chat?friend_id='+encodeURIComponent(selected));
+ const selected=friendId,result=await apiRequest('friend-chat?friend_id='+encodeURIComponent(selected)+'&after='+lastFriendMessageId);
  if(selected!==friendId||chatMode!=='friend')return;
  const name=ui['friend-select'].selectedOptions[0]?.textContent||'친구';
  ui['chat-title'].textContent=name+'님과 대화';ui['chat-presence'].textContent='나와 '+name+'님만 볼 수 있어요 · 채팅은 10분 뒤 삭제';
- const list=ui['chat-messages'];list.replaceChildren();
- for(const message of result.messages){if(message.created_at+600000<=Date.now())continue;const li=node('li');li.dataset.expiresAt=String(message.created_at+600000);if(message.own)li.classList.add('mine');li.append(node('strong',message.own?'나':name),node('span',message.body));list.append(li);}list.scrollTop=list.scrollHeight;
+ const list=ui['chat-messages'];
+ const follow=!list.children.length||list.scrollHeight-list.clientHeight-list.scrollTop<12;
+ let added=false;
+ for(const message of result.messages){
+  if(message.id<=lastFriendMessageId||message.created_at+600000<=Date.now())continue;
+  lastFriendMessageId=message.id;
+  const li=node('li');li.dataset.expiresAt=String(message.created_at+600000);
+  if(message.own)li.classList.add('mine');
+  li.append(node('strong',message.own?'나':name),node('span',message.body));list.append(li);added=true;
+ }
+ if(added&&follow){while(list.children.length>40)list.firstChild.remove();list.scrollTop=list.scrollHeight;}
 }
 async function setChatMode(mode,chosenFriend=''){
- chatMode=mode;ui['chat-panel'].hidden=false;ui['chat-toggle'].setAttribute('aria-expanded','true');ui['chat-error'].textContent='';ui['chat-messages'].replaceChildren();
+ if(mode==='room'&&chatMode!=='room')roomSince=Date.now();
+ lastFriendMessageId=0;chatMode=mode;ui['chat-panel'].hidden=false;ui['chat-toggle'].setAttribute('aria-expanded','true');ui['chat-error'].textContent='';ui['chat-messages'].replaceChildren();
  for(const [id,value] of [['room-chat-tab','room'],['global-chat-tab','global'],['friend-chat-tab','friend']])ui[id].setAttribute('aria-pressed',String(value===mode));
  ui['friend-choice'].hidden=mode!=='friend';
  ui['chat-input'].placeholder=mode==='global'?'모든 맵에 메시지 보내기':mode==='room'?'같은 맵에 메시지 입력 (Enter로 보내기)':'친구에게 메시지 입력 (Enter로 보내기)';
@@ -209,7 +234,7 @@ async function setChatMode(mode,chosenFriend=''){
 }
 ui['global-chat-tab'].onclick=()=>setChatMode('global');document.getElementById('books').onclick=()=>books();ui['room-chat-tab'].addEventListener('click',()=>void setChatMode('room').catch(err=>ui['chat-error'].textContent=err.message));
 ui['friend-chat-tab'].addEventListener('click',()=>void setChatMode('friend').catch(err=>ui['chat-error'].textContent=err.message));
-ui['friend-select'].addEventListener('change',()=>{friendId=ui['friend-select'].value;void refreshFriendChat().catch(err=>ui['chat-error'].textContent=err.message);});
+ui['friend-select'].addEventListener('change',()=>{lastFriendMessageId=0;ui['chat-messages'].replaceChildren();friendId=ui['friend-select'].value;void refreshFriendChat().catch(err=>ui['chat-error'].textContent=err.message);});
 ui['chat-toggle'].addEventListener('click',()=>{if(signedIn)ui['chat-input'].focus();});
 ui['chat-close'].addEventListener('click',()=>{ui['chat-input'].blur();cv.focus();});
 ui['chat-input'].addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();ui['chat-input'].blur();cv.focus();}});

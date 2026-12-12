@@ -69,21 +69,41 @@ async function identity(request, db) {
   return db.prepare('SELECT id,nickname,state_json FROM players WHERE auth_user_id=?').bind(accountId).first();
 }
 const stateOf = row => safeState(JSON.parse(row.state_json)) || blank();
-async function room(db, zone, after=0, global=false, uid='') {
+// Only public avatar fields go into the map snapshot.
+function appearance(state){
+ const equipped={};
+ for(const key of ['outfit','head','accessory','bag','glasses','feet','weapon','charm','mount']){
+  const id=state.equipped[key];if(typeof id==='string'&&id)equipped[key]=id;
+ }
+ const rankTier=state.bossWins.length?1+Math.floor(Math.max(...state.bossWins)/6):0;
+ return {rankTier,animal:typeof state.animal==='string'?state.animal.slice(0,24):null,equipped};
+}
+async function room(db, zone, after=0, global=false, uid='',compact=false,silent=false) {
   const cutoff=now()-chatLifetime;
   const channel=global?-1:zone;
   const {total}=await db.prepare('SELECT COUNT(*) AS total FROM presence WHERE seen_at>?').bind(now()-60000).first();
   const loot=await db.prepare('SELECT id,item,x,expires FROM ground_items WHERE zone=? AND expires>? AND owner<>? ORDER BY expires DESC LIMIT 100').bind(zone,now(),uid).all();
-  const messages = after?await db.prepare('SELECT m.id,m.body,m.created_at,p.nickname FROM messages m JOIN players p ON p.id=m.player_id WHERE m.zone=? AND m.id>? AND m.created_at>? ORDER BY m.id LIMIT 40').bind(channel,after,cutoff).all():await db.prepare('SELECT m.id,m.body,m.created_at,p.nickname FROM messages m JOIN players p ON p.id=m.player_id WHERE m.zone=? AND m.created_at>? ORDER BY m.id DESC LIMIT 40').bind(channel,cutoff).all();
-  const players = await db.prepare('SELECT p.nickname,p.state_json,pr.x,pr.floor FROM presence pr JOIN players p ON p.id=pr.player_id WHERE pr.zone=? AND pr.seen_at>? ORDER BY p.nickname LIMIT 100').bind(zone,now()-60000).all();
-  return {total,loot:loot.results||[], messages: after?(messages.results||[]):(messages.results||[]).reverse(), players:(players.results||[]).map(row=>{const state=stateOf(row);return {nickname:row.nickname,x:row.x,floor:row.floor,rankTier:state.bossWins.length?1+Math.floor(Math.max(...state.bossWins)/6):0,animal:state.animal,equipped:state.equipped,title:state.bossWins.length?['첫 문장의 배달부','천 개의 열쇠지기','시간의 매듭술사','메아리 지휘자','은하의 사서','사라진 기록의 복원사','생명을 빚는 장인','별자리 해독가'][Math.floor(Math.max(...state.bossWins)/6)]:''};}) };
+  const messages = silent?{results:[]}:after?await db.prepare('SELECT m.id,m.body,m.created_at,p.nickname FROM messages m JOIN players p ON p.id=m.player_id WHERE m.zone=? AND m.id>? AND m.created_at>? ORDER BY m.id LIMIT 40').bind(channel,after,cutoff).all():await db.prepare('SELECT m.id,m.body,m.created_at,p.nickname FROM messages m JOIN players p ON p.id=m.player_id WHERE m.zone=? AND m.created_at>? ORDER BY m.id DESC LIMIT 40').bind(channel,cutoff).all();
+  const players = await db.prepare('SELECT p.nickname,pr.appearance,CASE WHEN pr.appearance IS NULL THEN p.state_json END AS legacy,pr.x,pr.floor FROM presence pr JOIN players p ON p.id=pr.player_id WHERE pr.zone=? AND pr.seen_at>? ORDER BY p.nickname LIMIT 100').bind(zone,now()-60000).all();
+  const gearIndex=new Map(),gearTable=[];
+  function packGear(equipped){
+   return Object.entries(equipped).map(([slot,id])=>{
+    const key=slot+':'+id;
+    if(!gearIndex.has(key)){gearIndex.set(key,gearTable.length);gearTable.push([slot,id]);}
+    return gearIndex.get(key);
+   });
+  }
+  return {gearTable:compact?gearTable:undefined,total,loot:loot.results||[], messages: after?(messages.results||[]):(messages.results||[]).reverse(), players:(players.results||[]).map(row=>{const {nickname,x,floor}=row;
+    const {rankTier,animal,equipped}=row.appearance?JSON.parse(row.appearance):appearance(stateOf({state_json:row.legacy}));
+    if(compact)return [nickname,x,floor,rankTier,animal,packGear(equipped)];
+    return {nickname,x,floor,rankTier,animal,equipped,title:['','첫 문장의 배달부','천 개의 열쇠지기','시간의 매듭술사','메아리 지휘자','은하의 사서','사라진 기록의 복원사','생명을 빚는 장인','별자리 해독가'][rankTier]};
+  }) };
 }
 async function purgeExpiredChats(db){
  const cutoff=now()-chatLifetime;
- for(const table of ['messages','friend_messages']){
-  const old=await db.prepare('SELECT id FROM '+table+' WHERE created_at<=? LIMIT 1').bind(cutoff).first();
-  if(old)await db.prepare('DELETE FROM '+table+' WHERE created_at<=?').bind(cutoff).run();
- }
+ const old=await db.prepare('SELECT EXISTS(SELECT 1 FROM messages WHERE created_at<=?) AS room, EXISTS(SELECT 1 FROM friend_messages WHERE created_at<=?) AS direct').bind(cutoff,cutoff).first();
+ if(old.room)await db.prepare('DELETE FROM messages WHERE created_at<=?').bind(cutoff).run();
+ if(old.direct)await db.prepare('DELETE FROM friend_messages WHERE created_at<=?').bind(cutoff).run();
 }
 async function api(request, env, url) {
   const db = env.DB;
@@ -112,7 +132,10 @@ async function api(request, env, url) {
       return json({nickname,progress:state});
     }catch{return bad('이미 사용 중인 닉네임이에요. 다른 닉네임을 골라 주세요.',409);}
   }
-  const user = await identity(request,db);
+  const account=request.headers.get('oai-authenticated-user-id');
+  const user = account&&url.pathname==='/api/room'
+   ?await db.prepare('SELECT p.id,pr.zone FROM players p LEFT JOIN presence pr ON p.id=pr.player_id AND pr.seen_at>? WHERE p.auth_user_id=?').bind(now()-60000,account).first()
+   :await identity(request,db);
   if (!user) return bad(request.headers.get('oai-authenticated-user-id')?'닉네임을 먼저 정해 주세요.':'ChatGPT 로그인이 필요해요.',request.headers.get('oai-authenticated-user-id')?404:401);
   if(url.pathname==='/api/hotpot'&&request.method==='POST')return hotpotApi(db,user,await bodyJSON(request));
   if(url.pathname==='/api/estate')return request.method==='GET'?json(await townInfo(db,user)):homeApi(db,user,await bodyJSON(request));
@@ -147,7 +170,7 @@ async function api(request, env, url) {
       else second=db.prepare("INSERT INTO ground_items SELECT ?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM players WHERE id=? AND json_extract(state_json,'$.tradeStamp')=?)").bind(stamp,user.id,spot.zone,spot.x,item,time+600000,user.id,stamp);
     }
     const update=db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?'+guard).bind(JSON.stringify(s),user.id,user.state_json,...params);
-    const [saved]=await db.batch([update,...(second?[second]:[]),db.prepare('DELETE FROM ground_items WHERE expires<=?').bind(time)]);
+    const [saved]=await db.batch([update,...(second?[second]:[]),db.prepare("UPDATE presence SET appearance=NULL WHERE player_id=?").bind(user.id),db.prepare('DELETE FROM ground_items WHERE expires<=?').bind(time)]);
     if(saved.meta.changes!==1)return bad('이미 주웠거나 위치가 달라졌어요.',409);
     return json({progress:s});
   }
@@ -176,7 +199,10 @@ async function api(request, env, url) {
     incoming.coins=Math.min(100000,old.coins-cost+Math.min(30,earned));
     const update=db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?').bind(JSON.stringify(incoming),user.id,user.state_json);
     const finished=incoming.qs.slice(0,48).every(q=>q===3)&&[5,11,17,23,29,35,41,47].every(i=>incoming.bossWins.includes(i));
-    const saved=finished?(await db.batch([update,db.prepare("INSERT OR IGNORE INTO founder(id,player,won) SELECT 1,?,? WHERE (SELECT COUNT(*) FROM story_proofs WHERE player=?)=48 AND EXISTS(SELECT 1 FROM players WHERE id=? AND state_json=?)").bind(user.id,now(),user.id,user.id,JSON.stringify(incoming))]))[0]:await update.run();
+    const writes=[update],look=JSON.stringify(appearance(incoming));
+    if(look!==JSON.stringify(appearance(old)))writes.push(db.prepare('UPDATE presence SET appearance=? WHERE player_id=? AND EXISTS(SELECT 1 FROM players WHERE id=? AND state_json=?)').bind(look,user.id,user.id,JSON.stringify(incoming)));
+    if(finished)writes.push(db.prepare("INSERT OR IGNORE INTO founder(id,player,won) SELECT 1,?,? WHERE (SELECT COUNT(*) FROM story_proofs WHERE player=?)=48 AND EXISTS(SELECT 1 FROM players WHERE id=? AND state_json=?)").bind(user.id,now(),user.id,user.id,JSON.stringify(incoming)));
+    const saved=writes.length>1?(await db.batch(writes))[0]:await update.run();
     if(saved.meta?.changes!==1)return bad('진행을 동시에 저장 중이에요. 잠시 후 다시 시도해 주세요.',409);
     return json({ok:true,progress:incoming});
   }
@@ -277,18 +303,22 @@ async function api(request, env, url) {
     const input=await bodyJSON(request),zone=Number(input.zone),x=Number(input.x);
     if(!Number.isInteger(zone)||zone<0||zone>=zoneCount||!Number.isFinite(x))return bad('위치를 확인해 주세요.');
     if(advanced.isDungeon(zone)&&!advanced.unlocked(stateOf(user),advanced.stageOf(zone)))return bad('먼저 이곳의 보스를 클리어해 주세요.',403);
-    const existing=await db.prepare('SELECT player_id FROM presence WHERE player_id=? AND seen_at>?').bind(user.id,now()-60000).first();
-    if(!existing){const count=await db.prepare('SELECT COUNT(*) AS total FROM presence WHERE seen_at>?').bind(now()-60000).first();if(count.total>=100)return bad('현재 100명이 접속 중이에요. 잠시 후 다시 들어와 주세요.',503);}
     const floor=villageZone(zone)&&[2,3].includes(input.floor)?input.floor:1;
-    await db.prepare('INSERT INTO presence(player_id,zone,x,seen_at,floor) VALUES(?,?,?,?,?) ON CONFLICT(player_id) DO UPDATE SET zone=excluded.zone,x=excluded.x,seen_at=excluded.seen_at,floor=excluded.floor').bind(user.id,zone,Math.max(20,Math.min(1900,Math.round(x))),now(),floor).run();
+    const time=now();
+    // Capacity check and admission are one SQLite statement, even for simultaneous joins.
+    const saved=await db.prepare(`INSERT INTO presence(player_id,zone,x,seen_at,floor,appearance)
+      SELECT ?,?,?,?,?,CASE WHEN (SELECT state_json FROM players WHERE id=?)=? THEN ? END WHERE EXISTS(SELECT 1 FROM presence WHERE player_id=? AND seen_at>?)
+      OR (SELECT COUNT(*) FROM presence WHERE seen_at>?)<100
+      ON CONFLICT(player_id) DO UPDATE SET zone=excluded.zone,x=excluded.x,seen_at=excluded.seen_at,floor=excluded.floor,appearance=excluded.appearance`)
+      .bind(user.id,zone,Math.max(20,Math.min(1900,Math.round(x))),time,floor,user.id,user.state_json,JSON.stringify(appearance(stateOf(user))),user.id,time-60000,time-60000).run();
+    if(!saved.meta.changes)return bad('현재 100명이 접속 중이에요. 잠시 후 다시 들어와 주세요.',503);
     return json({ok:true});
   }
   if(url.pathname === '/api/room' && request.method === 'GET'){
     const zone=Number(url.searchParams.get('zone')),after=Number(url.searchParams.get('after')||0);if(!Number.isInteger(zone)||zone<0||zone>=zoneCount||!Number.isSafeInteger(after)||after<0)return bad('맵을 확인해 주세요.');
-    const current=await db.prepare('SELECT zone FROM presence WHERE player_id=? AND seen_at>?').bind(user.id,now()-60000).first();
-    if(!current||current.zone!==zone)return bad('현재 있는 맵의 대화만 볼 수 있어요.',403);
+    if(user.zone!==zone)return bad('현재 있는 맵의 대화만 볼 수 있어요.',403);
     await purgeExpiredChats(db);
-    return json(await room(db,zone,after,url.searchParams.get('global')==='1',user.id));
+    return json(await room(db,zone,after,url.searchParams.get('global')==='1',user.id,url.searchParams.get('compact')==='1',url.searchParams.get('silent')==='1'));
   }
   if(url.pathname === '/api/chat' && request.method === 'POST'){
     const input=await bodyJSON(request),zone=Number(input.zone),body=String(input.body||'').trim();
@@ -315,7 +345,9 @@ async function api(request, env, url) {
       await db.prepare('INSERT INTO friend_messages(sender_id,recipient_id,body,created_at) VALUES(?,?,?,?)').bind(user.id,friendId,body,now()).run();
       return json({ok:true});
     }
-    const messages=await db.prepare('SELECT id,sender_id,body,created_at FROM friend_messages WHERE ((sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?)) AND created_at>? ORDER BY id DESC LIMIT 40').bind(user.id,friendId,friendId,user.id,now()-chatLifetime).all();
+    const after=Number(url.searchParams.get('after')||0);
+    if(!Number.isSafeInteger(after)||after<0)return bad('메시지 번호를 확인해 주세요.');
+    const messages=await db.prepare('SELECT id,sender_id,body,created_at FROM friend_messages WHERE ((sender_id=? AND recipient_id=?) OR (sender_id=? AND recipient_id=?)) AND created_at>? AND id>? ORDER BY id DESC LIMIT 40').bind(user.id,friendId,friendId,user.id,now()-chatLifetime,after).all();
     return json({messages:(messages.results||[]).reverse().map(message=>({id:message.id,own:message.sender_id===user.id,body:message.body,created_at:message.created_at}))});
   }
   if(url.pathname === '/api/friends' && request.method === 'GET'){

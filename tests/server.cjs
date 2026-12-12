@@ -11,6 +11,7 @@ db.exec(readFileSync('drizzle/0005_ground.sql','utf8'));
 db.exec(readFileSync('drizzle/0006_town.sql','utf8'));
 db.exec(readFileSync('drizzle/0007_hotpot.sql','utf8'));
 db.exec(readFileSync('drizzle/0008_village_floor.sql','utf8'));
+db.exec(readFileSync('drizzle/0009_traffic.sql','utf8'));
 const d1={async batch(items){const out=[];for(const q of items)out.push(await q.run());return out;},prepare(sql){let args=[];return {bind(...values){args=values;return this;},async first(){return db.prepare(sql).get(...args)||null;},async all(){return {results:db.prepare(sql).all(...args)};},async run(){const result=db.prepare(sql).run(...args);return {meta:{changes:Number(result.changes)}};}};}};
 const origin='http://localhost:4173';
 async function run(){
@@ -67,6 +68,11 @@ async function run(){
  const privateMessage=await call('/api/friend-chat','POST',{friend_id:friendId,body:'우리 둘만 이야기하자.'},owner);assert.equal(privateMessage.status,200);
  const privateRoom=await call('/api/friend-chat?friend_id='+incoming.data.incoming[0].from_id,'GET',null,'chatgpt-2');assert.equal(privateRoom.data.messages[0].body,'우리 둘만 이야기하자.');
  assert.equal(privateRoom.data.messages[0].own,false);
+ assert.deepEqual((await call('/api/friend-chat?friend_id='+incoming.data.incoming[0].from_id+'&after='+privateRoom.data.messages[0].id,'GET',null,'chatgpt-2')).data.messages,[]);
+ const packed=(await call('/api/room?zone=0&compact=1','GET',null,owner)).data;
+ const compact=packed.players.map(([n,x,f,t,a,g])=>[n,x,f,t,a,Object.fromEntries(g.map(i=>packed.gearTable[i]))]);
+ assert.deepEqual(compact,room.data.players.map(p=>[p.nickname,p.x,p.floor,p.rankTier,p.animal,p.equipped]));
+ assert.equal((await call('/api/room?zone=0&silent=1','GET',null,owner)).data.messages.length,0);
  assert.equal((await call('/api/room?zone=0','GET',null,owner)).data.messages.length,1,'friend text stays out of map room');
  db.prepare('UPDATE messages SET created_at=?').run(Date.now()-600001);
  db.prepare('UPDATE friend_messages SET created_at=?').run(Date.now()-600001);

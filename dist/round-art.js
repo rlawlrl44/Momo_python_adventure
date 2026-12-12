@@ -799,7 +799,7 @@ function draw(c,o){
  if(s.bossWins?.length&&typeof zones!=='undefined')honor(c,zones[Math.max(...s.bossWins)].honor,hero.x,hero.y-(s.equipped?.charm?151:114)-(s.equipped?.mount?23:0),1+Math.floor(Math.max(...s.bossWins)/6),t,camera,w);
  namePlate(c,o.nickname,hero.x,hero.y+22);
  if(o.bubbles?.[o.nickname])speechBubble(c,o.bubbles[o.nickname],hero.x,hero.y-(s.equipped?.mount?23:0)-(s.bossWins?.length?(s.equipped?.charm?190:155):s.equipped?.charm?139:90),camera,camera+w);
- for(const peer of (o.peers||[]).filter(p=>p.x>camera-30&&p.x<camera+w+30).slice(0,12)){
+ for(const peer of (o.peers||[]).filter(p=>p.x>camera-30&&p.x<camera+w+30).sort((a,b)=>Number(!!o.bubbles?.[b.nickname])-Number(!!o.bubbles?.[a.nickname])).slice(0,12)){
   const py=z.village&&peer.floor===3?z.floors.social:z.village&&peer.floor===2?z.floors.dining:389;
   momo(c,peer.x,py,{time:t,face:1,vy:0,hurt:0,walk:false,grounded:true,animal:peer.animal,equipped:peer.equipped||{}});
   if(peer.title)honor(c,peer.title,peer.x,py-(peer.equipped?.charm?151:114)-(peer.equipped?.mount?23:0),peer.rankTier||1,t,camera,w);namePlate(c,peer.nickname,peer.x,py+22);

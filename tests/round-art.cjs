@@ -214,3 +214,16 @@ for(const z of towns){
  place(z,null);
 }
 console.log(checked+' housing placements checked for conflicts.');
+// Compare silhouettes in broad cells, ignoring small offsets and widths.
+const shapes=new Set();
+for(const z of zones){
+ const shape=z.platforms.map(([x,y,w])=>[x+w/2,y]).sort((a,b)=>a[0]-b[0])
+  .map(([x,y])=>[Math.round(x/190),Math.round((389-y)/85)]).join('|');
+ assert.ok(!shapes.has(shape),z.name+' repeated silhouette');
+ shapes.add(shape);
+ for(const [a,y,w] of z.platforms){
+  if(z.village&&y===z.floors.dining)assert.ok(w<=218);
+  for(const [b,h] of z.platforms)if(b>a&&Math.abs(h-y)<36)assert.ok(b-a-w>=85,z.name+' parallel steps');
+ }
+}
+console.log('Distinct coarse silhouettes and step spacing:',shapes.size);
