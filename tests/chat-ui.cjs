@@ -20,3 +20,18 @@ vm.runInNewContext(code.slice(code.indexOf('async function refreshRoom'),code.in
  list.scrollTop=500;result={messages:[{...msg,id:7}]};await sim.refreshFriendChat();assert.equal(list.scrollTop,600);
  console.log('Delayed chat, duplicate suppression, compact gear and reading position passed.');
 })();
+
+{
+ const keys={},panel={},input={left:new Set(),right:new Set()};
+ let focused='';
+ class Field{}
+ const cv={focus(){focused='game'},scrollIntoView(){}};
+ const ui={modal:{open:false},'chat-panel':{addEventListener(k,f){panel[k]=f}},'chat-input':Object.assign(new Field(),{focus(){focused='chat'},addEventListener(){},scrollIntoView(){}}),'chat-close':{addEventListener(){}},'chat-toggle':{addEventListener(){},setAttribute(){}}};
+ const env={cv,ui,input,signedIn:true,HTMLInputElement:Field,HTMLSelectElement:Field,HTMLTextAreaElement:Field,HTMLButtonElement:Field,addEventListener(k,f){keys[k]=f},clearTimeout,altJumpTimer:null,jump:false,downHeld:false};
+ vm.runInNewContext(code.slice(code.indexOf('function resetKeys()'),code.indexOf('function travel('))+code.slice(code.indexOf('function focusChat()'),code.indexOf("ui['chat-form'].addEventListener"))+code.slice(code.indexOf('const direction = e=>'),code.indexOf('function enemyX(')),env);
+ const press=(key,target=cv)=>keys.keydown({key,code:key,target,preventDefault(){}});
+ press('ArrowRight');assert.equal(input.right.size,1);press('Enter');assert.equal(focused,'chat');assert.equal(input.right.size,0);
+ press('ArrowLeft',ui['chat-input']);assert.equal(input.left.size,0);
+ panel.keydown({key:'Escape',preventDefault(){},stopPropagation(){}});assert.equal(focused,'game');
+ press('ArrowLeft');assert.equal(input.left.size,1);
+}

@@ -206,3 +206,11 @@ dialog:has(.quest-editor){overflow-x:hidden}
 .toy-shelf span,.toy-shelf small{font-size:12px;word-break:keep-all}
 .toy-shelf span{color:#36755e}
 .toy-shelf canvas,.mini-card canvas{height:auto}
+.key-guide{margin:1rem auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.8rem .6rem;background:#fffdf0;border:1px solid #bdd0af;border-radius:18px;color:#365740;padding:1rem;box-shadow:0 3px 0 #6175531a}
+.key-guide h2{grid-column:1/-1;font-size:1rem;margin:0;border-bottom:1px dashed #c8d9b9;padding-bottom:.55rem}
+.key-guide div{display:flex;align-items:center;gap:.5rem;font-size:.88rem;font-weight:650;word-break:keep-all}
+.key-guide span{white-space:nowrap}
+.key-guide kbd{display:inline-block;min-width:27px;text-align:center;padding:3px 6px;font:700 14px system-ui;color:#2f5940;background:#eaf5d9;border:1px solid #a8c397;border-radius:7px;box-shadow:0 2px 0 #9ab58a}
+.key-guide div:nth-last-child(-n+2) kbd{background:#ffe9c7;border-color:#ddb57d;box-shadow:0 2px 0 #c9a16a;color:#785031}
+@media(max-width:840px){.key-guide{grid-template-columns:repeat(2,minmax(0,1fr));padding:.8rem}.key-guide div{font-size:.8rem}}
+@media(max-width:490px){.key-guide div{flex-direction:column;align-items:flex-start;gap:.35rem}}

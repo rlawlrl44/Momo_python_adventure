@@ -235,15 +235,30 @@ async function setChatMode(mode,chosenFriend=''){
 ui['global-chat-tab'].onclick=()=>setChatMode('global');document.getElementById('books').onclick=()=>books();ui['room-chat-tab'].addEventListener('click',()=>void setChatMode('room').catch(err=>ui['chat-error'].textContent=err.message));
 ui['friend-chat-tab'].addEventListener('click',()=>void setChatMode('friend').catch(err=>ui['chat-error'].textContent=err.message));
 ui['friend-select'].addEventListener('change',()=>{lastFriendMessageId=0;ui['chat-messages'].replaceChildren();friendId=ui['friend-select'].value;void refreshFriendChat().catch(err=>ui['chat-error'].textContent=err.message);});
-ui['chat-toggle'].addEventListener('click',()=>{if(signedIn)ui['chat-input'].focus();});
-ui['chat-close'].addEventListener('click',()=>{ui['chat-input'].blur();cv.focus();});
-ui['chat-input'].addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();ui['chat-input'].blur();cv.focus();}});
+function focusChat(){
+ if(!signedIn||ui.modal.open)return;
+ resetKeys();ui['chat-panel'].hidden=false;
+ ui['chat-toggle'].setAttribute('aria-expanded','true');
+ ui['chat-input'].focus({preventScroll:true});
+ ui['chat-input'].scrollIntoView({block:'nearest',behavior:'instant'});
+}
+function focusGame(){
+ resetKeys();cv.focus({preventScroll:true});
+ cv.scrollIntoView({block:'nearest',behavior:'instant'});
+}
+ui['chat-input'].addEventListener('focus',resetKeys);
+ui['chat-toggle'].addEventListener('click',focusChat);
+ui['chat-close'].addEventListener('click',focusGame);
+ui['chat-panel'].addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.preventDefault();e.stopPropagation();focusGame();}
+ if(e.key==='Enter'&&e.repeat)e.preventDefault();
+});
 ui['chat-form'].addEventListener('submit',async e=>{
  e.preventDefault();const body=ui['chat-input'].value.trim();if(!body)return;
  try{
   if(chatMode==='friend'){if(!friendId)return;await apiRequest('friend-chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({friend_id:friendId,body})});await refreshFriendChat();}
   else {await apiRequest('chat',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({zone:state.zone,body,global:chatMode==='global'})});await refreshRoom();}
-  ui['chat-input'].value='';ui['chat-error'].textContent='';
+  if(ui['chat-input'].value.trim()===body)ui['chat-input'].value='';ui['chat-error'].textContent='';
  }
  catch(err){ui['chat-error'].textContent=err.message;}
 });
@@ -896,6 +911,10 @@ addEventListener('keydown',e=>{
   return;
  }
  if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement||e.target instanceof HTMLSelectElement||e.target.isContentEditable)return;
+ if(e.key==='Enter'&&signedIn&&!e.isComposing&&e.keyCode!==229&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey){
+  if(e.target.closest?.('button,a,summary,[role="button"]')&&!input.left.size&&!input.right.size)return;
+  e.preventDefault();if(!e.repeat)focusChat();return;
+ }
  if((e.code==='AltLeft'||e.code==='AltRight')&&!e.repeat){e.preventDefault();clearTimeout(altJumpTimer);if(downHeld){jump=false;dropUntil=performance.now()+(active().village?135:420);}else altJumpTimer=setTimeout(()=>{jump=true;},110);return;}
  if(e.code==='ArrowDown'){e.preventDefault();downHeld=true;if(e.altKey&&!e.repeat){clearTimeout(altJumpTimer);jump=false;dropUntil=performance.now()+(active().village?135:420);}return;}
  if((e.code==='ControlLeft'||e.code==='ControlRight')&&!e.repeat){e.preventDefault();attack('tap');return;}
@@ -906,7 +925,7 @@ addEventListener('keydown',e=>{
   const skill=skills[Number(e.code.slice(-1))-1];if(skill.level<=1+experience(state)/90){ui['skill-select'].value=skill.id;flash(skill.name+' 선택',850);}return;
  }
  if(e.code==='ArrowUp'&&nearby()&&(!active().village||(!input.left.size&&!input.right.size))){e.preventDefault();if(!e.repeat)interact();return;}
- const d=direction(e);if(d){e.preventDefault();input[d].add(e.code);}
+ const d=direction(e);if(d){e.preventDefault();if(e.target!==cv)cv.focus({preventScroll:true});input[d].add(e.code);}
  if(['ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(!e.repeat)jump=true;}
  if(e.code==='KeyE'&&!e.repeat)interact();if(e.code==='KeyM'&&!e.repeat)map();if(e.code==='KeyQ'&&!e.repeat)questJournal();
 });
