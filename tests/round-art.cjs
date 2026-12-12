@@ -64,3 +64,16 @@ assert.deepEqual([...phases],['taste','bite','puff','munch','yummy']);
 assert.equal(biteAt(.34).expression,'bite');
 assert.equal(biteAt(.34).travel,1);
 assert.equal(biteAt(1).expression,undefined);
+const cocoaColors=[];
+const cocoaContext={...context,fill(){cocoaColors.push(this.fillStyle)}};
+const cocoaCanvas={width:108,height:108,getContext:()=>cocoaContext};
+fullArt.itemIcon(cocoaCanvas,'choco-baguette');
+assert.equal(cocoaColors.filter(c=>c==='#ffce88').length,5);
+for(const face of [-1,1]){
+ for(const step of [30,265,520]){
+  cocoaColors.length=0;
+  fullArt.draw(cocoaContext,{...view,p:{...view.p,face,attackUntil:view.t+100},s:{...completed,equipped:{weapon:'choco-baguette'}},burst:{x:220,y:360,id:'normal',range:220,color:'#fff',started:view.t-step}});
+  assert.ok(cocoaColors.includes('#743239'));
+  assert.ok(cocoaColors.includes('#ffda70'));
+ }
+}
