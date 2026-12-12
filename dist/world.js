@@ -63,6 +63,7 @@ zones[17].boss='내일도 똑같겠지? 봇';
 const oldQuestList=zones.slice();
 const makeNewCurriculum=typeof module!=='undefined'?require('./curriculum.js').makeCurriculum:makeCurriculum;
 zones.splice(0,zones.length,...makeNewCurriculum(oldQuestList));
+const dungeonLayout=typeof module!=='undefined'?require('./curriculum.js').fieldLayout:fieldLayout;
 const advancedRules=typeof module!=='undefined'?require('./advanced.js'):advanced;
 zones[0].name=oldQuestList[0].name;
 for(let stage=0;stage<advancedRules.stageCount;stage++){
@@ -70,7 +71,7 @@ for(let stage=0;stage<advancedRules.stageCount;stage++){
  const themes=[['#7995ab','#cfdfc8','#88b997','#5c776d'],['#9483ac','#e1cbe6','#b49cca','#775b86'],['#6f9ea9','#dae8c8','#84b9a8','#557b80'],['#9d8bb5','#edcbd5','#bc9fbe','#795e7e']];
  const [dark,light,grass,soil]=themes[stage%themes.length];
  zones.push({...base,name:advancedRules.names[stage]+' 심화 던전',boss:undefined,chapter:stage,npc:'심화 안내원 '+['모모','루루','코코','두두','하니','라미','수리','미루'][stage],
-   sky:[dark,light],far:light,back:dark,grass,soil,platforms:[[370,314,150],[760,295,154],[1165,312,190]],items:[],questType:'advanced',foes:[[410,49,1.7],[650,60,1.5],[980,55,1.9],[1270,68,1.9]],span:1530});
+   sky:[dark,light],far:light,back:dark,grass,soil,...dungeonLayout(stage,5),questType:'advanced',foes:[[410,49,1.7],[650,60,1.5],[980,55,1.9],[1270,68,1.9]],span:1530});
 }
 const shopItems=[
  {id:'penguin-hat',name:'눈송이 펭귄 모자',slot:'head',price:28},

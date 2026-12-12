@@ -81,7 +81,6 @@ const towns=zones.filter(z=>z.village);
 assert.equal(new Set(towns.map(z=>z.eventHost)).size,8);
 assert.deepEqual(towns.map(z=>[z.eventHost,z.eventKind,z.eventName]),[["스프링콩", "sprout", "새싹 징검다리 점프"], ["머쉬매치", "pair", "쌍둥이 버섯의 그림 짝 맞추기"], ["타임캡쳐", "timer", "7.00초를 맞춰라!"], ["에코비트", "note", "메아리 따라 연주하기"], ["넘버팝", "math", "별책 암산 스프린트"], ["스노우핑", "snow", "첫눈 반응 챌린지"], ["팥셰프", "bake", "붕어빵 주문대로 굽기"], ["코멧대시", "comet", "별똥별 피하기"]]);
 assert.equal(new Set(towns.map(z=>JSON.stringify(z.stops))).size,8);
-for(const z of towns)assert.deepEqual([z.stops.omok,z.stops.ranking,z.stops.photo].sort((a,b)=>a-b),[962.5,1087.5,1212.5]);
 const rideArt=vm.runInNewContext(['animals','couture','round-art'].map(n=>readFileSync('dist/'+n+'.js','utf8')).join('\n')+';paintedWorld;', {bossZones,bossMax,zones,Path2D:class{ellipse(){}}});
 for(const z of towns){
  captured.length=0;
@@ -120,58 +119,71 @@ for(let lv=7;lv<=20;lv++)paint(context,{...view,burst:{started:view.t-200,id:'no
 const gameSource=readFileSync('dist/game.js','utf8');
 const controls=gameSource.slice(gameSource.indexOf('function portalMarker'),gameSource.indexOf('function hints()'))+
  gameSource.slice(gameSource.indexOf('function step(dt)'),gameSource.lastIndexOf('function render()'));
-for(const z of towns){
- const [upper,lower,restaurant]=z.platforms;
- assert.equal(z.platforms.length,3);
- assert.deepEqual(restaurant,[1368,279,164]);
- assert.equal(upper[2],375);
- assert.equal(lower[2]*3,500);
- const sorted=[z.stops.ranking,z.stops.photo,z.stops.omok].sort((a,b)=>a-b);
- sorted.forEach((x,j)=>assert.equal(x,upper[0]+(j+.5)*upper[2]/3));
- const center=upper[0]+upper[2]/2;
- assert.equal(center,lower[0]+lower[2]/2);
- for(const [x,y] of z.items)assert.ok(x>=lower[0]+24&&x<=lower[0]+lower[2]-24&&y===lower[1]-25);
- const actor={x:center,y:389,on:true,vy:0},sim={active:()=>z,state:{...fresh(),zone:zones.indexOf(z)},px:actor,npcX:195,gateX:()=>z.span-107,
-  estate:{},groundItems:[],finalZone:47,GROUND:389,input:{left:new Set(),right:new Set()},jump:false,now:1000,dropUntil:0,charge:0,drops:[],camera:0,
-  screenWidth:()=>650,clamp:(v,l,h)=>Math.max(l,Math.min(h,v)),hints(){},chime(){}};
- vm.runInNewContext(controls,sim);
- function move(up){
-  sim.jump=up;if(!up)sim.dropUntil=sim.now+135;
-  for(let k=0;k<48;k++){sim.now+=1000/60;sim.step(1);}
- }
- move(true);assert.equal(actor.y,279);
- actor.x=z.floors.restaurantX;assert.equal(sim.nearby()?.type,'hotpot');
- actor.x=center;move(true);assert.equal(actor.y,169);
- for(const type of ['ranking','photo','omok']){
-  actor.x=z.stops[type];assert.equal(sim.nearby()?.type,type);
-  for(const y of [389,279]){actor.y=y;assert.notEqual(sim.nearby()?.type,type);}
-  actor.y=169;
- }
- for(actor.x=950;actor.x<=1225;actor.x++){sim.step(1);assert.equal(actor.y,169);}
- actor.x=center;move(false);assert.equal(actor.y,279);move(false);assert.equal(actor.y,389);
- actor.x=z.floors.restaurantX;assert.equal(sim.nearby(),undefined);
- actor.x=z.stops.forest;assert.equal(sim.nearby()?.type,'forest');
+// Drive the same gravity and one-way collision code as the live game.
+// Keep combat out of the simulation, and test without any speed equipment.
+function simulator(z){
+ const actor={x:103,y:389,on:true,vy:0},sim={active:()=>({...z,foes:[]}),state:{...fresh(),zone:zones.indexOf(z)},px:actor,npcX:195,gateX:()=>z.span-107,
+  estate:{},groundItems:[],finalZone:47,GROUND:389,input:{left:{size:0},right:{size:0}},jump:false,now:1000,dropUntil:0,charge:0,drops:[],camera:0,
+  screenWidth:()=>650,clamp:(v,l,h)=>Math.max(l,Math.min(h,v)),hints(){},chime(){},mountSpeed:{}};
+ vm.runInNewContext(controls,sim);return sim;
 }
-console.log('Eight villages: floor changes and station proximity verified.');
+function verifyRoute(z,dt){
+ const sim=simulator(z),p=sim.px;
+ const ground=[20,389,z.span-48],reachable=new Set([ground]);
+ for(const [x,y,w] of reachable){
+  for(const goal of z.platforms){
+   if(reachable.has(goal))continue;
+   const [left,top,width]=goal,right=left+width;
+   if(y-top>137||left>x+w+232||right<x-232)continue;
+   for(const target of [left+width/2,left+17,right-17]){
+    const start=Math.max(x+12,Math.min(target,x+w-12));
+    Object.assign(p,{x:start,y,vy:0,on:true});
+    sim.jump=true;
+    for(let frame=0;frame<70/dt;frame++){
+     sim.input.left.size=+(p.x>target+2.3*dt);
+     sim.input.right.size=+(p.x<target-2.3*dt);
+     sim.step(dt);
+     if(p.on)break;
+    }
+    if(p.y===top&&p.x>=left+8&&p.x<=right-8){reachable.add(goal);break;}
+   }
+  }
+ }
+ for(const ledge of z.platforms)assert.ok(reachable.has(ledge),z.name+' unreachable '+ledge+' dt='+dt);
+ for(const [x,y] of z.items)assert.ok(z.platforms.some(([a,h,w])=>h===y+25&&a+20<=x&&x<=a+w-20),z.name+' unsupported item');
+ if(!z.village)return;
+ for(const type of ['ranking','photo','omok','hotpot','npc','forest']){
+  const {social,dining,restaurantX}=z.floors;
+  p.x=type==='hotpot'?restaurantX:type==='npc'?z.guideX:z.stops[type];
+  const level=type==='hotpot'?dining:['npc','forest'].includes(type)?389:social;
+  assert.ok([...reachable].some(([a,h,w])=>h===level&&p.x>=a+20&&p.x<=a+w-20));
+  for(const y of [389,dining,social]){
+   p.on=true;p.y=y;assert.equal(sim.nearby()?.type===type,y===level,z.name+' '+type);
+  }
+ }
+}
+assert.equal(new Set(zones.map(z=>JSON.stringify(z.platforms))).size,zones.length);
+for(const z of zones)for(const dt of [1,2])verifyRoute(z,dt);
+console.log('All 56 maps have distinct routes reachable on foot at both simulation steps.');
 const hitCode=gameSource.slice(gameSource.indexOf('function mapTarget('),gameSource.indexOf("cv.addEventListener('pointermove'"));
 const place=vm.runInNewContext(readFileSync('dist/curriculum.js','utf8')+';placeRestaurant');
 for(const z of towns){
  const zone=z.chapter*6;
  for(const home of [null,{zone,x:465},{zone,x:510},{zone,x:555},{zone,x:1450},{zone,x:810},{zone,x:1365}]){
-  place(z,home);
+  place(z,home);verifyRoute(z,2);
   assert.ok(z.guideX>=z.houses[0]+110);
   assert.ok(z.stops.forest-z.guideX>=96);
   assert.ok(z.stops.forest<=z.houses[1]-130);
   if(home)assert.ok(Math.abs(z.stops.forest-home.x)>=108);
   for(const [x,y,w] of z.platforms){
    assert.ok(w<=375);
-   for(const [center,r] of [[170,100],[670,150],...(home?[[home.x,78]]:[])])assert.ok(x+w<center-r||x>center+r);
+   for(const [center,r] of [[z.houses[0],80],[z.houses[1],110],...(home?[[home.x,78]]:[])])assert.ok(x+w<center-r||x>center+r);
   }
   for(const width of [650,960]){
    const rect={left:10,top:151,width:width===650?414:960,height:width===650?293:460};
    const sim={active:()=>z,state:{zone},screenWidth:()=>width,cv:{getBoundingClientRect:()=>rect}};
    vm.runInNewContext(hitCode,sim);
-   for(const [type,x,y] of [['npc',z.guideX,350],['forest',z.stops.forest,345],['hotpot',z.floors.restaurantX,210],...['omok','photo','ranking'].map(k=>[k,z.stops[k],140])]){
+   for(const [type,x,y] of [['npc',z.guideX,350],['forest',z.stops.forest,345],['hotpot',z.floors.restaurantX,z.floors.dining-60],...['omok','photo','ranking'].map(k=>[k,z.stops[k],z.floors.social-30])]){
     sim.camera=Math.min(z.span-width,Math.max(0,x-width/2));
     const click={clientX:rect.left+(x-sim.camera)*rect.width/width,clientY:rect.top+y*rect.height/460};
     assert.equal(sim.mapTarget(click)?.type,type);
@@ -187,3 +199,18 @@ for(let level=1;level<=49;level++){
  hpState.qs[level-1]=3;
 }
 console.log('Heart limits verified for Lv.1–49.');
+const allowed=vm.runInNewContext(readFileSync('dist/plots.js','utf8')+';plotAllowed');
+let checked=0;
+for(const z of towns){
+ const zone=z.chapter*6;
+ for(let x=101;x<z.span;x++)if(allowed(zone,x)){
+  place(z,{zone,x});checked++;
+  const buildings=[[z.houses[0],80],[z.houses[1],110],[x,78]];
+  for(const [u,r] of buildings){
+   for(const [a,,w] of z.platforms)assert.ok(a+w<u-r||a>u+r,z.name+' platform at plot '+x);
+   for(const cx of [z.guideX,...Object.values(z.stops),z.floors.restaurantX])assert.ok(Math.abs(cx-u)>r+30,z.name+' NPC at plot '+x);
+  }
+ }
+ place(z,null);
+}
+console.log(checked+' housing placements checked for conflicts.');

@@ -9,31 +9,52 @@ const festivals=[
  {host:'코멧대시',kind:'comet',title:'별똥별 피하기'}
 ];
 const festivalHosts=festivals.map(f=>f.host);
-// Each facility occupies the center of one third of the upper deck.
-const plazaCenter=1087.5,plazaWidth=375;
 const villageHouses=[[171,670],[148,640],[174,699],[169,662],[163,637],[156,707],[170,651],[164,683]];
 function guides(c,home){
  const [house,shop]=villageHouses[c];
  const occupied=home?.zone===c*6&&home.x>house&&home.x<shop;
- const leftHouse=occupied?Math.min(house,home.x-317):house;
+ const leftHouse=occupied?Math.min(house,home.x-335):house;
  const left=leftHouse+80,right=occupied?home.x-78:shop-100;
  const mid=(left+right)/2,space=Math.max(96,(right-left)/2.5);
  return {leftHouse,shop,guideX:Math.round(mid-space/2),forest:Math.round(mid+space/2)};
 }
-const villageStops=[
- [0,1,2],[2,0,1],[0,2,1],[2,1,0],[1,2,0],[1,0,2],[1,2,0],[0,2,1]
-].map(([o,r,p],c)=>{
- const pos=j=>plazaCenter+(j-1)*plazaWidth/3;
- return {forest:guides(c).forest,omok:pos(o),ranking:pos(r),photo:pos(p)};
-});
+// The three open stretches lie between buildings, beyond the shop and near the gate.
+// Entries are [restaurant center, lower y, upper y, facility centers, upper spans,
+// lower spans, quest centers]. The spans use center and width in world units.
+const plazas=[
+ [1450,279,169,[960,1085,1210],[[1085,374]],[[1085,176]],[1025,1085,1145]],
+ [1465,273,180,[380,1000,1160],[[380,132],[1080,300]],[[380,112],[988,96],[1170,104]],[380,988,1170]],
+ [390,278,176,[945,1090,1235],[[945,98],[1090,104],[1235,98]],[[1010,180],[1210,102]],[962,1058,1210]],
+ [1450,285,190,[970,1120,1250],[[970,126],[1185,212]],[[960,110],[1120,94],[1230,100]],[960,1120,1230]],
+ [383,279,170,[985,1140,1450],[[1062,293],[1450,174]],[[1075,156],[1450,100]],[1030,1120,1450]],
+ [1480,276,183,[365,1070,1220],[[365,112],[1070,112],[1220,120]],[[365,150],[1140,238]],[365,1060,1220]],
+ [1450,295,192,[955,1075,1210],[[1015,230],[1210,122]],[[1085,330]],[965,1085,1205]],
+ [375,279,168,[960,1120,1460],[[960,120],[1120,124],[1460,134]],[[1040,242],[1460,170]],[960,1120,1460]]
+];
+const stationOrder=[[0,1,2],[2,0,1],[0,2,1],[2,1,0],[1,2,0],[1,0,2],[1,2,0],[0,2,1]];
 function placeRestaurant(z,home){
- const layout=guides(z.chapter,home);
+ const c=z.chapter,layout=guides(c,home);
+ const plot=home?.zone===c*6?home.x:null;
+ // Keep the right lot clear when a player builds near the exit.
+ let plan=plazas[c];
+ if(plot!==null&&plot>=1365){
+  const single=[[1085,374]],trio=[[945,98],[1090,104],[1235,98]];
+  const spans=[single,[[965,130],[1160,242]],trio,[[1015,230],[1210,122]]];
+  const lifts=[[[1085,178]],[[970,118],[1170,160]],[[1010,180],[1210,102]],[[956,104],[1080,104],[1210,110]]];
+  const j=c%4;
+  plan=[375,277,plan[2],[960,1080,1220],spans[j],lifts[c<4?j:(j+2)%4],
+   [[1025,1085,1145],[970,1130,1210],[962,1058,1210],[956,1080,1210]][c<4?j:(j+2)%4]];
+ }
+ const [restaurant,dining,social,centers,top,steps,tokens]=plan;
+ const shift=x=>plot!==null&&plot<=555&&x<520?Math.min(x,plot-166):x;
+ const [o,r,p]=stationOrder[c].map(j=>shift(centers[j]));
  z.guideX=layout.guideX;
- z.stops.forest=layout.forest;
+ z.stops={forest:layout.forest,omok:o,ranking:r,photo:p};
  z.houses=[layout.leftHouse,layout.shop];
- const x=home?.zone===z.chapter*6&&Math.abs(home.x-1450)<185?390:1450;
- z.floors.restaurantX=x;
- z.platforms[z.platforms.length-1][0]=x-82;
+ z.floors={ground:389,dining,social,restaurantX:shift(restaurant)};
+ const ledges=(spans,y)=>spans.map(([x,w])=>[shift(x)-w/2,y,w]);
+ z.platforms=[...ledges(top,social),...ledges(steps,dining),...ledges([[restaurant,164]],dining)];
+ z.items=tokens.map(x=>[shift(x),dining-25]);
 }
 const routes=[
 '달콩 마을|버섯 우편길|잉크빛 굴|엽서 나루|활자 시장|쉼표 우체국|오타 도둑 콤마|첫 문장의 배달부',
@@ -105,6 +126,83 @@ const curriculumChapters=[
  ['결측치·병합','매출표와 보너스표를 merge하고 결측 보너스를 0으로 채운 뒤 합계를 출력해 줘.','import pandas as pd\nsales = pd.DataFrame({"id": [1, 2, 3], "amount": [10, 20, 30]})\nbonus = pd.DataFrame({"id": [1, 3], "extra": [2, 5]})','67','merged = sales.merge(bonus, on="id", how="left")\nprint((merged["amount"] + merged["extra"].fillna(0)).sum())','left merge 뒤 fillna(0)으로 빈 보너스를 채워요.'],
  ['시각화·EDA 결전','매출 세 값의 평균을 구하고 막대그래프를 그린 뒤 평균을 출력해 줘. 선·산점도·히스토그램·상자그림도 이후 자유롭게 연습해 봐.','import pandas as pd\nimport matplotlib.pyplot as plt\ndf = pd.DataFrame({"day": ["Mon", "Tue", "Wed"], "sales": [10, 20, 30]})','20','df.plot.bar(x="day", y="sales")\nprint(df["sales"].mean())','그래프를 그린 뒤 마지막에 평균을 print()로 출력해요.']]}
 ];
+// Each row follows the five chapter routes, then its optional dungeon.
+// Tuples are [center, surface height, width]. A fourth value assigns a quest target.
+const trails=[
+ [ // 달콩 · 우편길, 굴, 나루, 시장, 우체국
+  [[410,302,160,1],[585,224,132],[785,164,160,2],[975,231,130],[1150,305,150],[1410,284,174,3]],
+  [[480,288,290],[798,318,120],[935,222,136],[1070,313,125],[1350,287,250]],
+  [[425,320,132],[620,265,180,1],[895,320,210,2],[1160,281,150],[1295,196,180,3]],
+  [[400,291,165],[573,198,145],[760,128,200,1],[949,211,120],[1120,298,160],[1430,316,180]],
+  [[490,285,210,1],[835,303,154],[980,207,210,2],[1130,303,154],[1360,272,135,3]],
+  [[420,310,180],[566,211,120],[750,151,190],[937,211,120],[1090,310,180]]
+ ],
+ [ // 보따리 · 짝을 이룬 언덕과 층층이 쌓인 보관대
+  [[450,302,170],[600,214,125],[780,298,156],[1050,298,156],[1230,214,125],[1380,302,170]],
+  [[453,300,198],[580,192,190,1],[900,286,118,2],[1230,192,190,3],[1360,300,198]],
+  [[446,281,175,1],[755,316,128],[870,217,115],[975,133,141,2],[1160,289,165],[1410,281,164,3]],
+  [[451,316,230],[730,287,174],[1040,306,174],[1230,220,140],[1050,140,170,1],[1425,314,150]],
+  [[442,300,146],[590,202,188,1],[890,310,300,2],[1185,202,188,3],[1330,300,146]],
+  [[430,275,155],[606,198,126],[435,120,175],[884,302,305],[1185,285,165]]
+ ],
+ [ // 물레별 · 물결과 교차하는 시계추
+  [[422,315,130,1],[618,266,184],[811,319,122],[994,249,170,2],[1180,320,122],[1360,261,155,3]],
+  [[460,289,226],[640,186,155,1],[820,279,137],[1010,188,155,2],[1200,282,158],[1390,180,154,3]],
+  [[440,315,137],[610,215,124],[830,214,250],[1040,215,120],[1220,315,137],[1430,275,122]],
+  [[435,315,172],[605,255,158],[789,306,129],[1070,309,176],[1255,218,162],[1440,133,176,1]],
+  [[410,310,156,1],[660,272,184],[843,198,128],[999,119,158,2],[1160,199,127],[1325,282,174,3]],
+  [[405,300,125],[557,215,135],[762,307,202],[966,213,135],[1120,143,141],[1260,312,110]]
+ ],
+ [ // 메아리 · 우물 양쪽의 반향과 무대
+  [[420,281,184,1],[575,178,160],[753,248,138],[903,320,119,2],[1050,250,134],[1215,183,150],[1370,289,174,3]],
+  [[480,309,164],[760,276,175],[901,171,215],[1040,276,175],[1310,309,164]],
+  [[400,291,122,1],[530,291,105],[788,315,225],[957,212,145,2],[1200,312,131],[1365,241,176,3]],
+  [[430,311,130],[700,317,152],[880,226,150],[702,135,190,1],[1085,303,165],[1330,274,198]],
+  [[462,296,196,1],[725,295,170],[881,188,268,2],[1040,295,170],[1310,296,196,3]],
+  [[422,320,155],[563,239,127],[728,156,148],[894,237,128],[1036,320,155],[1220,279,125]]
+ ],
+ [ // 별책 · 겹친 서가와 책갈피
+  [[494,294,265],[506,184,193],[839,313,180],[1117,287,213],[1320,217,164],[1150,141,170]],
+  [[419,303,150,1],[676,280,254],[703,171,184,2],[1022,315,166],[1230,266,180],[1403,190,143,3]],
+  [[438,311,143],[595,216,121,1],[814,270,222],[1020,319,120,2],[1220,276,232],[1270,169,150,3]],
+  [[405,316,134],[561,244,134],[711,174,134],[872,119,166,1],[1034,304,210],[1330,269,252]],
+  [[460,278,193],[452,172,154,1],[820,308,290,2],[1122,291,172],[1280,191,156,3]],
+  [[500,286,270],[535,180,186],[839,321,155],[955,218,135],[1112,133,176]]
+ ],
+ [ // 눈편지 · 빙하 사이를 잇는 작은 얼음섬
+  [[410,322,123,1],[575,283,119],[742,222,142,2],[927,303,128],[1101,223,149],[1288,296,148,3],[1443,260,110]],
+  [[464,283,202],[648,192,177,1],[897,304,144],[1080,213,177,2],[1290,164,178,3],[1420,279,130]],
+  [[480,298,240],[689,245,141],[872,182,174],[1113,308,215],[1347,251,174]],
+  [[420,300,189],[653,317,132],[842,269,180],[1025,190,148],[1200,120,151,1],[1390,293,160]],
+  [[465,285,200,1],[740,315,121],[880,213,146],[1000,317,134,2],[1170,259,150],[1320,184,180,3]],
+  [[380,315,118],[533,257,145],[732,196,182],[900,130,134],[1040,292,119],[1220,309,160]]
+ ],
+ [ // 붕어빵 · 금형, 작업대, 계단식 진열장
+  [[490,314,265,1],[734,268,161],[878,168,152,2],[1075,268,178],[1338,314,302,3]],
+  [[406,289,152],[570,211,123],[852,289,321],[1125,321,120],[1280,220,147],[1430,290,117]],
+  [[442,320,160,1],[685,279,198],[895,188,215,2],[1074,285,126],[1380,294,266,3]],
+  [[432,290,208],[849,306,267],[1042,201,201],[1193,302,107],[1364,208,132],[1210,117,135,1]],
+  [[475,313,217],[620,211,160,1],[839,311,200],[1000,208,144,2],[1202,288,180],[1355,188,139,3]],
+  [[420,289,148],[650,277,181],[791,169,152],[935,280,163],[1150,316,155]]
+ ],
+ [ // 은하수 · 별자리와 관측탑
+  [[421,301,143],[595,231,144],[768,152,138],[922,238,120],[1090,312,151],[1273,236,157],[1442,157,140]],
+  [[470,283,210,1],[658,185,149],[835,277,164],[1004,182,161,2],[1190,268,163],[1400,318,176,3]],
+  [[426,318,129],[570,222,169,1],[724,132,150],[900,299,160,2],[1180,310,180],[1330,202,180,3]],
+  [[430,316,149],[645,266,190],[862,316,148],[1040,241,154],[886,148,156,1],[1240,303,152],[1420,217,177]],
+  [[410,288,142],[578,191,166,1],[764,278,144],[885,168,170,2],[1047,277,164],[1204,189,157,3],[1357,284,132]],
+  [[399,290,142],[563,189,153],[780,306,184],[938,216,128],[1110,141,152],[1250,285,127]]
+ ]
+];
+function fieldLayout(chapter,index){
+ const items=[];
+ const platforms=trails[chapter][index].map(([x,y,w,target])=>{
+  if(target)items[target-1]=[x,y-25];
+  return [x-w/2,y,w];
+ });
+ return {platforms,items};
+}
+
 function makeCurriculum(templates){
  const palette=templates.filter(z=>!z.boss);
  return curriculumChapters.flatMap((chapter,c)=>chapter.tasks.map(([title,story,setup,answer,solution,hint],n)=>{
@@ -113,24 +211,18 @@ function makeCurriculum(templates){
   const type=['gather',...['order','hunt','hold'].map((_,j)=>['order','hunt','hold'][(j+c)%3]),'climb','strike'][n];
   const token=['햇살 씨앗','꼬마 버섯','물방울','음표','별사탕','눈꽃','붕어빵','별똥별'][c];
   const item={gather:token,order:'번호 순서대로',hunt:'몬스터 처치',hold:'멈춰서 충전',climb:'정상 보물',strike:'봉인 타격'}[type];
-  const mission={gather:'가운데 발판 위에서 '+token+' 세 개를 찾아 줘.',order:'발판의 번호를 1 → 2 → 3 순서로 밟아 줘.',hunt:'몬스터 세 마리를 공격해 물리쳐 줘.',hold:'세 발판에서 각각 잠깐 멈춰 빛을 충전해 줘.',climb:'계단을 올라 꼭대기의 보물 상자를 열어 줘.',strike:'발판 위의 봉인 세 개를 공격해서 깨 줘.'}[type];
-  const points=[490,915,1350].map((x,j)=>[x+(c*37+n*19+j*23)%100-50,310-(c*17+n*23+j*31)%44]);
-  const floors={ground:389,dining:279,social:169,restaurantX:1450};
-  const center=plazaCenter,upperWidth=plazaWidth;
-  const lowerWidth=upperWidth*4/9;
-  const decks=[[center-upperWidth/2,floors.social,upperWidth],
-               [center-lowerWidth/2,floors.dining,lowerWidth]];
-  decks.push([floors.restaurantX-82,floors.dining,164]);
-  const platforms=climb?[[400,330,120],[600,288,120],[810,247,120],[1020,207,120],[1240,168,120],[1460,130,180]]:n===0?decks:points.map(([x,y])=>[x-85,y,170]);
-  return {...proto,name:routes[c][n],village:n===0,houses:villageHouses[c],guideX:n===0?guides(c).guideX:195,floors:n===0?floors:null,honor:routes[c][7],stops:{...villageStops[c]},eventKind:festivals[c].kind,eventHost:festivalHosts[c],eventName:routes[c][8],npc:boss?'도우미 '+['모모','루루','코코','두두','하니','라미','수리','미루'][c]:proto.npc,
+  const mission={gather:'마을 디딤대를 살펴보고 '+token+' 세 개를 찾아 줘.',order:'발판의 번호를 1 → 2 → 3 순서로 밟아 줘.',hunt:'몬스터 세 마리를 공격해 물리쳐 줘.',hold:'세 발판에서 각각 잠깐 멈춰 빛을 충전해 줘.',climb:'발판을 따라 올라가 가장 높은 곳의 보물 상자를 열어 줘.',strike:'발판 위의 봉인 세 개를 공격해서 깨 줘.'}[type];
+  const layout=n===0?{}:fieldLayout(c,n-1);
+  if(n===0){layout.chapter=c;placeRestaurant(layout,null);}
+  return {...proto,...layout,name:routes[c][n],village:n===0,guideX:n===0?layout.guideX:195,honor:routes[c][7],eventKind:festivals[c].kind,eventHost:festivalHosts[c],eventName:routes[c][8],npc:boss?'도우미 '+['모모','루루','코코','두두','하니','라미','수리','미루'][c]:proto.npc,
    title,story,setup,code:'# 여기에 풀이 코드를 작성해요.\n',answer,solution,hints:[hint,'정답을 마지막에 print()로 출력하고 Ctrl+Enter로 실행해 봐요.'],
    boss:boss?chapter.boss:undefined,chapter:c,questType:type,order:c%2?[1,0,2]:[0,2,1],
    desc:title+' · '+mission+' 돌아오면 코딩을 시작하자.',
    finish:boss?'방패가 풀렸어! 보스를 공격하고 다음 마을로 가자.':'좋아! 다음 길에서 새 문법을 배워 보자.',
-   item,platforms,items:climb?[[1535,103]]:type==='hunt'?[]:n===0?[-1,0,1].map(d=>[center+d*(lowerWidth/2-25),floors.dining-25]):points.map(([x,y])=>[x,y-25]),
+   item,
    foes:boss?[[570,36],[740,52],[970,38],[1160,51],[1390,40],[1590,53]]:n===0?[]:type==='hunt'?[[454,54],[690,75],[960,52],[1230,63],[1480,47]]:proto.foes,
    span:climb?1800:Math.max(1750,proto.span)
   };
  }));
 }
-if(typeof module!=='undefined')module.exports={curriculumChapters,makeCurriculum};
+if(typeof module!=='undefined')module.exports={curriculumChapters,makeCurriculum,fieldLayout};
