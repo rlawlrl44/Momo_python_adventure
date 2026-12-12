@@ -33,25 +33,37 @@ const input={left:new Set(),right:new Set()};const clamp=(n,min,max)=>Math.min(m
 const npcX=195, gateX=()=>active().span-107, finalZone=advanced.baseCount-1, foeHP=[];
 const bountyZone=()=>advanced.isDungeon(state.zone)?advanced.bossFor(advanced.stageOf(state.zone)):state.zone;
 const foeMax=()=>Math.max(1,Math.ceil(1+bountyZone()/3));
+['벚꽃 소나기','얼음 송곳','불꽃 질주','초승달 베기','번개 그물','바다의 물결','수정 기둥','나비 군무','회오리 잎새','태양 광선','별자리 연결','오로라 장막','쌍둥이 은하','별빛 대폭발'].forEach((name,j)=>{
+ const level=j+7;
+ skills.push({id:'nova'+level,name,level,damage:level,range:285+8*(level-6),cooldown:1450,color:['#ff9fc5','#a4efff','#ff894b','#fff4a2','#bcacff','#54d9ff','#cd98ff','#ffb0e6','#91ec91','#ffcf54','#a2eaff','#60ffd6','#c1b1ff','#ffdf83'][j]});
+});
 function resetFoes(){foeHP.splice(0,foeHP.length,...active().foes.map(()=>foeMax()));}
 resetFoes();
 function flash(msg,ms=2200){ui.toast.textContent=msg;toastUntil=performance.now()+ms;}
 function chime(freq=520){
  try{sound??=new (window.AudioContext||window.webkitAudioContext)();if(sound.state==='suspended')void sound.resume();const o=sound.createOscillator(),g=sound.createGain(),t=sound.currentTime;o.type='triangle';o.frequency.value=freq;g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.17);o.connect(g);g.connect(sound.destination);o.start(t);o.stop(t+.18);}catch{}
 }
+const maxHearts=()=>Math.min(10,3+Math.floor(experience(state)/90));
 function status(){
+ const cap=maxHearts(),meter=ui.health;
+ if(cap!==meter.children.length){
+  px.hp=Math.min(cap,px.hp+Math.max(0,cap-meter.children.length));
+  while(meter.children.length<cap)meter.append(meter.firstElementChild.cloneNode(true));
+  while(meter.children.length>cap)meter.lastElementChild.remove();
+  meter.setAttribute('aria-valuemax',cap);
+ }
  const i=state.zone,z=active(),q=state.qs[i],n=count(state,i),xp=experience(state),lv=1+Math.floor(xp/90);
  ui.level.textContent='Lv. '+lv;ui.rank.textContent=state.bossWins.length?zones[Math.max(...state.bossWins)].honor:'새싹 탐험가';
  ui.coin.textContent=String(state.coins);ui.coin.setAttribute('aria-label','보유 코인 '+state.coins+'개');
  const unlocked=skills.filter(skill=>lv>=skill.level),chosen=ui['skill-select'].value;
- ui['skill-select'].replaceChildren(...(unlocked.length?unlocked.map(skill=>{const option=node('option',skill.name+' · Lv. '+skill.level);option.value=skill.id;return option;}):[Object.assign(node('option','Lv. 1에 해금'),{value:''})]));
+ ui['skill-select'].replaceChildren(...(unlocked.length?unlocked.map(skill=>{const option=node('option',skill.name+' · Lv. '+skill.level+' · 공격력 '+skill.damage);option.value=skill.id;return option;}):[Object.assign(node('option','Lv. 1에 해금'),{value:''})]));
  ui['skill-select'].value=unlocked.some(skill=>skill.id===chosen)?chosen:(unlocked.at(-1)?.id||'');
  ui['skill-select'].disabled=ui.attack.disabled=document.getElementById('basic-attack').disabled=!unlocked.length;
- ui['skill-tip'].textContent=unlocked.length?'Ctrl 기본 공격 · F 선택 스킬 · 숫자 1~'+unlocked.length+'로 선택 · 몬스터 코인과 장비 획득':'Lv. 1부터 Ctrl 기본 공격이 열려요.';
+ ui['skill-tip'].textContent=unlocked.length?'Ctrl 기본 공격 · F 선택 스킬 · 숫자 1~'+Math.min(9,unlocked.length)+'로 선택 · 몬스터 코인과 장비 획득':'Lv. 1부터 Ctrl 기본 공격이 열려요.';
  paintedWorld.portrait(ui.avatar,state.animal,state.equipped);
 
  ui.xp.value=state.finale?90:xp%90;ui.xp.title='누적 '+xp+' XP';ui.health.setAttribute('aria-valuenow',px.hp);ui.health.dataset.danger=String(px.hp===1);
- ui.health.setAttribute('aria-valuetext','하트 3개 중 '+px.hp+'개 남음');
+ ui.health.setAttribute('aria-valuetext','하트 '+cap+'개 중 '+px.hp+'개 남음');
  ui.health.querySelectorAll('.heart').forEach((heart,n)=>heart.classList.toggle('empty',n>=px.hp));
  ui.area.textContent=z.name;ui.objective.textContent=advanced.isDungeon(i)?'안내원에게 ↑ · '+(advanced.next(state,advanced.stageOf(i))?'새 심화 문제 풀기':'준비된 문제 모두 완료'):q===0?z.npc+'에게 퀘스트 받기':q===1?(n<3?(z.questType==='climb'?'높은 발판 끝의 보물 찾기':z.item+' '+n+' / 3'):'NPC에게 돌아가 코딩 시작'):q===2?'정답 확인 후 보상 받기':bossZones.includes(i)?(state.bossWins.includes(i)?'보스 처치! 깃발 앞에서 ↑':z.boss+' · 남은 HP '+state.bossHPs[i]):'오른쪽 포털 앞에서 ↑로 이동';
 }
@@ -73,7 +85,7 @@ function hints(){const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.
 function resetKeys(){input.left.clear();input.right.clear();jump=false;downHeld=false;clearTimeout(altJumpTimer);}
 function travel(i){
  if(!canTravel(state,i))return false; const back=i<state.zone;state.zone=i;groundItems=[];if((i>=12&&i<48)||i>=50)state.rides=true;
- Object.assign(px,{x:back?active().span-175:103,y:GROUND,vy:0,on:true,hurt:0,hp:3});
+ Object.assign(px,{x:back?active().span-175:103,y:GROUND,vy:0,on:true,hurt:0,hp:maxHearts()});
  defeated=new Set();drops=[];burst=null;resetFoes();lastRoomMessageId=0;ui['chat-messages'].replaceChildren();
  peers=[];bubbles.clear();bubbleSeen.clear();void refreshWorld();
  camera=clamp(px.x-screenWidth()*.35,0,active().span-screenWidth());commit();hide();status();flash(active().name);chime(355);return true;
@@ -84,7 +96,8 @@ function show(kicker,title,body){
  resetKeys();
  ui.modal.classList.remove('photo-modal','map-modal');
  const art=node('div','','quest-art');
- const img=node('img');img.src='./quest-garden.svg';img.alt='';
+ const img=node('img');const banner=title==='장비창'||kicker==='장비창'?'closet':title==='친구와 함께 놀기'?'friends':title.includes('게시판')?'board':title.includes('문법집')||kicker.includes('코딩')?'study':(title+kicker).includes('퀘스트')?'quest':null;
+ img.src=banner?'./'+banner+'.webp':'./quest-garden.svg';img.alt='';
  art.append(img);
  ui.panel.replaceChildren(art,node('div',kicker,'kicker'),node('h2',title),node('p',body));if(!ui.modal.open)ui.modal.showModal();hints();
 }
@@ -270,16 +283,16 @@ function openPhoto(){
  }
  side.append(node('h3','사진 소품 · 무료'),node('p','사진에만 입혀 볼 수 있어요. 게임 장비와 코인은 그대로예요.'));
  const tabs=node('div','','photo-categories'),list=node('div','','photo-props');
- for(const [id,label] of [['all','전체'],['outfit','옷'],['head','모자'],['accessory','액세서리'],['weapon','무기'],['charm','효과']]){
+ for(const [id,label] of [['all','전체'],['outfit','옷'],['head','모자'],['accessory','액세서리'],['bag','가방'],['glasses','안경·선글라스'],['feet','신발'],['weapon','무기'],['charm','효과']]){
   const b=action(label,()=>{category=id;renderProps();},'photo-category');b.dataset.category=id;tabs.append(b);
  }
  side.append(tabs,list);
  function renderProps(){
   list.replaceChildren();
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.category===category));
-  const slots=category==='all'?['outfit','head','accessory','weapon','charm']:[category];
+  const slots=category==='all'?['outfit','head','accessory','bag','glasses','feet','weapon','charm']:[category];
   for(const slot of slots){
-   const none=action(({outfit:'기본 옷',head:'머리 장식 없음',accessory:'액세서리 없음',weapon:'무기 없음',charm:'효과 없음'})[slot],()=>{delete photoEquipped[slot];renderProps();drawPhoto();},'photo-prop');
+   const none=action(({outfit:'기본 옷',head:'머리 장식 없음',bag:'가방 없음',glasses:'안경 없음',feet:'신발 없음',accessory:'액세서리 없음',weapon:'무기 없음',charm:'효과 없음'})[slot],()=>{delete photoEquipped[slot];renderProps();drawPhoto();},'photo-prop');
    none.setAttribute('aria-pressed',String(!photoEquipped[slot]));list.append(none);
   }
   for(const item of shopItems.filter(item=>category==='all'||item.slot===category)){
@@ -458,7 +471,7 @@ function chooseCharacter(){
  }
  ui.panel.append(grid);ui.close.hidden=true;
 }
-const slotNames={outfit:'옷',weapon:'무기',accessory:'액세서리',head:'모자',charm:'머리 위 효과'};
+const slotNames={outfit:'옷',weapon:'무기',bag:'가방',glasses:'안경·선글라스',feet:'신발',accessory:'액세서리',head:'모자',charm:'머리 위 효과'};
 function animateKeycap(model,equipment){
  const tick=t=>{
   if(!ui.modal.open||!model.isConnected)return;
@@ -468,7 +481,7 @@ function animateKeycap(model,equipment){
  };
  requestAnimationFrame(tick);
 }
-function openShop(initialPreview=null,special=false){
+function openShop(initialPreview=null,special=false,initialCategory="all"){
  if(state.animal===null)return;
  show(special?'마을의 한정 상점':'꾸미기 상점',special?'스페셜 상점':'원정대 아이템 상점',special?'카페 간식과 특별 아이템을 모았어요. 그림을 누르면 내 캐릭터에 장난감 무기나 머리 위 효과를 미리 적용해 볼 수 있어요.':'아래 아이템 그림을 누르면 내 캐릭터에게 무료로 입혀볼 수 있어요. 구입하면 바로 착용되고, 장비창에서 다시 바꿀 수 있어요.');
  ui.panel.querySelector('.quest-art img').src='./boutique.webp';ui.panel.querySelector('.quest-art').style.height='156px';const balance=node('p','보유 코인: '+state.coins,'shop-balance'),categories=node('div','','shop-categories'),list=node('div','','shop-grid');
@@ -478,9 +491,9 @@ function openShop(initialPreview=null,special=false){
  fitting.append(model,info);ui.panel.append(balance,fitting,categories,list);
  const products=shopItems.filter(item=>(special===Boolean(item.special||item.slot==='charm'||item.id==='wax-ball')));
  let previewId=products.some(item=>item.id===initialPreview)?initialPreview:null;
- let selectedCategory='all';
- for(const [slot,label] of (special?[['all','전체'],['charm','머리 위 효과'],['weapon','장난감 무기']]:[['all','전체'],['outfit','옷'],['weapon','무기'],['accessory','액세서리'],['head','모자']])){
-  const tab=action(label,()=>{selectedCategory=slot;updateCategory();},'shop-category');tab.dataset.slot=slot;categories.append(tab);
+ let selectedCategory=initialCategory;
+ for(const [slot,label] of (special?[['all','전체'],['charm','머리 위 효과'],['weapon','장난감 무기']]:[['all','전체'],['outfit','옷'],['weapon','무기'],['accessory','액세서리'],['bag','가방'],['glasses','안경·선글라스'],['feet','신발'],['head','모자']])){
+  const tab=action(label,()=>{selectedCategory=slot;if(slot!=="all"&&!products.some(item=>item.id===previewId&&item.slot===slot)){previewId=null;updatePreview();}updateCategory();},'shop-category');tab.dataset.slot=slot;categories.append(tab);
  }
  function updateCategory(){
   categories.querySelectorAll('button').forEach(tab=>{const active=tab.dataset.slot===selectedCategory;tab.classList.toggle('active',active);tab.setAttribute('aria-pressed',String(active));});
@@ -499,7 +512,7 @@ function openShop(initialPreview=null,special=false){
    info.append(node('p',owned?'이미 구매한 아이템이에요. 장비창에서 바꿔 입을 수 있어요.':'미리보기 중 · 아직 구매되지 않았어요.'));
    const buyButton=action(owned?'장비창 열기':state.coins<selected.price?'코인 부족':'구입하기',()=>{
     if(owned){openEquipment();return;}
-    if(!buy(state,selected.id))return;commit();status();chime(660);openShop(selected.id,special);
+    if(!buy(state,selected.id))return;commit();status();chime(660);openShop(selected.id,special,selectedCategory);
    });buyButton.disabled=!owned&&state.coins<selected.price;info.append(buyButton);
   }else info.append(node('p','아래 아이템 이미지를 눌러 입혀보세요.'));
   list.querySelectorAll('.shop-item').forEach(card=>card.classList.toggle('previewing',card.dataset.itemId===previewId));
@@ -521,24 +534,31 @@ function openShop(initialPreview=null,special=false){
   list.querySelectorAll('.shop-item').forEach(card=>paintedWorld.itemIcon(card.querySelector('canvas'),card.dataset.itemId));
  };
 }
-function openEquipment(){
+function openEquipment(category='all'){
+ if(typeof category!=='string')category='all';
  if(state.animal===null)return;
  show('나의 소지품','장비창','사냥 코인과 장비는 나만 얻어요. 직접 버린 장비만 다른 사람이 주울 수 있어요.');
  const fitting=node('div','','fitting-room'),model=node('canvas'),info=node('div','','fitting-info');
  model.width=210;model.height=185;model.setAttribute('role','img');model.setAttribute('aria-label','현재 장비를 착용한 내 캐릭터');
  paintedWorld.previewAvatar(model,state.animal,state.equipped);
  info.append(node('strong','내 캐릭터'));
- for(const slot of ['outfit','weapon','accessory','head','charm'])info.append(node('p',slotNames[slot]+': '+(shopItems.find(item=>item.id===state.equipped[slot])?.name||(slot==='outfit'?'기본':'없음'))));
+ for(const slot of ['outfit','weapon','accessory','bag','glasses','feet','head','charm'])info.append(node('p',slotNames[slot]+': '+(shopItems.find(item=>item.id===state.equipped[slot])?.name||(slot==='outfit'?'기본':'없음'))));
  fitting.append(model,info);ui.panel.append(fitting);
  animateKeycap(model,()=>state.equipped);stable();if(!state.owned.length){ui.panel.append(node('p','아직 구매한 아이템이 없어요. 상점에서 아이템을 골라 보세요.'));ui.panel.append(action('상점 보기',()=>openShop()));return;}
- const list=node('div','','equipment-grid');
+ const tabs=node('div','','shop-categories'),list=node('div','','equipment-grid');
+ for(const [slot,label] of Object.entries({all:'전체',...slotNames})){
+  const tab=action(label,()=>openEquipment(slot),'shop-category');
+  tab.classList.toggle('active',slot===category);tab.setAttribute('aria-pressed',String(slot===category));tabs.append(tab);
+ }
+ ui.panel.append(tabs);
  for(const id of new Set(state.owned)){
-  const item=shopItems.find(entry=>entry.id===id);if(!item)continue;
+  const item=shopItems.find(entry=>entry.id===id);if(!item||(category!=='all'&&category!==item.slot))continue;
   const card=node('div','','equipment-item'),thumb=node('canvas');card.dataset.itemId=item.id;thumb.width=94;thumb.height=94;thumb.setAttribute('role','img');thumb.setAttribute('aria-label',item.name+' 이미지');paintedWorld.itemIcon(thumb,item.id);
   const wearing=state.equipped[item.slot]===item.id;
-  const button=action(wearing?'벗기':'착용하기',()=>{if(!equip(state,id))return;commit();status();chime(620);openEquipment();});
+  const button=action(wearing?'벗기':'착용하기',()=>{if(!equip(state,id))return;commit();status();chime(620);openEquipment(category);});
   card.append(thumb,node('strong',item.name+' ×'+state.owned.filter(v=>v===id).length),button,action('판매 · '+Math.floor(item.price/2)+'코인',()=>confirmTrade(item,'sell'),'secondary'),action('버리기',()=>confirmTrade(item,'discard'),'secondary'));if(estate.gifted&&state.owned.filter(v=>v===id).length===1){card.lastChild.remove();card.lastChild.remove();card.append(node('small','드레스룸 선물'));}list.append(card);
  }
+ if(!list.children.length)ui.panel.append(node('p','보유한 '+slotNames[category]+' 아이템이 없어요.'));
  ui.panel.append(list,action('상점으로 가기',()=>openShop()));
  repaintWardrobe=()=>{
   if(!ui.panel.contains(model))return;
@@ -588,10 +608,11 @@ function attack(skillId){
  if(performance.now()-lastAttack<skill.cooldown)return;
  lastAttack=performance.now();px.attackUntil=lastAttack+380;px.attackKind=skill.id;burst={x:px.x,y:px.y-27,started:now,range:skill.range,color:skill.color,id:skill.id,damage:skill.damage};chime(skill.id==='rainbow'?890:skill.id==='breeze'?720:540);
  let hits=0;
+ if(active().questType==='strike')active().items.forEach(([x,y],n)=>{if(Math.abs(px.x-x)<=skill.range&&Math.abs(px.y-25-y)<65)advanceTask(state.zone,n)});
  active().foes.forEach((foe,index)=>{
   if(defeated.has(index)||Math.abs(px.x-enemyX(foe,now))>skill.range||Math.abs(px.y-GROUND)>95)return;
   foeHP[index]=Math.max(0,foeHP[index]-skill.damage);if(foeHP[index]>0)return;
-  defeated.add(index);drops.push({x:enemyX(foe,now),value:2+Math.floor(bountyZone()/3)+advanced.bonusCoin(state.zone,index)});hits++;void maybeDrop(index);
+  defeated.add(index);if(active().questType==='hunt')advanceTask(state.zone,[0,1,2].find(j=>!(state.bags[state.zone]&(1<<j))));drops.push({x:enemyX(foe,now),value:2+Math.floor(bountyZone()/3)+advanced.bonusCoin(state.zone,index)});hits++;void maybeDrop(index);
  });
  if(bossZones.includes(state.zone)&&state.qs[state.zone]===3&&!state.bossWins.includes(state.zone)&&Math.abs(px.x-gateX())<skill.range+35&&Math.abs(px.y-GROUND)<100){
   const i=state.zone;state.bossHPs[i]=Math.max(0,state.bossHPs[i]-skill.damage);
@@ -600,7 +621,7 @@ function attack(skillId){
   commit();status();chime(920);
   if(state.bossWins.includes(i)){bossChoices(i);if(i===finalZone)void flushSync().then(()=>loadEstate(true));}
  }
- if(hits)flash('슬라임 '+hits+'마리 처치! 내 전용 코인을 주워요.',1700);
+ if(hits&&active().questType!=='hunt')flash('슬라임 '+hits+'마리 처치! 내 전용 코인을 주워요.',1700);
 }
 async function maybeDrop(index){
  const i=state.zone,key=i+':'+index;if(state.monsterDrops.includes(key)||i===0)return;
@@ -671,7 +692,7 @@ function interact(){
  }
  if(q===0){
   show('새 퀘스트 · Lv. '+(i+1)+' · 90 XP',z.npc,z.desc);
-  const receive=action('퀘스트 받기 · Enter',()=>{if(accept(state,i)){commit();status();chime(438);}hide();flash(z.title+' · 퀘스트 시작');});
+  const receive=action('퀘스트 받기 · Enter',()=>{if(accept(state,i)){if(z.questType==='hunt'){defeated.clear();resetFoes();}commit();status();chime(438);}hide();flash(z.title+' · 퀘스트 시작');});
   receive.dataset.questAccept='true';
   receive.setAttribute('aria-keyshortcuts','Enter');
   ui.panel.append(receive);
@@ -679,7 +700,7 @@ function interact(){
   return;
  }
  if(q===1&&count(state,i)===3){notebook(i);return;}
- if(q===1){show('진행 중',z.npc,z.questType==='climb'?'높은 발판 끝의 보물을 찾아 줘. ↓를 누른 채 Alt를 누르면 발판을 내려가요.':z.item+' '+count(state,i)+' / 3. 발판 위에 아직 남아 있는지 봐 줘.');return;}
+ if(q===1){show('진행 중',z.npc,z.questType==='climb'?'높은 발판 끝의 보물을 찾아 줘. ↓를 누른 채 Alt를 누르면 발판을 내려가요.':z.desc+' '+count(state,i)+' / 3');return;}
  if(q===2){reopenCorrectAnswer(i);return;}
  show('완료한 퀘스트',z.npc,z.finish);
 }
@@ -818,7 +839,7 @@ addEventListener('keydown',e=>{
  if(e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)attack('tap');return;}
  if(e.code==='KeyF'&&!e.repeat){e.preventDefault();attack();return;}
- if(/^Digit[1-6]$/.test(e.code)){
+ if(/^Digit[1-9]$/.test(e.code)){
   const skill=skills[Number(e.code.slice(-1))-1];if(skill.level<=1+experience(state)/90){ui['skill-select'].value=skill.id;flash(skill.name+' 선택',850);}return;
  }
  if(e.code==='ArrowUp'&&nearby()){e.preventDefault();if(!e.repeat)interact();return;}
@@ -828,9 +849,14 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{const d=direction(e);if(d)input[d].delete(e.code);if(e.code==='ArrowDown')downHeld=false;});addEventListener('blur',resetKeys);
 function enemyX(e,t){return e[0]+Math.sin(t/870+e[0])*e[1];}
+let charge=0;
+function advanceTask(i,n){
+ if(n==null||!pick(state,i,n))return;
+ commit();status();chime(640);flash(count(state,i)===3?'임무 성공! NPC에게 돌아가 코딩해 봐요.':zones[i].item+' '+count(state,i)+' / 3',1600);
+}
 function step(dt){
  const z=active(),i=state.zone,dir=Number(input.right.size>0)-Number(input.left.size>0);
- if(dir){px.face=dir;px.x=clamp(px.x+dir*(state.equipped.mount?5.5:4.6)*dt,20,z.span-28);}
+ if(dir){px.face=dir;px.x=clamp(px.x+dir*(4.6*({horse:1.2,deer:1.3,fox:1.4}[state.equipped.mount]||1))*dt,20,z.span-28);}
  if(jump&&px.on){px.vy=-13.6;px.on=false;chime(230);}jump=false;
  const before=px.y;px.vy+=.67*dt;px.y+=px.vy*dt;px.on=false;
  let landing=GROUND;
@@ -842,13 +868,23 @@ function step(dt){
   if(Math.abs(px.x-enemyX(e,now))<25&&px.y>GROUND-22&&px.hurt===0){
    if(before<GROUND-16&&px.vy>0){px.vy=-9.5;chime(320);continue;}
    px.hp--;px.hurt=95;px.x=clamp(px.x-px.face*48,20,z.span-28);px.vy=-5;chime(155);
-   if(!px.hp){Object.assign(px,{x:103,y:GROUND,vy:0,face:1,hp:3,on:true,hurt:0});flash('모모가 마을 입구에서 다시 일어났어요. 주운 조각은 그대로예요.');}
+   if(!px.hp){Object.assign(px,{x:103,y:GROUND,vy:0,face:1,hp:maxHearts(),on:true,hurt:0});flash('모모가 마을 입구에서 다시 일어났어요. 임무 진행도는 그대로예요.');}
    status();
   }
  }
- z.items.forEach(([x,y],n)=>{if(Math.abs(x-px.x)<27&&Math.abs(y-(px.y-25))<24&&pick(state,i,n)){
-  commit();status();chime(640);flash(count(state,i)===3?(z.questType==='climb'?'높은 발판의 보물 획득! NPC에게 돌아가 코딩해 봐요.':'모두 모았어요! NPC에게 돌아가 코딩해 봐요.'):z.item+' 획득  '+count(state,i)+' / 3',3800);
- }});
+ let charging=false;
+ if(state.qs[i]===1&&!['hunt','strike'].includes(z.questType))z.items.forEach(([x,y],n)=>{
+  if((state.bags[i]&(1<<n))||Math.abs(x-px.x)>=30||Math.abs(y-(px.y-25))>=26)return;
+  if(z.questType==='order'&&n!==z.order.find(j=>!(state.bags[i]&(1<<j))))return;
+  if(z.questType==='hold'){
+   if(!px.on||dir)return;
+   charging=true;charge+=dt;
+   if(charge<45)return;
+   charge=0;
+  }
+  advanceTask(i,n);
+ });
+ if(!charging)charge=0;
  for(let n=drops.length-1;n>=0;n--)if(Math.abs(drops[n].x-px.x)<30&&px.y>GROUND-72){
   const amount=drops[n].value;drops.splice(n,1);state.coins+=amount;commit();status();flash('🪙 '+amount+'코인 획득!',1400);chime(820);
  }
@@ -863,7 +899,7 @@ function render(){
  ctx.setTransform(cv.width/w,0,0,cv.height/460,0,0);
  ctx.imageSmoothingEnabled=true;
  const visibleBubbles={};for(const [name,bubble] of bubbles){if(bubble.until>now)visibleBubbles[name]=bubble.text;else bubbles.delete(name);}
- paintedWorld.draw(ctx,{home:estate.design,owner:estate.winner,w,camera,z:active(),i:state.zone,p:px,t:now,nickname,bubbles:visibleBubbles,npcX,gateX:gateX(),q:state.qs[state.zone],s:state,enemyX,defeated,foeHP,drops,burst,hideOpenPortalLabel,peers,walk:input.left.size>0||input.right.size>0});drawGround();
+ paintedWorld.draw(ctx,{home:estate.design,owner:estate.winner,w,camera,z:active(),i:state.zone,p:px,t:now,nickname,bubbles:visibleBubbles,npcX,gateX:gateX(),q:state.qs[state.zone],s:state,enemyX,defeated,foeHP,drops,burst,charge,hideOpenPortalLabel,peers,walk:input.left.size>0||input.right.size>0});drawGround();
 }
 function frame(t){
  if(prev&&t-prev>350)clearTouchDirections();

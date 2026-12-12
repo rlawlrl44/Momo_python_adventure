@@ -1,9 +1,9 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 function node(tag,text=''){
- return {setAttribute(){},tag,text,children:[],append(...xs){this.children.push(...xs);this.lastElementChild=xs.at(-1)},addEventListener(type,callback){this[type]=callback}};
+ return {value:'',setAttribute(){},tag,text,children:[],append(...xs){this.children.push(...xs);this.lastElementChild=xs.at(-1)},addEventListener(type,callback){this[type]=callback}};
 }
 const panel=node('section');
-const context={node,ui:{panel},show(){},key:'test',nickname:'test',read:()=>null};
+const context={action:(text,click)=>({text,click,dataset:{},classList:{toggle(){}},setAttribute(){}}),node,ui:{panel},show(){},key:'test',nickname:'test',read:()=>null};
 vm.runInNewContext(['curriculum','advanced','world','journey','review'].map(n=>fs.readFileSync('dist/'+n+'.js','utf8')).join('\n')+`
 const state=fresh();state.qs.fill(3);state.legacyReview=oldQuestList.map((q,i)=>({i,title:q.title,story:q.story,answer:q.answer}));
 for(let i=0;i<8;i++)for(let j=0;j<16;j++)for(let n=0;n<10;n++)state.advancedClaims.push('a'+i+'-'+j+'-'+n);
@@ -16,3 +16,6 @@ for(const entry of panel.lastElementChild.children){
  assert.ok(entry.lastElementChild.children.length);
 }
 console.log('1,346 journal entries with solution and grammar verified.');
+for(const tab of panel.children[0].children.slice(1,9)){
+ tab.click();assert.equal(panel.lastElementChild.children.filter(x=>!x.hidden).length,166);
+}

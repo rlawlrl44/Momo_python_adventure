@@ -172,3 +172,4 @@ dialog:has(.quest-editor){overflow-x:hidden}
 #panel .quest-hint p{padding:.4rem .65rem;margin:.3rem 0;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;text-indent:0;line-height:1.65;background:#edf5e7;border-radius:.55rem}
 #panel textarea.quest-editor{display:block;box-sizing:border-box;width:100%;min-width:0;min-height:115px;max-height:none;field-sizing:content;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:4}
 #panel:has(.quest-editor) .modal-actions>*{min-width:0;max-width:100%;white-space:normal}
+.health{flex-wrap:wrap;gap:2px;max-width:140px}.health .heart{width:12px;height:12px}.quest-journal [hidden]{display:none!important}@media(max-width:540px){.health{max-width:78px}.health .heart{width:13px;height:13px}}

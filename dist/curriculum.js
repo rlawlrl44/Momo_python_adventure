@@ -78,15 +78,20 @@ function makeCurriculum(templates){
  const palette=templates.filter(z=>!z.boss);
  return curriculumChapters.flatMap((chapter,c)=>chapter.tasks.map(([title,story,setup,answer,solution,hint],n)=>{
   const proto=templates[Math.min(palette.length-1,(c*5+n)%palette.length)];
-  const boss=n===5,climb=!boss&&(n===4)&&(c%2===1);
-  const platforms=climb?[[400,330,120],[600,288,120],[810,247,120],[1020,207,120],[1240,168,120],[1460,130,180]]:proto.platforms;
+  const boss=n===5,climb=n===4;
+  const type=['gather',...['order','hunt','hold'].map((_,j)=>['order','hunt','hold'][(j+c)%3]),'climb','strike'][n];
+  const token=['햇살 씨앗','꼬마 버섯','물방울','음표','별사탕','눈꽃','붕어빵','별똥별'][c];
+  const item={gather:token,order:'번호 순서대로',hunt:'몬스터 처치',hold:'멈춰서 충전',climb:'정상 보물',strike:'봉인 타격'}[type];
+  const mission={gather:token+' 세 개를 찾아 줘.',order:'발판의 번호를 1 → 2 → 3 순서로 밟아 줘.',hunt:'몬스터 세 마리를 공격해 물리쳐 줘.',hold:'세 발판에서 각각 잠깐 멈춰 빛을 충전해 줘.',climb:'계단을 올라 꼭대기의 보물 상자를 열어 줘.',strike:'발판 위의 봉인 세 개를 공격해서 깨 줘.'}[type];
+  const points=[490,915,1350].map((x,j)=>[x+(c*37+n*19+j*23)%100-50,310-(c*17+n*23+j*31)%44]);
+  const platforms=climb?[[400,330,120],[600,288,120],[810,247,120],[1020,207,120],[1240,168,120],[1460,130,180]]:n===0?proto.platforms:points.map(([x,y])=>[x-85,y,170]);
   return {...proto,name:routes[c][n],village:n===0,honor:routes[c][7],stops:villageStops[c],eventHost:festivalHosts[c],eventName:routes[c][8],npc:boss?'도우미 '+['모모','루루','코코','두두','하니','라미','수리','미루'][c]:proto.npc,
    title,story,setup,code:'# 여기에 풀이 코드를 작성해요.\n',answer,solution,hints:[hint,'정답을 마지막에 print()로 출력하고 Ctrl+Enter로 실행해 봐요.'],
-   boss:boss?chapter.boss:undefined,chapter:c,questType:climb?'climb':undefined,
-   desc:boss?'다섯 길을 지나왔어. 마지막 코딩 암호를 풀어 보스의 방패를 열어 줘.':title+' · 흩어진 단서 세 개를 찾고 코딩해 봐.',
+   boss:boss?chapter.boss:undefined,chapter:c,questType:type,order:c%2?[1,0,2]:[0,2,1],
+   desc:title+' · '+mission+' 돌아오면 코딩을 시작하자.',
    finish:boss?'방패가 풀렸어! 보스를 공격하고 다음 마을로 가자.':'좋아! 다음 길에서 새 문법을 배워 보자.',
-   item:climb?'높은 곳의 보물':'연습 단서',platforms,items:climb?[[1535,103]]:proto.items,
-   foes:boss?[[570,36],[740,52],[970,38],[1160,51],[1390,40],[1590,53]]:n===0?[]:proto.foes,
+   item,platforms,items:climb?[[1535,103]]:type==='hunt'?[]:n===0?proto.items:points.map(([x,y])=>[x,y-25]),
+   foes:boss?[[570,36],[740,52],[970,38],[1160,51],[1390,40],[1590,53]]:n===0?[]:type==='hunt'?[[454,54],[690,75],[960,52],[1230,63],[1480,47]]:proto.foes,
    span:climb?1800:Math.max(1750,proto.span)
   };
  }));

@@ -40,12 +40,12 @@ async function homeApi(db,user,input){
  if(diff)return bad('비밀번호를 다시 확인해 주세요.',403);
  await db.prepare('DELETE FROM door_attempts WHERE player=?').bind(user.id).run();
  const result={owner};
- const giftVersion=3;
+ const giftVersion=4;
  if(owner&&f.gifted<giftVersion){
   const s=stateOf(user),oldVersion=f.gifted;
   // First visit keeps the original full catalogue grant. Earlier recipients
-  // only receive missing new café pieces, never another set of older gifts.
-  const items=oldVersion===0?Object.keys(prices):Object.keys(oldVersion===1?{...cafePrices,...specialsV3}:specialsV3).filter(id=>!s.owned.includes(id));
+  // only receive missing new items, never another set of older gifts.
+  const items=oldVersion===0?Object.keys(prices):Object.keys({...oldVersion===1?cafePrices:{},...oldVersion<3?specialsV3:{},...footwearV4}).filter(id=>!s.owned.includes(id));
   s.owned.push(...items);s.inventoryVersion=(s.inventoryVersion||0)+1;
   const [saved]=await db.batch([
    db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=? AND EXISTS (SELECT 1 FROM founder WHERE player=? AND gifted=?)').bind(JSON.stringify(s),user.id,user.state_json,user.id,oldVersion),

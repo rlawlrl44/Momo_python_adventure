@@ -27,7 +27,7 @@ function books(page){
  });
 }
 function stable(){
- const el=node('div','','stable');el.append(node('strong','탈것'),node('p',state.rides?'타면 이동 속도가 약 20% 빨라져요.':'물레별 마을에 도착하면 탈 수 있어요.'));
+ const el=node('div','','stable');el.append(node('strong','탈것'),node('p',state.rides?'걷기 기준 · 조랑말 +20% · 꽃사슴 +30% · 여우 +40%':'물레별 마을에 도착하면 탈 수 있어요.'));
  for(const [id,label,lv] of [['horse','조랑말',13],['deer','꽃사슴',25],['fox','여우',37]]){
   const riding=state.equipped.mount===id,b=action(riding?label+' 내리기':label+' · Lv.'+lv,()=>{
    state.equipped.mount=riding?null:id;commit();openEquipment();

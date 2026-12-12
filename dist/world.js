@@ -81,8 +81,8 @@ const shopItems=[
  {id:'pink-coat',name:'복숭아 코트',slot:'outfit',price:25},
  {id:'red-bow',name:'빨간 리본',slot:'head',price:15},
  {id:'yellow-hat',name:'노란 모자',slot:'head',price:25},
- {id:'star-glasses',name:'별빛 안경',slot:'accessory',price:20},
- {id:'green-bag',name:'초록 가방',slot:'accessory',price:15},
+ {id:'star-glasses',name:'별빛 안경',slot:'glasses',price:20},
+ {id:'green-bag',name:'초록 가방',slot:'bag',price:15},
  {id:'mint-coat',name:'민트색 코트',slot:'outfit',price:25},
  {id:'purple-cape',name:'보라 망토',slot:'outfit',price:30},
  {id:'sunny-vest',name:'햇살 조끼',slot:'outfit',price:25},
@@ -90,7 +90,7 @@ const shopItems=[
  {id:'flower-pin',name:'꽃 머리핀',slot:'head',price:15},
  {id:'moon-crown',name:'달빛 왕관',slot:'head',price:30},
  {id:'heart-necklace',name:'하트 목걸이',slot:'accessory',price:15},
- {id:'cloud-bag',name:'구름 가방',slot:'accessory',price:25},
+ {id:'cloud-bag',name:'구름 가방',slot:'bag',price:25},
  {id:'star-wand',name:'별빛 지팡이',slot:'weapon',price:30},
  {id:'leaf-sword',name:'잎사귀 검',slot:'weapon',price:18},
  {id:'rainbow-staff',name:'무지개 지팡이',slot:'weapon',price:38},
@@ -100,7 +100,7 @@ const shopItems=[
  {id:'straw-hat',name:'밀짚모자',slot:'head',price:22},
  {id:'star-clip',name:'별 머리핀',slot:'head',price:18},
  {id:'pearl-necklace',name:'진주 목걸이',slot:'accessory',price:22},
- {id:'orange-satchel',name:'오렌지 가방',slot:'accessory',price:20},
+ {id:'orange-satchel',name:'오렌지 가방',slot:'bag',price:20},
  {id:'jasmine-pearl-tea',name:'달콩 자스민 펄티',slot:'charm',price:33,special:true,description:'달 모양 뚜껑 아래 펄이 통통 튀고 자스민 잎이 떠올라요.'},
  {id:'flower-milk-tea',name:'별향 꽃잎 밀크티',slot:'charm',price:36,special:true,description:'보랏빛 찻잔에서 꽃잎이 천천히 빙글 돌아요.'},
  {id:'choco-baguette',name:'초코칩 바게트',slot:'weapon',price:38,special:true,description:'칼집 사이에 초코칩이 콕콕! 휘두르면 초코 리본을 따라 별빵가루와 초코 조각이 톡톡 튀어요.'},
@@ -116,8 +116,13 @@ const shopItems=[
  {id:'meringue-roll',name:'머랭롤',slot:'charm',price:30,description:'구름 같은 머랭롤이 둥실둥실 떠요.'}
  ,{id:'godiva-crepe',name:'별빛 초코 딸기 크레페',slot:'charm',price:45,description:'딸기와 초콜릿 빛이 반짝이며 떠올라요.'}
  ,{id:'penguin-pajamas',name:'펭귄 잠옷',slot:'outfit',price:35},{id:'leopard-dress',name:'호피무늬 원피스',slot:'outfit',price:38},{id:'trench-coat',name:'베이지 트렌치코트',slot:'outfit',price:34},{id:'dino-suit',name:'공룡 의상',slot:'outfit',price:42},{id:'cloud-hoodie',name:'구름 후드',slot:'outfit',price:30}
- ,{id:'dino-hood',name:'공룡 후드 모자',slot:'head',price:28},{id:'butterfly-headband',name:'나비 머리띠',slot:'head',price:22},{id:'ugly-boots',name:'폭신 털안감 부츠',slot:'accessory',price:28}
- ,{id:'narrow-shades',name:'날렵한 선글라스',slot:'accessory',price:24},{id:'heart-shades',name:'하트 선글라스',slot:'accessory',price:25},{id:'photo-bunny',name:'네컷 토끼 귀 소품',slot:'head',price:22},{id:'photo-mustache',name:'네컷 콧수염 소품',slot:'accessory',price:18},{id:'scarf-charm',name:'리본 스카프',slot:'accessory',price:20}
+ ,{id:'dino-hood',name:'공룡 후드 모자',slot:'head',price:28},{id:'butterfly-headband',name:'나비 머리띠',slot:'head',price:22},{id:'ugly-boots',name:'폭신 털안감 부츠',slot:'feet',price:28}
+ ,{id:'mint-clogs',name:'민트 구름 클로그',slot:'feet',price:20},
+ {id:'berry-runners',name:'딸기우유 운동화',slot:'feet',price:24},
+ {id:'blue-high',name:'별밤 하이탑',slot:'feet',price:26},
+ {id:'honey-rain',name:'꿀벌 장화',slot:'feet',price:25},
+ {id:'rose-flat',name:'꽃잎 리본 구두',slot:'feet',price:22},
+ {id:'narrow-shades',name:'날렵한 선글라스',slot:'glasses',price:24},{id:'heart-shades',name:'하트 선글라스',slot:'glasses',price:25},{id:'photo-bunny',name:'네컷 토끼 귀 소품',slot:'head',price:22},{id:'photo-mustache',name:'네컷 콧수염 소품',slot:'accessory',price:18},{id:'scarf-charm',name:'리본 스카프',slot:'accessory',price:20}
 ];
 const bossZones=zones.map((z,i)=>z.boss?i:null).filter(i=>i!==null),bossMax=i=>24+Math.floor(i/6)*12;
 const fresh=()=>({curriculumVersion:2,legacyReview:[],zone:0,qs:zones.map(()=>0),bags:zones.map(()=>0),crown:false,finale:false,bossDefeated:false,bossHP:24,bossHPs:{},bossWins:[],monsterDrops:[],animal:null,coins:0,owned:[],equipped:{outfit:null,head:null,accessory:null,weapon:null,charm:null},rewardClaims:[],advancedClaims:[],position:{x:103}});
@@ -149,8 +154,8 @@ function restoreProgress(data){
  s.animal=animals.includes(data.animal)?data.animal:(data.animal===null?null:'rabbit');
  s.owned=Array.isArray(data.owned)?data.owned.filter(id=>shopItems.some(item=>item.id===id)):[];
  s.coins=Number.isSafeInteger(data.coins)&&data.coins>=0?data.coins:s.qs.filter(q=>q===3).length*20;
- for(const slot of ['outfit','head','accessory','weapon','charm']){
-  const id=slot==='weapon'?(data.equipped?.weapon||data.equipped?.accessory==='star-wand'&&'star-wand'):data.equipped?.[slot];s.equipped[slot]=s.owned.includes(id)&&shopItems.some(item=>item.id===id&&item.slot===slot)?id:null;
+ for(const slot of ['outfit','head','accessory','bag','glasses','feet','weapon','charm']){
+  const id=slot==='feet'&&data.equipped?.accessory==='ugly-boots'?'ugly-boots':slot==='weapon'?(data.equipped?.weapon||data.equipped?.accessory==='star-wand'&&'star-wand'):(data.equipped?.[slot]||data.equipped?.accessory);s.equipped[slot]=s.owned.includes(id)&&shopItems.some(item=>item.id===id&&item.slot===slot)?id:null;
  }
  s.inventoryVersion=data.inventoryVersion||0;
  s.rides=data.rides===true||data.zone>=12&&data.zone<48||data.zone>=50||s.qs[12]>0;

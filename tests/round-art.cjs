@@ -104,3 +104,15 @@ for(const item of shopItems.filter(v=>v.slot==='head')){
  rideArt.previewAvatar({width:180,height:185,getContext:()=>ctx},'rabbit',{head:item.id});
  assert.equal(earCount,['red-bow','star-clip','flower-pin','moon-crown','butterfly-headband'].includes(item.id)?2:0,item.id);
 }
+const world=require('../dist/world.js'), outfitState=fresh();
+outfitState.coins=500;
+for(const id of ['green-bag','narrow-shades','mint-clogs','pearl-necklace'])assert.ok(world.buy(outfitState,id));
+const restored=world.restoreProgress(JSON.parse(JSON.stringify(outfitState)));
+for(const item of shopItems.filter(i=>outfitState.owned.includes(i.id))){
+ assert.equal(restored.equipped[item.slot],item.id);
+ assert.equal(world.restoreProgress({...outfitState,equipped:{accessory:item.id}}).equipped[item.slot],item.id);
+}
+world.equip(restored,'narrow-shades');
+assert.equal(restored.equipped.bag,'green-bag');assert.equal(restored.equipped.feet,'mint-clogs');
+assert.equal(world.restoreProgress({...fresh(),owned:['ugly-boots'],equipped:{accessory:'ugly-boots'}}).equipped.feet,'ugly-boots');
+for(let lv=7;lv<=20;lv++)paint(context,{...view,burst:{started:view.t-200,id:'nova'+lv,range:300,color:'#ffe',x:200,y:360}});

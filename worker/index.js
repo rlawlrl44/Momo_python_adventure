@@ -4,7 +4,13 @@ const encoder = new TextEncoder();
 const zoneCount=advanced.baseCount+advanced.stageCount;
 const cafePrices={'jasmine-pearl-tea':33,'flower-milk-tea':36,'choco-baguette':38,'strawberry-snow-cone':35,'star-sugar-churro':37};
 const specialsV3={'mala-tang':36};
-const prices = {...cafePrices,...specialsV3,'penguin-hat':28,'enter-key':30,'cowboy-hat':28,'cowboy-vest':32,'blue-coat':20,'pink-coat':25,'red-bow':15,'yellow-hat':25,'star-glasses':20,'green-bag':15,'mint-coat':25,'purple-cape':30,'sunny-vest':25,'blue-cap':20,'flower-pin':15,'moon-crown':30,'heart-necklace':15,'cloud-bag':25,'star-wand':30,'leaf-sword':18,'rainbow-staff':38,'moon-hammer':32,'coral-coat':28,'sky-overalls':27,'straw-hat':22,'star-clip':18,'pearl-necklace':22,'orange-satchel':20,'dujjonku':25,'wax-ball':35,'spring-bibimbap':28,'bukangi':40,'fruit-mochi':38,'pizza-sulgi':32,'meringue-roll':30,'godiva-crepe':45,'penguin-pajamas':35,'leopard-dress':38,'trench-coat':34,'dino-suit':42,'cloud-hoodie':30,'dino-hood':28,'butterfly-headband':22,'ugly-boots':28,'narrow-shades':24,'heart-shades':25,'photo-bunny':22,'photo-mustache':18,'scarf-charm':20};
+function separateGear(gear){
+ const old=gear.accessory;
+ const slot=['green-bag','cloud-bag','orange-satchel'].includes(old)?'bag':['star-glasses','narrow-shades','heart-shades'].includes(old)?'glasses':old==='ugly-boots'?'feet':null;
+ if(slot){gear[slot] ||= old;gear.accessory=null;}
+}
+const footwearV4={'mint-clogs':20,'berry-runners':24,'blue-high':26,'honey-rain':25,'rose-flat':22};
+const prices = {...footwearV4,...cafePrices,...specialsV3,'penguin-hat':28,'enter-key':30,'cowboy-hat':28,'cowboy-vest':32,'blue-coat':20,'pink-coat':25,'red-bow':15,'yellow-hat':25,'star-glasses':20,'green-bag':15,'mint-coat':25,'purple-cape':30,'sunny-vest':25,'blue-cap':20,'flower-pin':15,'moon-crown':30,'heart-necklace':15,'cloud-bag':25,'star-wand':30,'leaf-sword':18,'rainbow-staff':38,'moon-hammer':32,'coral-coat':28,'sky-overalls':27,'straw-hat':22,'star-clip':18,'pearl-necklace':22,'orange-satchel':20,'dujjonku':25,'wax-ball':35,'spring-bibimbap':28,'bukangi':40,'fruit-mochi':38,'pizza-sulgi':32,'meringue-roll':30,'godiva-crepe':45,'penguin-pajamas':35,'leopard-dress':38,'trench-coat':34,'dino-suit':42,'cloud-hoodie':30,'dino-hood':28,'butterfly-headband':22,'ugly-boots':28,'narrow-shades':24,'heart-shades':25,'photo-bunny':22,'photo-mustache':18,'scarf-charm':20};
 const dropItems=['penguin-hat','blue-coat','pink-coat','red-bow','yellow-hat','star-glasses','green-bag','mint-coat','purple-cape','sunny-vest','blue-cap','flower-pin','moon-crown','heart-necklace','cloud-bag','star-wand','leaf-sword','rainbow-staff','moon-hammer','coral-coat','sky-overalls','straw-hat','star-clip','pearl-necklace','orange-satchel','penguin-pajamas','leopard-dress','trench-coat','dino-suit','cloud-hoodie','dino-hood','butterfly-headband','ugly-boots','narrow-shades','heart-shades','photo-bunny','photo-mustache','scarf-charm'];
 const foeCounts=__FOE_COUNTS__;
 const json = (value, status = 200, headers = {}) => new Response(JSON.stringify(value), {
@@ -33,7 +39,8 @@ function safeState(input) {
   state.position = state.position && Number.isInteger(state.position.x) ? { x: Math.max(20, Math.min(1950, state.position.x)) } : { x: 103 };
   state.owned=Array.isArray(state.owned)?state.owned.filter(id=>Object.hasOwn(prices,id)):[];
   state.equipped=state.equipped&&typeof state.equipped==='object'?state.equipped:{};
-  for(const slot of ['outfit','head','accessory','weapon','charm'])if(!state.owned.includes(state.equipped[slot]))state.equipped[slot]=null;
+  separateGear(state.equipped);
+  for(const slot of ['outfit','head','accessory','bag','glasses','feet','weapon','charm'])if(!state.owned.includes(state.equipped[slot]))state.equipped[slot]=null;
   const level=1+state.qs.slice(0,48).filter(q=>q===3).length;
   state.rides=state.bossWins.includes(11)&&level>=13&&(state.rides===true||state.qs[12]>0||state.zone>=12&&state.zone<48||state.zone>=50);
   const need={horse:13,deer:25,fox:37};
@@ -162,8 +169,8 @@ async function api(request, env, url) {
     if(cost>old.coins)return bad('코인이 부족해 구매 기록을 저장할 수 없어요.',409);
     incoming.owned=[...previous,...owned.filter(id=>!previous.includes(id))];
     incoming.inventoryVersion=old.inventoryVersion||0;
-    incoming.equipped ||= {};
-    for(const slot of ['outfit','head','accessory','weapon','charm'])if(!incoming.owned.includes(incoming.equipped?.[slot]))incoming.equipped[slot]=null;
+    incoming.equipped ||= {};separateGear(incoming.equipped);
+    for(const slot of ['outfit','head','accessory','bag','glasses','feet','weapon','charm'])if(!incoming.owned.includes(incoming.equipped?.[slot]))incoming.equipped[slot]=null;
     const earned=Math.max(0,incoming.coins-(old.coins-cost));
     incoming.coins=Math.min(100000,old.coins-cost+Math.min(30,earned));
     const update=db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?').bind(JSON.stringify(incoming),user.id,user.state_json);

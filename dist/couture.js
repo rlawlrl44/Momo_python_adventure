@@ -147,8 +147,6 @@ function couture(c,id,worn=false){
   else{path('M0 12 Q19 -33 40 -23 Q36 3 0 12Z',mint);daisy(-9,-5,1.65);daisy(22,8,.85)}
  }else if(id==='butterfly-headband'||id==='photo-bunny'){
   ink='#733f69';if(worn){
-    for(const [color,w] of [[ink,8],['#f4a5bf',4]])line('M-41 29 C-39 -10 39 -10 41 29',color,w);
-    pair(()=>dot(41,29,4.4,'#ffd279',ink));
     c.scale(.79,.79);c.translate(0,-4)
   }else {line('M-39 34 C-39 -9 39 -9 39 34',ink,10);line('M-39 34 C-39 -9 39 -9 39 34','#f4a5bf',5);}
   if(id==='photo-bunny'){pair(()=>{path('M6 1 C3 -56 41 -54 29 -17 L21 6Z','#fff9ea');path('M11 -4 Q14 -35 23 -34 Q29 -30 17 -3Z','#ffb4bc',null)});ribbon(20,7,.48)}

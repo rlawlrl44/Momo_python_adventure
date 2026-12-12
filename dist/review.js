@@ -65,7 +65,7 @@ function showReviews(){
  const empty=node('p','일치하는 기록이 없어요.');empty.hidden=true;
  const entries=[];
  function add(q,label,id,draft,passed,tip){
-  reviewEntry(list,q,label,id,draft,passed,tip);entries.push([list.lastElementChild,[label,q.title,q.story].join(' ').toLowerCase()]);
+  reviewEntry(list,q,label,id,draft,passed,tip);entries.push([list.lastElementChild,[label,q.title,q.story].join(' ').toLowerCase(),q.chapter??q.stage??-2]);
  }
  for(let i=47;i>=0;i--){
   const solved=state.qs[i]>=2;
@@ -83,7 +83,20 @@ function showReviews(){
   const setup=z.code.split('\n').slice(0,old.i===14?2:1).join('\n');
   add({...z,...old,setup:'',solution:setup+'\n'+pastAnswers[old.i]},'이전 원정 · '+z.name,'legacy'+old.i,key+'.code.'+old.i,true,z.hints?.[0]);
  }
- filter.oninput=()=>{let count=0;for(const [el,text] of entries){el.hidden=!text.includes(filter.value.trim().toLowerCase());if(!el.hidden)count++;}empty.hidden=count>0;};
- empty.hidden=!!entries.length;
- ui.panel.append(filter,node('p','기록 '+entries.length+'개'),empty,list);
+ const tabs=node('div','','shop-categories'),total=node('p');let selected=-1;
+ function update(){
+  let count=0;
+  for(const [el,text,stage] of entries){
+   el.hidden=(selected!==-1&&selected!==stage)||!text.includes(filter.value.trim().toLowerCase());
+   if(!el.hidden)count++;
+  }
+  for(const b of tabs.children){const on=Number(b.dataset.stage)===selected;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));}
+  empty.hidden=count>0;total.textContent='기록 '+count+'개';
+ }
+ for(const stage of [-1,0,1,2,3,4,5,6,7,-2]){
+  if(stage===-2&&!entries.some(e=>e[2]===-2))continue;
+  const b=action(stage===-1?'전체':stage===-2?'이전 원정':zones[stage*6].name,()=>{selected=stage;update()},'shop-category');
+  b.dataset.stage=stage;tabs.append(b);
+ }
+ filter.oninput=update;ui.panel.append(tabs,filter,total,empty,list);update();
 }

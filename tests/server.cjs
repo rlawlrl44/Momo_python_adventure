@@ -176,7 +176,7 @@ async function run(){
  assert.deepEqual(added.data.gift.filter(id=>!cafe.includes(id)),giftState.owned.filter(id=>!cafe.includes(id)));
  assert.deepEqual(added.data.gift.filter(id=>cafe.includes(id)).sort(),cafe.slice().sort());
  assert.equal(db.prepare('SELECT player,gifted FROM founder WHERE id=1').get().player,winnerId);
- assert.equal(db.prepare('SELECT gifted FROM founder WHERE id=1').get().gifted,3);
+ assert.equal(db.prepare('SELECT gifted FROM founder WHERE id=1').get().gifted,4);
  assert.ok(!(await home(champion,{op:'enter',pin})).data.gift);
  assert.ok(!(await home(guest2,{op:'enter',pin})).data.gift);
  // A v2 recipient keeps all previous gifts and receives only the new soup.
@@ -192,13 +192,17 @@ async function run(){
  const buyerId=db.prepare('SELECT id FROM players WHERE auth_user_id=?').get(guest2).id;
  let buyer=(await call('/api/me','GET',null,guest2)).data.progress;
  buyer.coins=500;db.prepare('UPDATE players SET state_json=? WHERE id=?').run(JSON.stringify(buyer),buyerId);
- for(const item of shopItems.filter(x=>cafe.includes(x.id))){
+ const purchases=shopItems.filter(x=>cafe.includes(x.id)||x.slot==='feet'||['green-bag','heart-shades'].includes(x.id));
+ for(const item of purchases){
   buyer.owned.push(item.id);buyer.coins-=item.price;buyer.equipped[item.slot]=item.id;
   assert.equal((await call('/api/progress','PUT',{progress:buyer},guest2)).status,200);
   buyer=(await call('/api/me','GET',null,guest2)).data.progress;
   assert.ok(buyer.owned.includes(item.id));assert.equal(buyer.equipped[item.slot],item.id);
  }
- assert.equal(buyer.coins,500-shopItems.filter(x=>cafe.includes(x.id)).reduce((n,x)=>n+x.price,0));
+ assert.equal(buyer.coins,500-purchases.reduce((n,x)=>n+x.price,0));
+ assert.equal(buyer.equipped.bag,'green-bag');
+ assert.equal(buyer.equipped.glasses,'heart-shades');
+ assert.equal(buyer.equipped.feet,'rose-flat');
  console.log('Café catalogue prices, purchase/reload/mount, and legacy founder top-up verified.');
  for(let game=0;game<8;game++){
   const token=(await call('/api/event','POST',{op:'start',game},champion)).data.token;
