@@ -8,6 +8,7 @@ db.exec(readFileSync('drizzle/0002_friend_messages.sql','utf8'));
 db.exec(readFileSync('drizzle/0003_adventure.sql','utf8'));
 db.exec(readFileSync('drizzle/0004_chat_expiry.sql','utf8').replaceAll('--> statement-breakpoint',''));
 db.exec(readFileSync('drizzle/0005_ground.sql','utf8'));
+db.exec(readFileSync('drizzle/0006_town.sql','utf8'));
 const d1={async batch(items){const out=[];for(const q of items)out.push(await q.run());return out;},prepare(sql){let args=[];return {bind(...values){args=values;return this;},async first(){return db.prepare(sql).get(...args)||null;},async all(){return {results:db.prepare(sql).all(...args)};},async run(){const result=db.prepare(sql).run(...args);return {meta:{changes:Number(result.changes)}};}};}};
 const origin='http://localhost:4173';
 async function run(){
@@ -124,6 +125,53 @@ async function run(){
  assert.equal(sold.status,200);assert.ok(sold.data.progress.coins>get.data.progress.coins);
  assert.equal((await gear(guest,'sell',item,null,1)).status,409);
  console.log('Private monster loot, cross-map chat, manual discard, single pickup and sale verified.');
+ const {zones,shopItems}=require('../dist/world');
+ const guest2='chatgpt-2';
+ const home=(who,body)=>call('/api/estate',body?'POST':'GET',body,who);
+ const champion='story-player';
+ const current=(await call('/api/profile','POST',{nickname:'도전왕',progress},champion)).data.progress;
+ const allBoss=[5,11,17,23,29,35,41,47];
+ const finish={...current,qs:Array(56).fill(3),bossWins:allBoss};
+ await call('/api/progress','PUT',{progress:finish},guest2);
+ assert.equal((await home(guest2)).data.winner,null);
+ for(let z=0;z<48;z++){
+  current.qs[z]=2;
+  assert.equal((await call('/api/progress','PUT',{progress:current},champion)).status,200);
+  const won=await call('/api/reward','POST',{progress:current,zone:z,answer:zones[z].answer},champion);
+  assert.equal(won.status,200);Object.assign(current,won.data.progress);
+  if(z%6===5&&z<47)current.bossWins.push(z);
+ }
+ await call('/api/progress','PUT',{progress:current},champion);
+ assert.equal((await home(champion)).data.mine,false);
+ current.bossWins.push(47);
+ assert.equal((await call('/api/progress','PUT',{progress:current},champion)).status,200);
+ assert.equal((await home(champion)).data.mine,true);
+ const rival=db.prepare('SELECT id FROM players WHERE auth_user_id=?').get(guest2);
+ db.prepare('INSERT OR IGNORE INTO story_proofs SELECT ?,zone FROM story_proofs').run(rival.id);
+ const otherState=(await call('/api/me','GET',null,guest2)).data.progress;
+ await call('/api/progress','PUT',{progress:{...otherState,qs:finish.qs,bossWins:allBoss}},guest2);
+ assert.equal((await home(guest2)).data.mine,false);
+ const design={zone:6,x:1080,style:4,material:1,floors:12,color:'#ffc982'},pin='local-only',build={op:'build',design,pin};
+ assert.equal((await home(champion,build)).status,400);
+ design.x=1450;
+ assert.equal((await home(guest2,build)).status,403);
+ const savedHome=await home(champion,build);assert.equal(savedHome.status,200);assert.ok(!JSON.stringify(savedHome.data).includes(pin));
+ for(const who of [champion,guest2])await call('/api/presence','POST',{zone:6,x:1450},who);
+ assert.equal((await call('/api/omok','GET',null,champion)).status,200);
+ assert.equal((await home(guest2,{op:'enter',pin:'invalid'})).status,403);
+ const visit=await home(guest2,{op:'enter',pin});assert.equal(visit.status,200);assert.ok(!visit.data.gift);
+ const unlock=await home(champion,{op:'enter',pin});assert.equal(unlock.status,200);
+ assert.deepEqual(unlock.data.gift.sort(),shopItems.map(x=>x.id).sort());
+ assert.ok(!(await home(champion,{op:'enter',pin})).data.gift);
+ for(let game=0;game<8;game++){
+  const token=(await call('/api/event','POST',{op:'start',game},champion)).data.token;
+  db.prepare('UPDATE event_runs SET started=started-?').run(game===7?16000:8000);
+  const attempt={game,token,op:'finish',score:game===2?0:game===5?245:game===7?3:8000};
+  assert.equal((await call('/api/event','POST',attempt,champion)).data.rank,1);
+  assert.equal((await call('/api/event','POST',attempt,champion)).status,409);
+  assert.equal((await call('/api/scores?game='+game,'GET',null,guest2)).data.rows[0].nickname,'도전왕');
+ }
+ console.log('First clear, duplicate suppression, placement, password, owner-only 49 gifts, 8 leaderboards verified.');
  const art=await call('/round-art.js');assert.equal(art.status,200);const credits=await call('/credits.html');assert.match(credits.data,/chelsea.xixi/);const license=await call('/licenses/pyodide.txt');assert.match(license.data,/Mozilla Public License/);
  console.log('Identity, one-time rewards, map and friend chat, ranking, Omok and deterministic equipment drops verified.');
 }

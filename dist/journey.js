@@ -62,7 +62,7 @@ function drawGround(){
   ctx.drawImage(groundIcons.get(d.item),d.x-camera-20,345+3*Math.sin(now/300),40,40);
  }
 }
-function forestRun(i){
+function jumpingRun(i,session){
  if(!canTravel(state,i*6))return;
  const title=routes[i][8],steps=6+Math.floor(i/2),seed=Math.random()*6;
  const colors=['#a9e5cb','#ffcdb8','#98d6e7','#ffe6a0','#edc396','#b4dcfa','#fac5dd','#aca2eb'];
@@ -88,10 +88,7 @@ function forestRun(i){
    flight=0;
    if(win){n++;streak=0;}else{miss++;streak++;}
    if(n===steps){
-    const score=+(sec+miss*2).toFixed(1),pr=state.records[i],coins=4+i+(miss===0?3:0);
-    state.records[i]=Math.min(score,pr||Infinity);state.coins+=coins;commit();status();chime(980);
-    show(routes[i][0],title+' 완주!',(pr&&score>=pr?'완주 기록 ':'새 최고 기록 ')+score+'초 · 실수 '+miss+'회 포함 · '+coins+'코인 획득! 최고 기록 '+state.records[i]+'초');
-    ui.panel.append(action('새 코스로 다시 도전',()=>forestRun(i)),action('탐험 계속',hide,'secondary'));window.removeEventListener('keydown',keyJump);return;
+    finishEvent(i,Math.round((sec+miss*2)*1000),session,'실수 '+miss+'회 · 회당 2초 추가');window.removeEventListener('keydown',keyJump);return;
    }
   }
   if(!flight){

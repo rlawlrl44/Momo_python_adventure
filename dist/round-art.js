@@ -326,7 +326,7 @@ function townStation(c,x,y,kind,t){
   for(const [dx,dy,col] of [[-14,-63,'#3f4f55'],[0,-49,'#fff9e8'],[14,-35,'#3f4f55']])ellipse(c,dx,dy,6,6,col,'#816d58',1.5);
   rounded(c,-6,-12,12,13,3,'#9e8363');rounded(c,-25,-4,50,7,3,'#c9aa7e');
  }else if(kind==='ranking'){
-  rounded(c,-30,-81,60,74,12,'#f2e7c7','#a58b6b',2);
+  c.translate(0,15+Math.sin(t/400)*2);
   shape(c,'#f4d379','#a37a46',b=>{b.moveTo(-19,-68);b.lineTo(19,-68);b.lineTo(14,-46);b.quadraticCurveTo(0,-31,-14,-46);});
   for(const dx of [-22,22])line(c,'#bd9253',4,b=>{b.arc(dx,-61,9,dx<0?Math.PI*.5:-Math.PI*.5,dx<0?Math.PI*1.6:Math.PI*.5);});
   rounded(c,-4,-39,8,12,3,'#c9a366');rounded(c,-15,-27,30,6,2,'#c9a366');
@@ -428,7 +428,7 @@ function draw(c,o){
   }
  }
  c.save();c.translate(-camera,0);
- if(z.village||i===4||i===5){cottage(c,195,389,P,i>=4);cottage(c,670,389,P,i===0||i>=4);if(i!==0)cottage(c,1105,389,P,i>=4);}
+ if(z.village||i===4||i===5){cottage(c,195,389,P,i>=4);cottage(c,670,389,P,i===0||i>=4);if(!z.village)cottage(c,1105,389,P,i>=4);}
  if(i===0){tag(c,'2026 스페셜 상점',670,215);c.save();c.translate(670,277);c.scale(.28,.28);specialMotif(c,'dujjonku',t);c.restore();}
  if(i===1){for(let j=0;j<12;j++){const x=130+j*143;if(x>camera-95&&x<camera+w+95)mushroom(c,x,388,.33+(j%4)*.1,P.roof);}}
  if(i===3){for(let j=0;j<13;j++){const x=92+j*133;if(x<camera-40||x>camera+w+45)continue;rounded(c,x,354,8,37,4,'#a28268');rounded(c,x-18,359,47,7,3,'#ba9b7a');}}
@@ -441,8 +441,9 @@ function draw(c,o){
   if(j%3!==1)ellipse(c,x+1,394,15+j%8,7,P.grass);
   if(!cave&&j%4===0){flower(c,x,389,.82+(j%3)*.21,P.petal);flower(c,x+12,392,.55,'#fdf0af');}
  }
+ if(z.village&&o.home?.zone===i){drawLandmark(c,o.home.x,389,o.home);tag(c,o.owner+'의 집',o.home.x,135);}
  z.platforms.forEach(([x,y,w])=>platform(c,P,x,y,w,i));
- if(i===0){for(const [x,kind,label] of [[925,'omok','오목'],[1080,'ranking','랭킹'],[1250,'photo','사진관']]){townStation(c,x,389,kind,t);tag(c,label,x,kind==='photo'?266:282);}}
+ if(z.village){for(const [x,kind,label] of [[925,'omok','오목'],[1080,'ranking','랭킹'],[1250,'photo','사진관']]){townStation(c,x,389,kind,t);tag(c,label,x,kind==='photo'?266:282);}}
  z.items.forEach(([x,y],n)=>{if(q!==0&&!(s.bags[i]&(1<<n)))trinket(c,x,y,i,t);});
  z.foes.forEach((e,n)=>{if(!o.defeated?.has(n)){const fx=enemyX(e,t);slime(c,fx,389,i,t);const hp=o.foeHP?.[n]??1,max=Math.max(1,Math.ceil(1+i/3));rounded(c,fx-18,348,36,5,3,'#fff5dd','#536e5a');rounded(c,fx-16,349,32*Math.max(0,hp/max),3,2,'#e88894');}});
  for(const drop of o.drops||[]){

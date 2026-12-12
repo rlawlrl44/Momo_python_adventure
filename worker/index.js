@@ -104,6 +104,14 @@ async function api(request, env, url) {
   }
   const user = await identity(request,db);
   if (!user) return bad(request.headers.get('oai-authenticated-user-id')?'닉네임을 먼저 정해 주세요.':'ChatGPT 로그인이 필요해요.',request.headers.get('oai-authenticated-user-id')?404:401);
+  if(url.pathname==='/api/estate')return request.method==='GET'?json(await townInfo(db,user)):homeApi(db,user,await bodyJSON(request));
+  if(url.pathname==='/api/event'&&request.method==='POST')return eventApi(db,user,await bodyJSON(request));
+  if(url.pathname==='/api/scores'){
+   const game=Number(url.searchParams.get('game'));
+   if(!Number.isInteger(game)||game<0||game>7)return bad('게임을 선택하세요.');
+   const rows=await db.prepare('SELECT p.nickname,e.score,rank() OVER(ORDER BY e.score) AS place FROM event_scores e JOIN players p ON p.id=e.player WHERE e.game=? ORDER BY e.score,e.achieved LIMIT 100').bind(game).all();
+   return json({rows:rows.results});
+  }
   if(url.pathname === '/api/me' && request.method === 'GET') return json({ nickname:user.nickname,progress:stateOf(user) });
   if(url.pathname==='/api/gear'&&request.method==='POST'){
     const {op,item,id,version}=await bodyJSON(request),s=stateOf(user);
@@ -121,6 +129,7 @@ async function api(request, env, url) {
       second=db.prepare("DELETE FROM ground_items WHERE id=? AND EXISTS (SELECT 1 FROM players WHERE id=? AND json_extract(state_json,'$.tradeStamp')=?)").bind(id,user.id,stamp);
     }else{
       const idx=s.owned.indexOf(item);if(idx<0)return bad('보유한 장비가 없어요.',409);
+      if(s.owned.filter(id=>id===item).length===1&&await db.prepare('SELECT 1 FROM founder WHERE player=? AND gifted=1').bind(user.id).first())return bad('드레스룸 선물 한 벌은 영구 보관돼요.');
       s.owned.splice(idx,1);
       if(!s.owned.includes(item))for(const slot of Object.keys(s.equipped))if(s.equipped[slot]===item)s.equipped[slot]=null;
       if(op==='sell')s.coins+=Math.floor(prices[item]/2);
@@ -154,7 +163,9 @@ async function api(request, env, url) {
     for(const slot of ['outfit','head','accessory','weapon','charm'])if(!incoming.owned.includes(incoming.equipped?.[slot]))incoming.equipped[slot]=null;
     const earned=Math.max(0,incoming.coins-(old.coins-cost));
     incoming.coins=Math.min(100000,old.coins-cost+Math.min(30,earned));
-    const saved=await db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?').bind(JSON.stringify(incoming),user.id,user.state_json).run();
+    const update=db.prepare('UPDATE players SET state_json=? WHERE id=? AND state_json=?').bind(JSON.stringify(incoming),user.id,user.state_json);
+    const finished=incoming.qs.slice(0,48).every(q=>q===3)&&[5,11,17,23,29,35,41,47].every(i=>incoming.bossWins.includes(i));
+    const saved=finished?(await db.batch([update,db.prepare("INSERT OR IGNORE INTO founder(id,player,won) SELECT 1,?,? WHERE (SELECT COUNT(*) FROM story_proofs WHERE player=?)=48 AND EXISTS(SELECT 1 FROM players WHERE id=? AND state_json=?)").bind(user.id,now(),user.id,user.id,JSON.stringify(incoming))]))[0]:await update.run();
     if(saved.meta?.changes!==1)return bad('진행을 동시에 저장 중이에요. 잠시 후 다시 시도해 주세요.',409);
     return json({ok:true,progress:incoming});
   }
@@ -183,7 +194,11 @@ async function api(request, env, url) {
     if(!Number.isInteger(zone)||zone<0||zone>=advanced.baseCount)return bad('퀘스트를 확인해 주세요.');
     const current=stateOf(user),provided=safeState(input.progress);
     if(current.qs[zone]<2 && provided?.qs[zone]!==2)return bad('문제를 완료한 뒤 보상을 받을 수 있어요.');
-    const inserted=await db.prepare('INSERT OR IGNORE INTO quest_rewards(player_id,zone) VALUES(?,?)').bind(user.id,zone).run();
+    const proof=proofMatches(zone,input.answer)||input.answer===undefined&&current.qs[zone]===2;
+    const record=db.prepare('INSERT OR IGNORE INTO quest_rewards(player_id,zone) VALUES(?,?)').bind(user.id,zone);
+    const valid=proof&&(current.qs[zone]>=2||provided?.qs[zone]===2)&&current.qs.slice(0,zone).every(q=>q===3);
+    if(!valid&&zone>0&&current.qs[zone]!==3)return bad('이전 퀘스트와 실행 결과를 저장한 뒤 다시 눌러 주세요.',409);
+    const inserted=valid?(await db.batch([record,db.prepare('INSERT OR IGNORE INTO story_proofs VALUES(?,?)').bind(user.id,zone)]))[0]:await record.run();
     const fresh=inserted.meta?.changes===1;
     const updated=fresh?(provided||current):current;
     updated.owned=current.owned;updated.inventoryVersion=current.inventoryVersion||0;updated.advancedClaims=current.advancedClaims||[];
@@ -216,7 +231,7 @@ async function api(request, env, url) {
   }
   if(url.pathname==='/api/omok' && (request.method==='GET'||request.method==='POST')){
     const presence=await db.prepare('SELECT zone FROM presence WHERE player_id=? AND seen_at>?').bind(user.id,now()-60000).first();
-    if(presence?.zone!==0)return bad('오목은 달콩 마을에서만 할 수 있어요.',403);
+    if(!villageZone(presence?.zone))return bad('오목은 마을에서만 할 수 있어요.',403);
     const input=request.method==='POST'?await bodyJSON(request):{};
     const action=String(input.action||'');
     if(action==='create'){

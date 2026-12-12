@@ -64,11 +64,12 @@ function nearby(){
  if(loot)return {type:'loot',loot};
  if(state.zone===finalZone)a.push(portalMarker(400,'board'));
  if(state.zone===0)a.push(portalMarker(670,'special'));
- if(state.zone===0)a.push(portalMarker(925,'omok'),portalMarker(1080,'ranking'),portalMarker(1250,'photo'));
+ if(estate.design?.zone===state.zone)a.push(portalMarker(estate.design.x,'house'));
+ if(active().village)a.push(portalMarker(925,'omok'),portalMarker(1080,'ranking'),portalMarker(1250,'photo'));
  if(state.zone>0)a.push(portalMarker(48,'back'));
  return a.filter(m=>Math.abs(px.x-m.x)<m.r&&px.y>GROUND-75).sort((x,y)=>Math.abs(px.x-x.x)-Math.abs(px.x-y.x))[0];
 }
-function hints(){const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({loot:'장비 줍기 · ↑',forest:active().eventName+' · ↑',npc:active().npc+' · ↑',gate:advanced.isDungeon(state.zone)?'던전 출구 · ↑':bossZones.includes(state.zone)?(state.bossWins.includes(state.zone)?'보스 깃발 · ↑':'보스 · 방패를 풀고 공격'):'포털 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'2026 스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
+function hints(){const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({house:'현관 · ↑',loot:'장비 줍기 · ↑',forest:active().eventName+' · ↑',npc:active().npc+' · ↑',gate:advanced.isDungeon(state.zone)?'던전 출구 · ↑':bossZones.includes(state.zone)?(state.bossWins.includes(state.zone)?'보스 깃발 · ↑':'보스 · 방패를 풀고 공격'):'포털 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'2026 스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
 function resetKeys(){input.left.clear();input.right.clear();jump=false;downHeld=false;clearTimeout(altJumpTimer);}
 function travel(i){
  if(!canTravel(state,i))return false; const back=i<state.zone;state.zone=i;groundItems=[];if((i>=12&&i<48)||i>=50)state.rides=true;
@@ -96,7 +97,7 @@ async function apiRequest(path,options){
  const data=await response.json();if(!response.ok){const error=new Error(data.error||'서버에 연결하지 못했어요.');error.status=response.status;throw error;}return data;
 }
 function setProfile(profile){
- nickname=profile.nickname;signedIn=true;
+ nickname=profile.nickname;signedIn=true;void loadEstate();
  Object.assign(state,restoreProgress(profile.progress));
  px.x=clamp(state.position?.x||103,20,active().span-28);px.y=GROUND;
  resetFoes();
@@ -143,7 +144,7 @@ async function refreshWorld(includeRoom=true){
  try{
   const zone=state.zone;
   await apiRequest('presence',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({zone,x:Math.round(px.x)})});lastPresenceAt=Date.now();lastPresenceX=px.x;
-  if(includeRoom)await refreshRoom();return true;
+  if(active().village)void loadEstate();if(includeRoom)await refreshRoom();return true;
  }catch(err){if(chatMode==='room')ui['chat-error'].textContent=err.message;}
 }
 async function refreshRoom(){
@@ -231,11 +232,11 @@ async function openBoard(){
  await load();
 }
 let omokTimer=null;
-async function openRanking(){
- show('랭킹 컴퓨터','우리 반 레벨 랭킹','완료한 코딩 퀘스트 수를 기준으로 정렬해요. 동점이면 같은 단계의 보상을 먼저 받은 사람이 앞에 나와요.');
+async function levelRanking(target){
+ target.append(node('p','완료 퀘스트 수가 같으면 보상을 먼저 받은 순서예요.'));
  try{const data=await apiRequest('ranking'),list=node('ol','','rank-list');
-  for(const player of data.players){const row=node('li','','rank-row'),face=node('canvas');face.width=86;face.height=82;paintedWorld.previewAvatar(face,player.animal,player.equipped);row.append(face,node('strong',player.rank+'위 · '+player.nickname),node('span','Lv. '+player.level+' · '+(player.title||'탐험가')));list.append(row);}ui.panel.append(list);
- }catch(err){ui.panel.append(node('p',err.message));}
+  for(const player of data.players){const row=node('li','','rank-row'),face=node('canvas');face.width=86;face.height=82;paintedWorld.previewAvatar(face,player.animal,player.equipped);row.append(face,node('strong',player.rank+'위 · '+player.nickname),node('span','Lv. '+player.level+' · '+(player.title||'탐험가')));list.append(row);}target.append(list);
+ }catch(err){target.append(node('p',err.message));}
 }
 function openPhoto(){
  show('마을 사진관','우리들의 인생네컷','네 컷의 표정과 포즈를 각각 골라 보세요. 옆의 소품은 구매하지 않아도 사진에만 무료로 적용돼요.');
@@ -296,8 +297,8 @@ function openPhoto(){
  }updateMode();renderProps();drawPhoto();
 }
 async function openOmok(){
- if(state.zone!==0){flash('오목은 달콩 마을에서 시작해요.');return;}
- show('미니게임 컴퓨터','친구와 오목 두기','달콩 마을의 두 유저가 15×15 판에서 번갈아 다섯 알을 이으면 이겨요. 흑돌이 먼저 두고 백돌이 이어서 둡니다.');
+ if(!active().village){flash('오목은 마을에서 시작해요.');return;}
+ show('미니게임 컴퓨터','친구와 오목 두기','모든 마을에서 두 유저가 15×15 판에서 번갈아 다섯 알을 이으면 이겨요. 흑돌이 먼저 두고 백돌이 이어서 둡니다.');
  const controls=node('div','','community-actions'),area=node('div','','omok-area');ui.panel.append(controls,area);
  const create=action('새 대국 만들기',async()=>{try{await apiRequest('omok',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'create'})});await update();}catch(err){flash(err.message);}});controls.append(create);
  let inFlight=false,lastSignature='';
@@ -449,7 +450,7 @@ function openEquipment(){
   const card=node('div','','equipment-item'),thumb=node('canvas');card.dataset.itemId=item.id;thumb.width=94;thumb.height=94;thumb.setAttribute('role','img');thumb.setAttribute('aria-label',item.name+' 이미지');paintedWorld.itemIcon(thumb,item.id);
   const wearing=state.equipped[item.slot]===item.id;
   const button=action(wearing?'벗기':'착용하기',()=>{if(!equip(state,id))return;commit();status();chime(620);openEquipment();});
-  card.append(thumb,node('strong',item.name+' ×'+state.owned.filter(v=>v===id).length),button,action('판매 · '+Math.floor(item.price/2)+'코인',()=>confirmTrade(item,'sell'),'secondary'),action('버리기',()=>confirmTrade(item,'discard'),'secondary'));list.append(card);
+  card.append(thumb,node('strong',item.name+' ×'+state.owned.filter(v=>v===id).length),button,action('판매 · '+Math.floor(item.price/2)+'코인',()=>confirmTrade(item,'sell'),'secondary'),action('버리기',()=>confirmTrade(item,'discard'),'secondary'));if(estate.gifted&&state.owned.filter(v=>v===id).length===1){card.lastChild.remove();card.lastChild.remove();card.append(node('small','드레스룸 선물'));}list.append(card);
  }
  ui.panel.append(list,action('상점으로 가기',()=>openShop()));
  repaintWardrobe=()=>{
@@ -463,8 +464,8 @@ function rewardScreen(i){
  const reward=action('보상 받기 · Enter · 90 XP + 20코인',async()=>{
   if(reward.disabled)return;reward.disabled=true;
   try{
-   await flushSync();
-   const result=await apiRequest('reward',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({zone:i,progress:state})});
+   if(!await flushSync())throw Error('진행 기록을 저장한 뒤 다시 시도해 주세요.');
+   const result=await apiRequest('reward',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({zone:i,progress:state,answer:read(key+'.v2.output.'+i)?.trim().split(/\r?\n/).at(-1)||zones[i].answer})});
    Object.assign(state,restoreProgress(result.progress));commit();status();hide();
    flash(result.claimed?'레벨업! Lv. '+(1+experience(state)/90)+'\n+90 XP · 🪙 20코인!':'이미 받은 퀘스트 보상이에요.',3500);chime(780);
   }catch(err){reward.disabled=false;flash(err.message,3000);}
@@ -510,7 +511,7 @@ function attack(skillId){
   if(state.bossHPs[i]===0){state.bossWins.push(i);state.bossDefeated=i===finalZone;state.coins+=20+i*2;flash(active().boss+' 처치! '+active().honor+' · '+advanced.names[Math.floor(i/6)]+' 문법집 획득!',3500);}
   else flash(active().boss+' 남은 HP '+state.bossHPs[i],1800);
   commit();status();chime(920);
-  if(state.bossWins.includes(i))bossChoices(i);
+  if(state.bossWins.includes(i)){bossChoices(i);if(i===finalZone)void flushSync().then(()=>loadEstate(true));}
  }
  if(hits)flash('슬라임 '+hits+'마리 처치! 내 전용 코인을 주워요.',1700);
 }
@@ -561,6 +562,7 @@ function interact(){
  if(ui.modal.open)return;
  const p=nearby(),i=state.zone,z=active(),q=state.qs[i];
  if(!p){flash('NPC나 포털 가까이에서 ↑를 눌러요.',1300);return;}
+ if(p.type==='house')return frontDoor();
  if(p.type==='forest')return forestRun(i/6);
  if(p.type==='loot')return trade('pickup',p.loot.item,p.loot.id);
  if(p.type==='board'){void openBoard();return;}
@@ -753,7 +755,7 @@ function render(){
  ctx.setTransform(cv.width/w,0,0,cv.height/460,0,0);
  ctx.imageSmoothingEnabled=true;
  const visibleBubbles={};for(const [name,bubble] of bubbles){if(bubble.until>now)visibleBubbles[name]=bubble.text;else bubbles.delete(name);}
- paintedWorld.draw(ctx,{w,camera,z:active(),i:state.zone,p:px,t:now,nickname,bubbles:visibleBubbles,npcX,gateX:gateX(),q:state.qs[state.zone],s:state,enemyX,defeated,foeHP,drops,burst,hideOpenPortalLabel,peers,walk:input.left.size>0||input.right.size>0});drawGround();
+ paintedWorld.draw(ctx,{home:estate.design,owner:estate.winner,w,camera,z:active(),i:state.zone,p:px,t:now,nickname,bubbles:visibleBubbles,npcX,gateX:gateX(),q:state.qs[state.zone],s:state,enemyX,defeated,foeHP,drops,burst,hideOpenPortalLabel,peers,walk:input.left.size>0||input.right.size>0});drawGround();
 }
 function frame(t){
  if(prev&&t-prev>350)clearTouchDirections();
