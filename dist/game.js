@@ -69,7 +69,7 @@ function nearby(){
  if(state.zone>0)a.push(portalMarker(48,'back'));
  return a.filter(m=>Math.abs(px.x-m.x)<m.r&&px.y>GROUND-75).sort((x,y)=>Math.abs(px.x-x.x)-Math.abs(px.x-y.x))[0];
 }
-function hints(){const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({house:'현관 · ↑',loot:'장비 줍기 · ↑',forest:active().eventName+' · ↑',npc:active().npc+' · ↑',gate:advanced.isDungeon(state.zone)?'던전 출구 · ↑':bossZones.includes(state.zone)?(state.bossWins.includes(state.zone)?'보스 깃발 · ↑':'보스 · 방패를 풀고 공격'):'포털 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'2026 스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
+function hints(){const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({house:'현관 · ↑',loot:'장비 줍기 · ↑',forest:active().eventName+' · ↑',npc:active().npc+' · ↑',gate:advanced.isDungeon(state.zone)?'던전 출구 · ↑':bossZones.includes(state.zone)?(state.bossWins.includes(state.zone)?'보스 깃발 · ↑':'보스 · 방패를 풀고 공격'):'포털 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
 function resetKeys(){input.left.clear();input.right.clear();jump=false;downHeld=false;clearTimeout(altJumpTimer);}
 function travel(i){
  if(!canTravel(state,i))return false; const back=i<state.zone;state.zone=i;groundItems=[];if((i>=12&&i<48)||i>=50)state.rides=true;
@@ -470,10 +470,11 @@ function animateKeycap(model,equipment){
 }
 function openShop(initialPreview=null,special=false){
  if(state.animal===null)return;
- show(special?'마을의 한정 상점':'꾸미기 상점',special?'2026 스페셜 상점':'원정대 아이템 상점',special?'카페 간식과 특별 아이템을 모았어요. 그림을 누르면 내 캐릭터에 장난감 무기나 머리 위 효과를 미리 적용해 볼 수 있어요.':'아래 아이템 그림을 누르면 내 캐릭터에게 무료로 입혀볼 수 있어요. 구입하면 바로 착용되고, 장비창에서 다시 바꿀 수 있어요.');
- ui.panel.querySelector('.quest-art img').src='./boutique.webp';ui.panel.querySelector('.quest-art').style.height='156px';const balance=node('p','보유 코인: '+state.coins+' 🪙','shop-balance'),categories=node('div','','shop-categories'),list=node('div','','shop-grid');
+ show(special?'마을의 한정 상점':'꾸미기 상점',special?'스페셜 상점':'원정대 아이템 상점',special?'카페 간식과 특별 아이템을 모았어요. 그림을 누르면 내 캐릭터에 장난감 무기나 머리 위 효과를 미리 적용해 볼 수 있어요.':'아래 아이템 그림을 누르면 내 캐릭터에게 무료로 입혀볼 수 있어요. 구입하면 바로 착용되고, 장비창에서 다시 바꿀 수 있어요.');
+ ui.panel.querySelector('.quest-art img').src='./boutique.webp';ui.panel.querySelector('.quest-art').style.height='156px';const balance=node('p','보유 코인: '+state.coins,'shop-balance'),categories=node('div','','shop-categories'),list=node('div','','shop-grid');
  const fitting=node('div','','fitting-room'),model=node('canvas'),info=node('div','','fitting-info');
  model.width=210;model.height=185;model.setAttribute('role','img');
+ const gold=node('span','','gold-coin');gold.setAttribute('aria-hidden','true');balance.append(gold);
  fitting.append(model,info);ui.panel.append(balance,fitting,categories,list);
  const products=shopItems.filter(item=>(special===Boolean(item.special||item.slot==='charm'||item.id==='wax-ball')));
  let previewId=products.some(item=>item.id===initialPreview)?initialPreview:null;

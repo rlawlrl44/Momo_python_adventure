@@ -165,19 +165,28 @@ async function run(){
  assert.ok(!(await home(champion,{op:'enter',pin})).data.gift);
  // Simulate an existing first-finisher who already collected the older set and bought one café piece.
  const cafe=shopItems.filter(x=>x.special).map(x=>x.id);
- assert.equal(cafe.length,5);
+ assert.equal(cafe.length,6);
  const winnerId=db.prepare('SELECT player FROM founder WHERE id=1').get().player;
  db.prepare('UPDATE founder SET gifted=1 WHERE id=1').run();
  const giftState=(await call('/api/me','GET',null,champion)).data.progress;
  giftState.owned=[...giftState.owned.filter(id=>!cafe.includes(id)),cafe[0]];
  db.prepare('UPDATE players SET state_json=? WHERE id=?').run(JSON.stringify(giftState),winnerId);
- const added=await home(champion,{op:'enter',pin});assert.equal(added.status,200);assert.equal(added.data.added,4);
+ const added=await home(champion,{op:'enter',pin});assert.equal(added.status,200);assert.equal(added.data.added,5);
  assert.deepEqual(added.data.gift.filter(id=>!cafe.includes(id)),giftState.owned.filter(id=>!cafe.includes(id)));
  assert.deepEqual(added.data.gift.filter(id=>cafe.includes(id)).sort(),cafe.slice().sort());
  assert.equal(db.prepare('SELECT player,gifted FROM founder WHERE id=1').get().player,winnerId);
- assert.equal(db.prepare('SELECT gifted FROM founder WHERE id=1').get().gifted,2);
+ assert.equal(db.prepare('SELECT gifted FROM founder WHERE id=1').get().gifted,3);
  assert.ok(!(await home(champion,{op:'enter',pin})).data.gift);
  assert.ok(!(await home(guest2,{op:'enter',pin})).data.gift);
+ // A v2 recipient keeps all previous gifts and receives only the new soup.
+ db.prepare('UPDATE founder SET gifted=2 WHERE id=1').run();
+ const v2=(await call('/api/me','GET',null,champion)).data.progress;
+ v2.owned=v2.owned.filter(id=>id!=='mala-tang');
+ db.prepare('UPDATE players SET state_json=? WHERE id=?').run(JSON.stringify(v2),winnerId);
+ const soup=await home(champion,{op:'enter',pin});assert.equal(soup.status,200);assert.equal(soup.data.added,1);
+ assert.deepEqual(soup.data.gift,[...v2.owned,'mala-tang']);
+ assert.ok(!(await home(champion,{op:'enter',pin})).data.gift);
+
  // Purchase each café piece and re-read like a reload, using a player who is not the founder.
  const buyerId=db.prepare('SELECT id FROM players WHERE auth_user_id=?').get(guest2).id;
  let buyer=(await call('/api/me','GET',null,guest2)).data.progress;

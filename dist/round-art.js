@@ -83,10 +83,26 @@ function ears(c,bend,coat){
  for(let j=0;j<2;j++){const x=j?11:-11;c.save();c.translate(x,-48);c.rotate((j?0.17:-0.18)+bend*(j?1:.68));ellipse(c,0,-9,7.3,16,coat,ink,2.3);ellipse(c,0,-11,3.2,10,'#eba7a2');c.restore();}
 }
 // Original café props. Shop swatches and the in-world renderer share these paths.
-const cafeCharms=new Set(['jasmine-pearl-tea','flower-milk-tea','strawberry-snow-cone']);
+const cafeCharms=new Set(['jasmine-pearl-tea','flower-milk-tea','strawberry-snow-cone','mala-tang']);
 const cafeWeapons=new Set(['choco-baguette','star-sugar-churro']);
 function cafeCharm(c,id,t=0){
- if(id==='jasmine-pearl-tea'){
+ if(id==='mala-tang'){
+  const edge='#814e43';
+  for(let n=0;n<3;n++){
+   const f=t?(t/1050+n/3)%1:.2+n*.2;
+   const x=-15+n*15+Math.sin(f*6+n)*3,y=-14-f*24;
+   c.save();c.globalAlpha*=.84-f*.46;
+   line(c,'#fff6e5',3,b=>{b.moveTo(x,y+5);b.bezierCurveTo(x-5,y+1,x+5,y-3,x,y-8);});c.restore();
+  }
+  ellipse(c,0,24,24,5,'#9d5d4b70');
+  shape(c,'#cb6b56',edge,b=>{b.moveTo(-34,1);b.quadraticCurveTo(-28,29,0,29);b.quadraticCurveTo(28,29,34,1);},2.5);
+  ellipse(c,0,0,34,13,'#fff1d6',edge,2.3);ellipse(c,0,0,29,9,'#d66b48');
+  line(c,'#f4c376',2.5,b=>{b.moveTo(-13,2);b.bezierCurveTo(-7,-8,0,7,8,-3);b.quadraticCurveTo(11,-7,16,-1);});
+  for(const [x,y] of [[-19,1],[7,5],[16,-3]])ellipse(c,x,y,4,1.8,'#84b16a',null,0,.34);
+  for(const [x,y] of [[-17,-3],[0,2],[19,2]])rounded(c,x-3,y-2,6,4,1,'#fff1bf','#d4a86e',.6);
+  line(c,'#a44f42',1.5,b=>{b.moveTo(-18,16);b.quadraticCurveTo(0,21,19,16);});
+  ellipse(c,0,15,3.5,2.2,'#ffddaf');
+ }else if(id==='jasmine-pearl-tea'){
   const edge='#647a5b';
   shape(c,'#e8ddaa',edge,b=>{b.moveTo(-23,-17);b.quadraticCurveTo(0,-25,23,-17);b.lineTo(18,22);b.quadraticCurveTo(0,32,-18,22);},2.2);
   shape(c,'#baca86',null,b=>{b.moveTo(-20,-3);b.quadraticCurveTo(2,-10,20,-4);b.lineTo(16,20);b.quadraticCurveTo(0,27,-16,20);});
@@ -126,12 +142,11 @@ function cafeWeapon(c,id){
   for(const [x,y] of [[9,-38],[-7,-22],[11,-11],[-8,3],[8,13],[-5,19]])ellipse(c,x,y,2.8,3,'#6d483e',null,0,.38);
   rounded(c,-12,22,24,13,4,'#f3d6a7',trim,1.5);
  }else{
-  line(c,trim,24,b=>{b.moveTo(-6,37);b.bezierCurveTo(-11,10,-20,-22,-8,-41);b.quadraticCurveTo(10,-57,18,-30);b.lineTo(15,-8);});
-  line(c,'#d89663',19,b=>{b.moveTo(-6,37);b.bezierCurveTo(-11,10,-20,-22,-8,-41);b.quadraticCurveTo(10,-57,18,-30);b.lineTo(15,-8);});
-  line(c,'#f4b674',3,b=>{b.moveTo(-12,35);b.bezierCurveTo(-19,10,-25,-22,-14,-40);b.quadraticCurveTo(-6,-50,2,-45);});
-  line(c,'#744138',16,b=>{b.moveTo(1,-45);b.quadraticCurveTo(18,-48,18,-29);b.lineTo(15,-8);});
-  for(const [x,y] of [[5,-46],[15,-37],[15,-23],[14,-11],[-13,-28],[-15,-12],[-11,0],[-8,14]])sparkle(c,x,y,2.7,'#ffe3a9');
-  rounded(c,-17,22,20,12,4,'#f0c8a5',trim,1.6);
+  rounded(c,-12,-43,24,84,8,'#da9a58',trim,2.5);
+  rounded(c,-9,-40,18,79,6,'#e8a96a');
+  for(const x of [-7,-1.6,4.4])line(c,x===-1.6?'#fff0bf':'#bd784e',1.5,b=>{b.moveTo(x,-37);b.lineTo(x,35);});
+  shape(c,'#724539',null,b=>{b.moveTo(-10,-35);b.quadraticCurveTo(-10,-42,-4,-42);b.lineTo(4,-42);b.quadraticCurveTo(10,-42,10,-35);b.lineTo(10,-20);b.quadraticCurveTo(6,-17,2,-22);b.quadraticCurveTo(-2,-25,-4,-20);b.quadraticCurveTo(-7,-17,-10,-22);});
+  for(const [x,y] of [[-5,-33],[3,-30],[6,-37],[-6,-14],[4,-9],[-3,2],[5,12],[-5,21],[2,31]])ellipse(c,x,y,1.5,1.4,'#fff2d3');
  }
 }
 function cafeSwing(c,id,reach,p){
@@ -506,7 +521,7 @@ function draw(c,o){
  }
  c.save();c.translate(-camera,0);
  if(z.village||i===4||i===5){cottage(c,195,389,P,i>=4);cottage(c,670,389,P,i===0||i>=4);if(!z.village)cottage(c,1105,389,P,i>=4);}
- if(i===0){tag(c,'2026 스페셜 상점',670,215);c.save();c.translate(670,277);c.scale(.28,.28);specialMotif(c,'dujjonku',t);c.restore();}
+ if(i===0){tag(c,'스페셜 상점',670,215);c.save();c.translate(670,277);c.scale(.28,.28);specialMotif(c,'dujjonku',t);c.restore();}
  if(i===1){for(let j=0;j<12;j++){const x=130+j*143;if(x>camera-95&&x<camera+w+95)mushroom(c,x,388,.33+(j%4)*.1,P.roof);}}
  if(i===3){for(let j=0;j<13;j++){const x=92+j*133;if(x<camera-40||x>camera+w+45)continue;rounded(c,x,354,8,37,4,'#a28268');rounded(c,x-18,359,47,7,3,'#ba9b7a');}}
  if(cave){for(let j=0;j<15;j++){const x=100+j*131;if(x>camera-75&&x<camera+w+75){crystal(c,x,390,21+j%4*8,P.trees[(j+1)%3]);sparkle(c,x+15,368-j%5*8,3,'#ffeecfc0');}}}

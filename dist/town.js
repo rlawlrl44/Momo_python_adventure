@@ -116,7 +116,7 @@ function enterHome(owner,first=false){
   if(!j)info.append(node('p','거실 · 소파에서 잠든 고양이가 기지개를 켜요.'),action('고양이 쓰다듬기',()=>{chime(360);info.firstChild.textContent='골골골… 고양이가 손에 볼을 비벼요.'},'secondary'));
   if(j===1){info.append(node('p','음악 서재 · 좋아하는 선율을 연주해 보세요.'));['도','레','미','파','솔','라','시','도♬'].forEach((k,n)=>info.append(action(k,()=>chime([262,294,330,349,392,440,494,523][n]),'secondary')));}
   if(j===2){
-   info.append(node('p',owner?'일반 상점과 2026 스페셜 전 품목을 자유롭게 착용하세요. 선물 한 벌씩은 영구 보관돼요.':'집주인의 컬렉션을 구경할 수 있어요.'));
+   info.append(node('p',owner?'일반 상점과 스페셜 상점 전 품목을 자유롭게 착용하세요. 선물 한 벌씩은 영구 보관돼요.':'집주인의 컬렉션을 구경할 수 있어요.'));
    const rack=node('div','','shop-grid');info.append(rack);
    for(const item of shopItems){
     const card=action(item.name,()=>{if(owner&&equip(state,item.id)){commit();status();visit(2);}},'volume');

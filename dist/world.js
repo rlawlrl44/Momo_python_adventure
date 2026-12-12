@@ -105,6 +105,7 @@ const shopItems=[
  {id:'flower-milk-tea',name:'별향 꽃잎 밀크티',slot:'charm',price:36,special:true,description:'보랏빛 찻잔에서 꽃잎이 천천히 빙글 돌아요.'},
  {id:'choco-baguette',name:'초코칩 바게트',slot:'weapon',price:38,special:true,description:'초코 바게트를 휘두르면 별 모양 빵가루와 초코칩이 톡톡 튀어요.'},
  {id:'strawberry-snow-cone',name:'딸기눈송이 콘',slot:'charm',price:35,special:true,description:'분홍 아이스크림 위 딸기에서 하얀 눈송이가 살랑 내려와요.'},
+ {id:'mala-tang',name:'모락모락 마라탕',slot:'charm',price:36,special:true,description:'얼큰한 마라탕 한 그릇이 머리 위에 떠 있고, 하얀 김이 모락모락 올라와요.'},
  {id:'star-sugar-churro',name:'별설탕 초코 츄러스',slot:'weapon',price:37,special:true,description:'초코 츄러스를 휘두르면 고리 모양 설탕별이 팡 하고 퍼져요.'},
  {id:'dujjonku',name:'두쫀쿠',slot:'charm',price:25,description:'쫀득한 쿠키가 머리 위에서 통통 떠올라요.'},
  {id:'wax-ball',name:'왁뿌볼',slot:'weapon',price:35,description:'깨지는 공을 휘두르는 장난감 무기예요.'},
