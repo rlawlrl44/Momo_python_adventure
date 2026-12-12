@@ -33,3 +33,16 @@ const old=w.restoreProgress({zone:5,qs:[3,3,3,3,3,3],bags:[7,7,7,7,7,7],bossWins
 assert.equal(old.coins,123);assert.equal(old.zone,5);assert.equal(w.canTravel(old,6),true);
 const wardrobe=w.fresh();wardrobe.coins=50;assert.equal(w.buy(wardrobe,'blue-coat'),true);assert.equal(wardrobe.equipped.outfit,'blue-coat');assert.equal(w.equip(wardrobe,'blue-coat'),true);
 console.log('Forty-eight distinct Python solutions, staged bosses, migrated progress and one-time rewards verified.');
+
+const unionQuest=w.zones.find(z=>z.title.includes('집합')&&z.hints[0].includes('|'));
+assert.ok(unionQuest&&!unionQuest.hints[0].startsWith('|'));
+const gameSource=require('node:fs').readFileSync('dist/game.js','utf8');
+const fallback=gameSource.slice(gameSource.indexOf("if(!window.CSS?.supports('field-sizing'"),gameSource.indexOf("\n}",gameSource.indexOf("if(!window.CSS?.supports('field-sizing'")));
+const field={style:{},clientWidth:330,clientHeight:113,offsetHeight:115,scrollHeight:460,addEventListener(k,f){this[k]=f},isConnected:true};
+const modalFixture={scrollTop:55,addEventListener(){}};
+let resizeEditor;
+require('node:vm').runInNewContext(fallback,{window:{},editor:field,ui:{modal:modalFixture},ResizeObserver:class{constructor(f){resizeEditor=f}observe(){}}});
+assert.equal(field.style.height,'463px');
+field.scrollHeight=710;field.input();assert.equal(field.style.height,'713px');
+field.clientWidth=570;field.scrollHeight=290;resizeEditor();assert.equal(field.style.height,'293px');
+assert.equal(modalFixture.scrollTop,55);

@@ -23,7 +23,7 @@ const curriculumChapters=[
  ['리스트 정렬·슬라이싱','점수를 작은 순서로 정리한 뒤 가장 큰 두 개의 합을 출력해 줘.','scores = [11, 5, 20, 8, 17]','37','ordered = sorted(scores)\nprint(sum(ordered[-2:]))','sorted() 결과에서 뒤의 두 개를 골라요.'],
  ['튜플','좌표 튜플에서 x와 y의 차이를 출력해 줘.','position = (17, 9)','8','x, y = position\nprint(x - y)','튜플도 두 변수로 나누어 받을 수 있어요.'],
  ['딕셔너리','상품별 가격 딕셔너리의 모든 가격 합계를 출력해 줘. keys(), values(), items()를 살펴봐도 좋아.','prices = {"사과": 4, "배": 7, "귤": 3}','14','print(sum(prices.values()))','.values()가 값만 꺼내 줘요.'],
- ['집합 set','두 모둠에서 이름이 겹치지 않게 합친 뒤 학생 수를 출력해 줘.','group_a = {"가", "나", "다"}\ngroup_b = {"다", "라"}','4','print(len(group_a | group_b))','|로 집합의 합집합을 만들어요.'],
+ ['집합 set','두 모둠에서 이름이 겹치지 않게 합친 뒤 학생 수를 출력해 줘.','group_a = {"가", "나", "다"}\ngroup_b = {"다", "라"}','4','print(len(group_a | group_b))','두 집합 사이에 세로선 연산자(|)를 넣으면 중복을 뺀 합집합이 돼요.'],
  ['자료상자 결전','이름이 중복된 목록에서 서로 다른 이름을 세고, 가격표의 값 중 최댓값을 더해 출력해 줘.','names = ["봄", "별", "봄", "달"]\nprice = {"빵": 6, "우유": 9}','12','print(len(set(names)) + max(price.values()))','set()은 중복을 제거해요.']]},
  {name:'제어문',boss:'태엽술사 루피',tasks:[
  ['if·elif·else','점수 73은 80 이상 A, 60 이상 B, 그 아래 C야. 등급을 출력해 줘.','score = 73','B','if score >= 80:\n    grade = "A"\nelif score >= 60:\n    grade = "B"\nelse:\n    grade = "C"\nprint(grade)','elif는 앞 조건이 거짓일 때 검사해요.'],

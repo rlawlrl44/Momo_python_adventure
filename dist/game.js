@@ -689,9 +689,9 @@ function notebook(i,extra){
  const fixed=node('section','','quest-fixed'),setup=node('pre',z.setup||'','quest-setup');
  fixed.append(node('strong','문제 데이터 · 수정되지 않아요'),setup);
  const colab=node('details','','colab-setup');colab.append(node('summary','모든 퀘스트 공통 · Colab 환경 준비 코드'),node('pre','%pip install koreanize-matplotlib -q  # 그래프 한글 글꼴\nimport os  # 폴더와 파일\nimport numpy as np  # 숫자 배열\nimport pandas as pd  # 표\nimport matplotlib.pyplot as plt  # 그래프\nimport seaborn as sns  # 통계 그래프\nimport plotly.express as px  # 대화형 그래프\nimport koreanize_matplotlib  # 한글 글꼴'));
- const editor=node('textarea');editor.value=read(draft)??z.code??'';editor.setAttribute('aria-label','Python 풀이 입력창');editor.spellcheck=false;editor.autocapitalize='off';
+ const editor=node('textarea','','quest-editor');editor.wrap='soft';editor.value=read(draft)??z.code??'';editor.setAttribute('aria-label','Python 풀이 입력창');editor.spellcheck=false;editor.autocapitalize='off';
  editor.addEventListener('input',()=>save(draft,editor.value));
- const hints=z.hints.map((hint,n)=>{const details=node('details');details.append(node('summary',n===0?'힌트 1 · 어떻게 생각할까?':'힌트 2 · 코드에 옮기기'),node('p',hint));return details;});
+ const hints=z.hints.map((hint,n)=>{const details=node('details','','quest-hint');details.append(node('summary',n===0?'힌트 1 · 어떻게 생각할까?':'힌트 2 · 코드에 옮기기'),node('p',hint));return details;});
  const res=node('pre','여기에 실행 결과가 나와요.');res.setAttribute('aria-label','실행 결과');
  const errBox=node('div','','python-error');errBox.hidden=true;errBox.setAttribute('role','alert');
  const actions=node('div','','modal-actions'), label=node('span','Tab 들여쓰기 · Enter 자동 들여쓰기 · Ctrl+Enter 실행');label.setAttribute('role','status');
@@ -731,6 +731,26 @@ function notebook(i,extra){
  const indentButton=action('들여쓰기 4칸',()=>{if(!editor.readOnly){edit('Tab');editor.focus();}},'');
  const normalizeIndent=action('탭을 공백으로 정리',()=>{if(editor.readOnly)return;editor.value=editor.value.replace(/\t/g,'    ');editor.dispatchEvent(new Event('input',{bubbles:true}));editor.focus();},'');
  actions.append(run,indentButton,normalizeIndent,label);ui.panel.append(fixed,colab,node('label','내 풀이 · 이 칸만 수정할 수 있어요.','editor-label'),editor,...hints,actions,res,errBox);
+ ui.modal.scrollLeft=0;
+ if(!window.CSS?.supports('field-sizing','content')){
+  let width=0;
+  function fit(){
+   if(!editor.clientWidth)return;
+   const top=ui.modal.scrollTop;
+   editor.style.height='auto';
+   editor.style.height=Math.ceil(editor.scrollHeight+editor.offsetHeight-editor.clientHeight+1)+'px';
+   editor.scrollTop=0;
+   ui.modal.scrollTop=top;
+  }
+  fit();
+  editor.addEventListener('input',fit);
+  const observer=new ResizeObserver(()=>{
+   if(!editor.isConnected){observer.disconnect();return;}
+   if(width!==editor.clientWidth){width=editor.clientWidth;fit();}
+  });
+  observer.observe(editor);
+  ui.modal.addEventListener('close',()=>observer.disconnect(),{once:true});
+ }
 }
 ui.talk.addEventListener('click',interact);ui.near.addEventListener('click',interact);ui.map.addEventListener('click',map);ui.shop.addEventListener('click',()=>openShop());ui['special-shop'].addEventListener('click',()=>openShop(null,true));ui.equipment.addEventListener('click',openEquipment);
 ui.jump.addEventListener('pointerdown',e=>{e.preventDefault();jump=true;});ui.jump.addEventListener('click',e=>{if(e.detail===0)jump=true;});
