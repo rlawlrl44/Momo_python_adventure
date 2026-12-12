@@ -79,7 +79,7 @@ for(const face of [-1,1]){
 }
 const towns=zones.filter(z=>z.village);
 assert.equal(new Set(towns.map(z=>z.eventHost)).size,8);
-assert.equal(towns[1].eventHost,'버섯돌이');
+assert.deepEqual(towns.map(z=>[z.eventHost,z.eventKind,z.eventName]),[["스프링콩", "sprout", "새싹 징검다리 점프"], ["머쉬매치", "pair", "쌍둥이 버섯의 그림 짝 맞추기"], ["타임캡쳐", "timer", "7.00초를 맞춰라!"], ["에코비트", "note", "메아리 따라 연주하기"], ["넘버팝", "math", "별책 암산 스프린트"], ["스노우핑", "snow", "첫눈 반응 챌린지"], ["팥셰프", "bake", "붕어빵 주문대로 굽기"], ["코멧대시", "comet", "별똥별 피하기"]]);
 assert.equal(new Set(towns.map(z=>JSON.stringify(z.stops))).size,8);
 for(const z of towns)assert.deepEqual(Object.values(z.stops).sort((a,b)=>a-b),[350,925,1080,1250]);
 const rideArt=vm.runInNewContext(['animals','couture','round-art'].map(n=>readFileSync('dist/'+n+'.js','utf8')).join('\n')+';paintedWorld;', {bossZones,bossMax,zones,Path2D:class{ellipse(){}}});

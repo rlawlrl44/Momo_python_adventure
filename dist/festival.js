@@ -23,7 +23,7 @@ function openRanking(i=-1){
   for(const b of tabs.children)b.setAttribute('aria-pressed',String(+b.dataset.idx===idx));
   const target=node('div');body.replaceChildren(target);
   if(idx===-1)return levelRanking(target);
-  target.append(node('h3',routes[idx][8]),node('p',eventRules[idx]));
+  target.append(node('h3',festivalHosts[idx]+' · '+routes[idx][8]),node('p',eventRules[idx]));
   if(canTravel(state,idx*6))target.append(action('바로 도전',()=>forestRun(idx)));
   const list=node('ol','','results');target.append(list);
   apiRequest('scores?game='+idx).then(({rows})=>{
@@ -49,7 +49,7 @@ function forestRun(i){
  if(!canTravel(state,i*6))return;
  show(routes[i][0]+' · '+festivalHosts[i],routes[i][8],eventRules[i]);
  const area=node('div','','festival'),mascot=node('canvas');mascot.width=134;mascot.height=105;
- forestArt(mascot.getContext('2d'),67,100,i,0);
+ mascot.setAttribute('aria-label',festivalHosts[i]);festivalArt(mascot.getContext('2d'),67,100,festivals[i].kind,0);
  const btn=action('도전 시작',async()=>{
   btn.disabled=true;
   try{

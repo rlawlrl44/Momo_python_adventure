@@ -1,19 +1,29 @@
-const festivalHosts=['새싹폴짝','버섯돌이','째깍칠초','솔솔음표','셈돌밤톨','눈송이','팥붕이','유성콩'];
+const festivals=[
+ {host:'스프링콩',kind:'sprout',title:'새싹 징검다리 점프'},
+ {host:'머쉬매치',kind:'pair',title:'쌍둥이 버섯의 그림 짝 맞추기'},
+ {host:'타임캡쳐',kind:'timer',title:'7.00초를 맞춰라!'},
+ {host:'에코비트',kind:'note',title:'메아리 따라 연주하기'},
+ {host:'넘버팝',kind:'math',title:'별책 암산 스프린트'},
+ {host:'스노우핑',kind:'snow',title:'첫눈 반응 챌린지'},
+ {host:'팥셰프',kind:'bake',title:'붕어빵 주문대로 굽기'},
+ {host:'코멧대시',kind:'comet',title:'별똥별 피하기'}
+];
+const festivalHosts=festivals.map(f=>f.host);
 // Permute reserved lots without encroaching on player housing.
 const villageStops=[
  [350,925,1080,1250],[350,1250,925,1080],[925,350,1250,1080],[1080,1250,350,925],
  [1250,1080,925,350],[925,1080,350,1250],[1080,350,1250,925],[1250,925,350,1080]
 ].map(([forest,omok,ranking,photo])=>({forest,omok,ranking,photo}));
 const routes=[
-'달콩 마을|버섯 우편길|잉크빛 굴|엽서 나루|활자 시장|쉼표 우체국|오타 도둑 콤마|첫 문장의 배달부|새싹 징검다리',
-'보따리 마을|줄세움 언덕|쌍둥이 절벽|열쇠 골목|조약돌 정원|잠긴 보물창고|열쇠 먹는 꾸러기|천 개의 열쇠지기|버섯 짝 맞추기',
-'물레별 마을|갈래 숲|태엽 계곡|건너뜀 다리|반딧불 뜰|돌고 도는 시계탑|태엽술사 루피|시간의 매듭술사|7.00초를 맞춰라!',
-'메아리 마을|소원 우물|종소리 광장|짝꿍 오솔길|종달새 공방|되울림 극장|목소리꾼 리턴|메아리 지휘자|메아리 연주회',
-'별책 마을|책갈피 숲|필명 서점|주사위 섬|달력 전망대|끝없는 서가|미로 사서 모듈린|은하의 사서|별책 암산왕',
-'눈편지 마을|봉인 서재|쉼표 설원|안전 그물길|기록의 빙하|잃어버린 기록실|지우개 유령 후우|사라진 기록의 복원사|첫눈 반응왕',
-'붕어빵 마을|금형 제작소|단팥 공방|빵바구니 길|찻잔 테라스|자동 인형극장|재주 도둑 톱니콩|생명을 빚는 장인|붕어빵 주문소',
-'은하수 마을|별무리 호수|관측 일지관|별자리 언덕|조각달 다리|빈별 천문대|별을 삼킨 공백왕|별자리 해독가|별똥별 피하기'
-].map(r=>r.split('|'));
+'달콩 마을|버섯 우편길|잉크빛 굴|엽서 나루|활자 시장|쉼표 우체국|오타 도둑 콤마|첫 문장의 배달부',
+'보따리 마을|줄세움 언덕|쌍둥이 절벽|열쇠 골목|조약돌 정원|잠긴 보물창고|열쇠 먹는 꾸러기|천 개의 열쇠지기',
+'물레별 마을|갈래 숲|태엽 계곡|건너뜀 다리|반딧불 뜰|돌고 도는 시계탑|태엽술사 루피|시간의 매듭술사',
+'메아리 마을|소원 우물|종소리 광장|짝꿍 오솔길|종달새 공방|되울림 극장|목소리꾼 리턴|메아리 지휘자',
+'별책 마을|책갈피 숲|필명 서점|주사위 섬|달력 전망대|끝없는 서가|미로 사서 모듈린|은하의 사서',
+'눈편지 마을|봉인 서재|쉼표 설원|안전 그물길|기록의 빙하|잃어버린 기록실|지우개 유령 후우|사라진 기록의 복원사',
+'붕어빵 마을|금형 제작소|단팥 공방|빵바구니 길|찻잔 테라스|자동 인형극장|재주 도둑 톱니콩|생명을 빚는 장인',
+'은하수 마을|별무리 호수|관측 일지관|별자리 언덕|조각달 다리|빈별 천문대|별을 삼킨 공백왕|별자리 해독가'
+].map((r,i)=>[...r.split('|'),festivals[i].title]);
 'use strict';
 // Five distinct lessons and one capstone boss in each chapter.
 const curriculumChapters=[
@@ -85,7 +95,7 @@ function makeCurriculum(templates){
   const mission={gather:token+' 세 개를 찾아 줘.',order:'발판의 번호를 1 → 2 → 3 순서로 밟아 줘.',hunt:'몬스터 세 마리를 공격해 물리쳐 줘.',hold:'세 발판에서 각각 잠깐 멈춰 빛을 충전해 줘.',climb:'계단을 올라 꼭대기의 보물 상자를 열어 줘.',strike:'발판 위의 봉인 세 개를 공격해서 깨 줘.'}[type];
   const points=[490,915,1350].map((x,j)=>[x+(c*37+n*19+j*23)%100-50,310-(c*17+n*23+j*31)%44]);
   const platforms=climb?[[400,330,120],[600,288,120],[810,247,120],[1020,207,120],[1240,168,120],[1460,130,180]]:n===0?proto.platforms:points.map(([x,y])=>[x-85,y,170]);
-  return {...proto,name:routes[c][n],village:n===0,honor:routes[c][7],stops:villageStops[c],eventHost:festivalHosts[c],eventName:routes[c][8],npc:boss?'도우미 '+['모모','루루','코코','두두','하니','라미','수리','미루'][c]:proto.npc,
+  return {...proto,name:routes[c][n],village:n===0,honor:routes[c][7],stops:villageStops[c],eventKind:festivals[c].kind,eventHost:festivalHosts[c],eventName:routes[c][8],npc:boss?'도우미 '+['모모','루루','코코','두두','하니','라미','수리','미루'][c]:proto.npc,
    title,story,setup,code:'# 여기에 풀이 코드를 작성해요.\n',answer,solution,hints:[hint,'정답을 마지막에 print()로 출력하고 Ctrl+Enter로 실행해 봐요.'],
    boss:boss?chapter.boss:undefined,chapter:c,questType:type,order:c%2?[1,0,2]:[0,2,1],
    desc:title+' · '+mission+' 돌아오면 코딩을 시작하자.',

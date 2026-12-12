@@ -101,7 +101,7 @@ function jumpingRun(i,session){
   for(let k=0;k<14;k++){oval(k*56,290,86,80+53*Math.sin(k+i),'#508e843b');oval(k*56+8,312,62,78+26*Math.cos(k+i),'#35888055');}
   for(let k=0;k<33;k++)oval((k*149+10*sec)%660,25+(k*79)%218+Math.sin(sec+k)*6,3,3,'#fff9da');
   pads.forEach(([x,y],k)=>{oval(x,y+7,31,13,'#855d4e');oval(x,y+3,32,12,'#bf895c');oval(x,y,33,10,k<=n?'#72c795':k===n+1?'#ffbc53':'#fff4cf');oval(x-10,y-3,10,2,'#fff9db');});
-  forestArt(c,...pads[steps],i,t);
+  festivalArt(c,...pads[steps],festivals[i].kind,t);
   const u=flight?Math.min(1,Math.max(0,(t-flight)/430)):0,f=win?u:Math.sin(u*Math.PI)*.38;
   const [x,y]=pads[n],[dx,dy]=pads[n+1];
   paintedWorld.trailHero(c,x+(dx-x)*f,y+(dy-y)*f-Math.sin(u*Math.PI)*65,state,t);

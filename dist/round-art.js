@@ -757,7 +757,7 @@ function draw(c,o){
  const ready=q===3;
  const gateLabel=isDungeon?'던전 출구':isBoss?(won?'완료 깃발':q===3?'보스 공격':'보스 방패'):ready?'열린 포털':'잠긴 포털';
  if(!(gateLabel==='열린 포털'&&o.hideOpenPortalLabel?.has(i)))tag(c,gateLabel,gateX,isBoss&&!won?203:290);
- if(z.village&&typeof forestArt==='function'){forestArt(c,z.stops.forest,389,i/6,t);namePlate(c,z.eventHost,z.stops.forest,297);}
+ if(z.village&&typeof festivalArt==='function'){festivalArt(c,z.stops.forest,389,z.eventKind,t);namePlate(c,z.eventHost,z.stops.forest,297);}
  resident(c,npcX,389,i,t);
  tag(c,z.npc,npcX,302,q===0||q===2);
  const attackPhase=Math.max(0,(hero.attackUntil-t)/380);
