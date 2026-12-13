@@ -91,7 +91,14 @@ const themeGear=[
  ['astral-bag','비밀 주문서 가방','bag',25,'별빛 마법학교'],
  ['astral-boots','밤하늘 마법 부츠','feet',28,'별빛 마법학교']
 ].map(([id,name,slot,price,theme,description])=>({id,name,slot,price,theme,description}));
+const pandaGear=[
+ {id:'panda-hat',name:'팬더 모자',slot:'head',price:28},
+ {id:'panda-suit',name:'팬더 몸통',slot:'outfit',price:35},
+ {id:'panda-paws',name:'팬더 발',slot:'feet',price:24},
+ {id:'bamboo',name:'대나무',slot:'weapon',price:32,description:'대나무를 휘두르면 양쪽으로 반짝이는 댓잎이 흩날려요.'}
+];
 const shopItems=[
+ ...pandaGear,
  ...themeGear,
  {id:'penguin-hat',name:'눈송이 펭귄 모자',slot:'head',price:28},
  {id:'enter-key',name:'톡톡 엔터 키캡',slot:'charm',price:30,description:'머리 위에서 엔터 키가 톡 눌릴 때마다 별빛이 튀어요.'},
@@ -209,4 +216,4 @@ function chooseAnimal(s,animal){if(!animals.includes(animal))return false;s.anim
 function buy(s,id){const item=shopItems.find(x=>x.id===id);if(!item||s.owned.includes(id)||s.coins<item.price)return false;s.coins-=item.price;s.owned.push(id);s.equipped[item.slot]=id;return true;}
 function equip(s,id){const item=shopItems.find(x=>x.id===id);if(!item||!s.owned.includes(id))return false;s.equipped[item.slot]=s.equipped[item.slot]===id?null:id;return true;}
 const experience=s=>s.qs.slice(0,advancedRules.baseCount).filter(q=>q===3).length*90;
-if(typeof module!=='undefined')module.exports={zones,animals,isSpecialItem,themeGear,shopItems,bossZones,bossMax,fresh,restoreProgress,canTravel,accept,pick,count,checkQuest,claim,chooseAnimal,buy,equip,experience};
+if(typeof module!=='undefined')module.exports={zones,animals,isSpecialItem,themeGear,pandaGear,shopItems,bossZones,bossMax,fresh,restoreProgress,canTravel,accept,pick,count,checkQuest,claim,chooseAnimal,buy,equip,experience};

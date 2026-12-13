@@ -42,7 +42,43 @@ function couture(c,id,worn=false){
  c.save();c.lineJoin=c.lineCap='round';
  const navy='#363853',plum='#553c84',violet='#9772cd',bronze='#9c5931';
  function crescent(x,y,k){at(x,y,k,()=>path('M7 -18 C-18 -22 -23 14 -1 18 Q14 21 20 6 C-1 14 -7 -8 7 -18Z',gold,bronze,2))}
- if(id==='bowler'){
+ function sprig(x,y,k){
+  at(x,y,k,()=>{
+   path('M0 0 Q4 -18 22 -18 Q19 -4 0 0Z','#85c858','#335e48',2);
+   path('M0 0 Q14 -5 25 8 Q7 12 0 0Z','#bedf65','#335e48',2);
+   line('M0 0 L13 -11 M0 0 L15 4','#477748',1.4)
+  })
+ }
+ if(id==='panda-hat'){
+  ink='#302c40';
+  pair(()=>{dot(29,-22,13,navy,ink,13,3);dot(29,-21,7,'#635972')});
+  path('M-42 22 C-44 -12 -28 -32 0 -32 C28 -32 44 -12 42 22 Q40 31 32 26 Q0 12 -32 26 Q-40 31 -42 22Z','#fffaf0',ink,3);
+  pair(()=>{
+   at(16,-6,1,()=>{dot(0,0,8,navy,null,11);dot(-2,0,3,ink);dot(-3,-2,1.8,'white')},.65);
+   dot(26,4,5,'#ffb4aa',null,2.8)
+  });
+  path('M-4 -4 Q0 -6 4 -4 Q4 2 0 2 Q-4 2 -4 -4Z',ink,null);
+  line('M-6 3 Q-4 8 0 3 Q4 8 6 3 M0 1 V3',ink,1.8);
+  path('M-41 17 Q0 6 41 17 Q46 30 36 27 Q0 16 -36 27 Q-46 30 -41 17Z','#d9e3da',ink,2.4);
+  sprig(19,-20,.78)
+ }else if(id==='panda-suit'){
+  ink='#302c40';
+  path('M-16 -33 Q0 -20 16 -33 C36 -30 42 -9 44 4 Q42 14 29 13 L25 6 Q31 24 24 33 Q0 42 -24 33 Q-31 24 -25 6 L-29 13 Q-42 14 -44 4 C-42 -9 -36 -30 -16 -33Z',navy);
+  pair(()=>line('M28 4 Q34 9 42 3','#727287',3));
+  path('M-18 -4 Q0 4 18 -4 Q29 10 24 31 Q0 40 -24 31 Q-29 10 -18 -4Z','#fffaf0',ink,2);
+  path('M-14 12 Q0 16 14 12 Q16 30 0 30 Q-16 30 -14 12Z','#e0eee2','#73937e',1.7);
+  sprig(-4,14,.73);dot(-5,14,2.7,gold,bronze);
+  line('M-15 -29 Q0 -15 15 -29','#fffaf0',4)
+ }else if(id==='bamboo'){
+  ink='#305841';
+  path('M-6 -39 Q0 -44 7 -39 L6 40 Q0 46 -6 40Z','#80be53',ink,3);
+  line('M-2 -37 L-2 38','#cfec82',3);
+  dot(0,-39,6.6,'#eaf1a7',ink,3,2);
+  for(const y of [-20,1,23])at(0,y,1,()=>path('M-8 -3 Q0 0 8 -3 L8 2 Q0 5 -8 2Z','#d7ed86',ink,2));
+  sprig(5,-21,1.04);at(-5,0,.84,()=>{c.scale(-1,1);sprig(0,0,1)},.37);
+  line('M-6 13 L6 10 M-6 18 L6 15','#904936',4);
+  dot(-9,16,5,gold,bronze);shine(-10,15,.36)
+ }else if(id==='bowler'){
   path('M-34 9 Q-37 -33 0 -33 Q37 -33 34 9Z',navy);
   line('M-22 -16 Q-17 -23 -6 -24','#737899',4);
   path('M-34 -2 Q0 6 34 -2 L35 10 Q0 19 -35 10Z','#b74554');

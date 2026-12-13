@@ -239,7 +239,16 @@ for(const id of mini.ringRules.ids){
 for(const v of towns)mini.paintedWorld.draw(context,{...view,z:v,i:v.chapter*6});
 console.log(mini.ringRules.ids.length*(bags.length+1)*4,'keyring, bag and mount combinations and 8 arcade locations rendered.');
 
-const effects={'gent-umbrella':'#70cbf5','stone-bone':'#93513b','astral-wand':'#c8a4ff'};
+const panda=fresh();panda.coins=119;
+for(const item of world.pandaGear){
+ assert(!world.isSpecialItem(item));
+ assert(world.buy(panda,item.id));
+ assert.equal(panda.equipped[item.slot],item.id);
+}
+assert.equal(panda.coins,0);
+assert.equal(Object.keys(panda.equipped).filter(k=>panda.equipped[k]).length,4);
+for(const animal of world.animals)fullArt.previewAvatar({width:180,height:185,getContext:()=>context},animal,panda.equipped);
+const effects={bamboo:'#79ce75','gent-umbrella':'#70cbf5','stone-bone':'#93513b','astral-wand':'#c8a4ff'};
 for(const [weapon,color] of Object.entries(effects)){
  const strokes=new Set();
  const ctx={...context,stroke(){strokes.add(this.strokeStyle)},fill(){strokes.add(this.fillStyle)}};

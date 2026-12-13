@@ -188,7 +188,7 @@ async function run(){
  assert.deepEqual(added.data.gift.filter(id=>!cafe.includes(id)),giftState.owned.filter(id=>!cafe.includes(id)));
  assert.deepEqual(added.data.gift.filter(id=>cafe.includes(id)).sort(),cafe.slice().sort());
  assert.equal(db.prepare('SELECT player,gifted FROM founder WHERE id=1').get().player,winnerId);
- assert.equal(db.prepare('SELECT gifted FROM founder WHERE id=1').get().gifted,6);
+ assert.equal(db.prepare('SELECT gifted FROM founder WHERE id=1').get().gifted,7);
  assert.ok(!(await home(champion,{op:'enter',pin})).data.gift);
  assert.ok(!(await home(guest2,{op:'enter',pin})).data.gift);
  // A v2 recipient keeps all previous gifts and receives only the new soup.
