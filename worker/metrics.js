@@ -28,7 +28,7 @@ function progressEvents(old,next){
   const before=old.equipped?.[slot],after=next.equipped?.[slot];
   if(before===after)continue;
   for(const [id,kind] of [[before,'해제'],[after,'착용']]){
-   if(id&&(Object.hasOwn(prices,id)||ringRules.ids.includes(id)||['horse','fox','deer'].includes(id)))rows.push({kind,subject:id,detail:slot,zone});
+   if(id&&(Object.hasOwn(prices,id)||ringRules.ids.includes(id)||['horse','fox','deer','dragon'].includes(id)))rows.push({kind,subject:id,detail:slot,zone});
   }
  }
  if(next.coins!==balance)rows.push({kind:'잔액 변동',detail:'진행 저장',delta:next.coins-balance,balance:next.coins,zone});

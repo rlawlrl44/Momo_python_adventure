@@ -112,7 +112,7 @@ dialog.map-modal{width:min(940px,calc(100% - 1rem))}.map-modal .quest-art{displa
 .credits a{color:#285f4a;text-underline-offset:.16em}.credits h2{margin-top:1.4rem}.credits li{margin-bottom:.45rem}
 
 .shelf,.stable{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin:.8rem 0}
-.stable{grid-template-columns:repeat(3,minmax(0,1fr));padding:.8rem;background:#edf5e7;border-radius:1rem}
+.stable{grid-template-columns:repeat(4,minmax(0,1fr));padding:.8rem;background:#edf5e7;border-radius:1rem}
 .stable p,.stable strong{grid-column:1/-1;margin:0}
 .stable canvas{display:block;max-width:100%;margin:auto}
 #panel .volume,#panel .secondary{padding:.58rem;background:#fff6de;color:#61443c;border:1px solid #dabb8c;border-radius:.8rem;font-weight:bold}
@@ -191,7 +191,7 @@ dialog:has(.quest-editor){overflow-x:hidden}
  .player>div{font-size:.8rem;line-height:1.25}
  .vitals .heart{width:clamp(10px,3vw,14px);height:auto;aspect-ratio:1}
  .vitals .meters{min-width:15px}
- .stable{gap:.3rem;padding:.46rem}
+ .stable{grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;padding:.46rem}
 }
 .toy-room{max-width:490px;margin:auto;text-align:center}
 .toy-room>canvas{display:block;width:100%;height:auto}

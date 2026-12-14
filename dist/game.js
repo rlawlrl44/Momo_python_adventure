@@ -45,7 +45,7 @@ function flushSync(){
  }).catch(()=>{flash('서버 연결을 확인해 주세요.',3000);return false;});
  return syncChain;
 }
-function commit(){state.position={x:Math.round(px.x)};if(!save(key,JSON.stringify(state)))flash('이 브라우저에서는 진행을 저장할 수 없어요.');queueSync();}
+function commit(){state.rides=1+experience(state)/90>=mountLevels.horse;state.position={x:Math.round(px.x)};if(!save(key,JSON.stringify(state)))flash('이 브라우저에서는 진행을 저장할 수 없어요.');queueSync();}
 let camera=0, jump=false, downHeld=false, now=0, toastUntil=0, prev=0, worker=null, token=0, sound, lastAttack=-2000, burst=null, dropUntil=0,altJumpTimer=null;
 let defeated=new Set(),drops=[];
 const skills=[{id:'tap',name:'반짝 콩알',level:1,range:100,damage:1,color:'#ffe3a1',cooldown:680},{id:'star',name:'별빛 파동',level:2,range:140,damage:2,color:'#cfa7f4',cooldown:820},{id:'breeze',name:'바람 소용돌이',level:3,range:175,damage:3,color:'#8ee7d6',cooldown:920},{id:'rainbow',name:'무지개 폭발',level:4,range:215,damage:4,color:'#ff9ac2',cooldown:1100},{id:'meteor',name:'데이터 유성우',level:5,range:250,damage:5,color:'#ffc574',cooldown:1250},{id:'storm',name:'시간의 폭풍',level:6,range:285,damage:6,color:'#a8d8ff',cooldown:1450}];
@@ -76,7 +76,7 @@ function status(){
  ui.level.textContent='Lv. '+lv;ui.rank.textContent=state.bossWins.length?zones[Math.max(...state.bossWins)].honor:'새싹 탐험가';
  ui.coin.textContent=String(state.coins);ui.coin.setAttribute('aria-label','보유 코인 '+state.coins+'개');
  const unlocked=skills.filter(skill=>lv>=skill.level),chosen=ui['skill-select'].value;
- ui['skill-select'].replaceChildren(...(unlocked.length?unlocked.map(skill=>{const option=node('option',skill.name+' · Lv. '+skill.level+' · 공격력 '+skill.damage);option.value=skill.id;return option;}):[Object.assign(node('option','Lv. 1에 해금'),{value:''})]));
+ ui['skill-select'].replaceChildren(...(unlocked.length?unlocked.map(skill=>{const option=node('option',skill.name+' · Lv. '+skill.level+' · 공격력 '+skill.damage);option.value=skill.id;return option;}):[Object.assign(node('option','Lv. 1에 잠금 해제'),{value:''})]));
  ui['skill-select'].value=unlocked.some(skill=>skill.id===chosen)?chosen:(unlocked.at(-1)?.id||'');
  ui['skill-select'].disabled=ui.attack.disabled=document.getElementById('basic-attack').disabled=!unlocked.length;
  ui['skill-tip'].textContent=unlocked.length?'Ctrl 기본 공격 · F 선택 스킬 · 숫자 1~'+Math.min(9,unlocked.length)+'로 선택 · 몬스터 코인과 장비 획득':'Lv. 1부터 Ctrl 기본 공격이 열려요.';
@@ -106,10 +106,14 @@ function nearby(){
  if(state.zone>0)a.push(portalMarker(48,'back'));
  return a.filter(m=>Math.abs(px.x-m.x)<m.r&&(active().village?px.y===m.y:px.y>GROUND-75)).sort((x,y)=>Math.abs(px.x-x.x)-Math.abs(px.x-y.x))[0];
 }
-function hints(){const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({capsule:'가챠샵 · ↑',claw:'인형뽑기 · ↑',hotpot:'훠궈어때 · 무료 입장 ↑',house:'현관 · ↑',loot:'장비 줍기 · ↑',forest:active().eventHost+' · '+active().eventName+' · ↑',npc:active().npc+' · ↑',gate:advanced.isDungeon(state.zone)?'던전 출구 · ↑':bossZones.includes(state.zone)?(state.bossWins.includes(state.zone)?'보스 깃발 · ↑':'보스 · 방패를 풀고 공격'):'포털 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
-function resetKeys(){input.left.clear();input.right.clear();jump=false;downHeld=false;clearTimeout(altJumpTimer);}
+function hints(){
+ const label=state.equipped.mount==='dragon'?'비행':'점프';
+ if(ui.jump.textContent!==label)ui.jump.textContent=label;
+ const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({capsule:'가챠샵 · ↑',claw:'인형뽑기 · ↑',hotpot:'훠궈어때 · 무료 입장 ↑',house:'현관 · ↑',loot:'장비 줍기 · ↑',forest:active().eventHost+' · '+active().eventName+' · ↑',npc:active().npc+' · ↑',gate:advanced.isDungeon(state.zone)?'던전 출구 · ↑':bossZones.includes(state.zone)?(state.bossWins.includes(state.zone)?'보스 깃발 · ↑':'보스 · 방패를 풀고 공격'):'포털 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
+const flightKeys=new Set();
+function resetKeys(){flightKeys.clear();input.left.clear();input.right.clear();jump=false;downHeld=false;clearTimeout(altJumpTimer);}
 function travel(i){
- if(!canTravel(state,i))return false; const back=i<state.zone;state.zone=i;groundItems=[];if((i>=12&&i<48)||i>=50)state.rides=true;
+ if(!canTravel(state,i))return false; const back=i<state.zone;state.zone=i;groundItems=[];
  Object.assign(px,{x:back?active().span-175:103,y:GROUND,vy:0,on:true,hurt:0,hp:maxHearts()});
  defeated=new Set();drops=[];burst=null;resetFoes();lastRoomMessageId=0;if(chatMode!=='friend')ui['chat-messages'].replaceChildren();
  peers=[];bubbles.clear();bubbleSeen.clear();roomSince=Date.now()-6000;void refreshWorld();
@@ -885,7 +889,14 @@ function notebook(i,extra){
  }
 }
 ui.talk.addEventListener('click',()=>interact());ui.near.addEventListener('click',()=>interact());ui.map.addEventListener('click',map);ui.shop.addEventListener('click',()=>openShop());ui['special-shop'].addEventListener('click',()=>openShop(null,true));ui.equipment.addEventListener('click',openEquipment);
-ui.jump.addEventListener('pointerdown',e=>{e.preventDefault();jump=true;});ui.jump.addEventListener('click',e=>{if(e.detail===0)jump=true;});
+ui.jump.addEventListener('pointerdown',e=>{
+ e.preventDefault();jump=true;
+ if(state.equipped.mount==='dragon'){
+  ui.jump.setPointerCapture(e.pointerId);flightKeys.add(e.pointerId);
+ }
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])ui.jump.addEventListener(event,e=>flightKeys.delete(e.pointerId));
+ui.jump.addEventListener('click',e=>{if(e.detail===0)jump=true;});
 function releaseDirection(pointerId){
  input.left.delete(pointerId);
  input.right.delete(pointerId);
@@ -948,6 +959,9 @@ addEventListener('keydown',e=>{
   if(e.target.closest?.('button,a,summary,[role="button"]')&&!input.left.size&&!input.right.size)return;
   e.preventDefault();if(!e.repeat)focusChat();return;
  }
+ if(['KeyW','AltLeft','AltRight'].includes(e.code)&&state.equipped.mount==='dragon'&&!downHeld&&!e.ctrlKey&&!e.metaKey){
+  e.preventDefault();if(!e.repeat){flightKeys.add(e.code);jump=true;}return;
+ }
  if((e.code==='AltLeft'||e.code==='AltRight')&&!e.repeat){e.preventDefault();clearTimeout(altJumpTimer);if(downHeld){jump=false;dropUntil=performance.now()+(active().village?135:420);}else altJumpTimer=setTimeout(()=>{jump=true;},110);return;}
  if(e.code==='ArrowDown'){e.preventDefault();downHeld=true;if(e.altKey&&!e.repeat){clearTimeout(altJumpTimer);jump=false;dropUntil=performance.now()+(active().village?135:420);}return;}
  if((e.code==='ControlLeft'||e.code==='ControlRight')&&!e.repeat){e.preventDefault();attack('tap');return;}
@@ -962,7 +976,7 @@ addEventListener('keydown',e=>{
  if(['ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(!e.repeat)jump=true;}
  if(e.code==='KeyE'&&!e.repeat)interact();if(e.code==='KeyM'&&!e.repeat)map();if(e.code==='KeyQ'&&!e.repeat)questJournal();
 });
-addEventListener('keyup',e=>{const d=direction(e);if(d)input[d].delete(e.code);if(e.code==='ArrowDown')downHeld=false;});addEventListener('blur',resetKeys);
+addEventListener('keyup',e=>{flightKeys.delete(e.code);const d=direction(e);if(d)input[d].delete(e.code);if(e.code==='ArrowDown')downHeld=false;});addEventListener('blur',resetKeys);
 function enemyX(e,t){return e[0]+Math.sin(t/870+e[0])*e[1];}
 let charge=0;
 function advanceTask(i,n){
@@ -972,8 +986,18 @@ function advanceTask(i,n){
 function step(dt){
  const z=active(),i=state.zone,dir=Number(input.right.size>0)-Number(input.left.size>0);
  if(dir){px.face=dir;px.x=clamp(px.x+dir*(4.6*(1+(mountSpeed[state.equipped.mount]||0)/100))*dt,20,z.span-28);}
- if(jump&&px.on){px.vy=-13.6;px.on=false;chime(230);}jump=false;
- const before=px.y;px.vy+=.67*dt;px.y+=px.vy*dt;px.on=false;
+ const dragon=state.equipped.mount==='dragon',before=px.y;
+ if(dragon&&!downHeld&&now>dropUntil){
+  if(jump&&px.on)chime(490);
+  if(flightKeys.size||jump)px.vy=jump?-6:Math.max(-6,px.vy-.95*dt);
+  else px.vy=Math.min(2.25,px.vy+.3*dt);
+  px.y=Math.max(110,px.y+px.vy*dt);
+  if(px.y===110)px.vy=0;
+ }else{
+  if(jump&&px.on&&!dragon){px.vy=-13.6;chime(230);}
+  px.vy+=.67*dt;px.y+=px.vy*dt;
+ }
+ jump=false;px.on=false;
  let landing=GROUND;
  for(const [x,y,w] of z.platforms)if(now>dropUntil&&px.x>=x-8&&px.x<=x+w+8&&before<=y+2&&px.y>=y&&px.vy>=0)landing=Math.min(y,landing);
  if(px.y>=landing){px.y=landing;px.vy=0;px.on=true;}

@@ -16,9 +16,43 @@ function storyBrush(c){
  }
  return {dot,path,eye,ink};
 }
+function cloudDragon(c,a){
+ const {dot,path,eye,ink}=storyBrush(c),t=a.time||0,air=!a.grounded;
+ const jade='#65d6bc',deep='#299989',cream='#fff1bc',gold='#ffbf53';
+ const stride=air?0:a.walk?Math.sin(t/76):0,lift=air?1.4*Math.sin(t/116):Math.abs(stride)*1.6;
+ if(!air)dot(0,0,34,4,'#334c4933');
+ c.translate(0,-lift);
+ c.save();c.translate(-17,-16);c.rotate(.11*Math.sin(t/194));
+ path('M2 -8 Q-19 2 -27 -9 Q-25 11 3 9Z',jade);
+ path('M-25 -6 Q-36 -9 -29 -17 L-27 -14 L-22 -21 Q-15 -10 -25 -6Z',gold);
+ c.restore();
+ for(const side of [-1,1]){
+  c.save();c.translate(16*side,-12);c.rotate(air?.94:stride*side*.55);
+  dot(0,5,5.6,7,deep,ink);dot(2,9,4,2.1,cream);c.restore();
+ }
+ path('M-23 -14 Q-24 -31 -4 -30 Q22 -25 24 -40 L36 -25 Q26 1 -7 -5 Q-20 -5 -23 -14Z',jade);
+ path('M-13 -8 Q20 -6 27 -26 L33 -23 Q22 1 -13 -8',cream,null);
+ path('M-13 -29 Q0 -34 14 -29 L11 -18 Q0 -11 -11 -18Z','#86517c');
+ path('M-10 -20 Q0 -14 11 -20',null,gold,2);
+ // The wing folds into the flank when the feet touch down.
+ c.save();c.translate(-11,-21);c.rotate(air?.49*Math.sin(t/92):-.43+.06*Math.sin(t/280));
+ path('M1 2 Q-1 -21 -16 -26 L-15 -21 Q-26 -23 -33 -15 Q-25 -14 -26 -6 Q-17 -9 -15 -1 Q-5 -5 1 2Z','#96efe1');
+ path('M-2 -2 Q-12 -17 -26 -16 Q-14 -12 -6 -3 Q-15 -8 -22 -8 Q-15 -10 -14 -4Z',deep,null);
+ dot(-15,-21,2,2,gold,ink);c.restore();
+ c.translate(33,-32+Math.sin(t/265));
+ path('M-10 -7 Q-17 -13 -15 -22 Q-8 -14 -3 -14 L4 -13 Q10 -16 10 -21 Q14 -13 9 -7Z',gold);
+ path('M-8 -8 Q-18 -14 -20 -7 L-15 -5 L-20 0 Q-15 4 -10 3',deep);
+ path('M-13 1 Q-16 -13 -2 -14 Q11 -15 13 -3 C25 1 19 15 4 14 Q-11 14 -13 1Z',jade);
+ path('M-7 8 Q-1 9 5 4 Q11 -1 18 2 Q21 11 8 13 Q-1 14 -7 8',cream,null);
+ eye(3,-2,t+500,1.1);dot(-4,3,3.7,2,'#ff988d');dot(14,3,1.3,1.1,ink);
+ path('M6 7 Q9 11 13 7',null,ink,1.3);
+ path('M-4 -12 L-2 -9 L1 -8 L-2 -7 L-4 -4 L-5 -7 L-8 -8 L-5 -9Z',cream,null);
+ return 27+lift;
+}
 function mountArt(c,x,y,a){
  c.save();c.translate(x,y);c.scale(a.face<0?-1:1,1);
  const {dot,path,eye,ink}=storyBrush(c),kind=a.equipped.mount,fox=kind==='fox',deer=kind==='deer';
+ if(kind==='dragon'){const height=cloudDragon(c,a);c.restore();return height;}
  const [fur,shade,mane]=fox?['#fa934b','#c15437','#fff0cd']:deer?['#d9a36b','#966141','#ffebc9']:['#cb875d','#97503a','#734438'];
  const t=a.time||0,step=a.grounded?(a.walk?Math.sin(t/66):0):.55;
  dot(0,0,37,4,'#334c4933');

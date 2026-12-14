@@ -161,6 +161,7 @@ function canTravel(s,i){
  if(advancedRules.isDungeon(i))return advancedRules.unlocked(s,advancedRules.stageOf(i));
  return Number.isInteger(i)&&i>=0&&i<advancedRules.baseCount&&s.qs.slice(0,i).every(q=>q===3)&&bossZones.every(b=>i<=b||s.bossWins?.includes(b));
 }
+const mountLevels={horse:10,deer:20,fox:30,dragon:40};
 function restoreProgress(data){
  if(!Array.isArray(data?.qs)||!Array.isArray(data?.bags)||data.qs.length<3||data.bags.length<3)return fresh();
  const s=fresh();
@@ -193,9 +194,10 @@ function restoreProgress(data){
  s.rings=rules?.clean(data.rings)||[];
  if(s.rings.includes(data.equipped?.keyring))s.equipped.keyring=data.equipped.keyring;
  s.inventoryVersion=data.inventoryVersion||0;
- s.rides=data.rides===true||data.zone>=12&&data.zone<48||data.zone>=50||s.qs[12]>0;
+ const rideLevel=1+experience(s)/90;
+ s.rides=rideLevel>=mountLevels.horse;
  s.records=data.records||{};
- if(s.rides&&['horse','deer','fox'].includes(data.equipped?.mount))s.equipped.mount=data.equipped.mount;
+ if(Object.hasOwn(mountLevels,data.equipped?.mount)&&rideLevel>=mountLevels[data.equipped.mount])s.equipped.mount=data.equipped.mount;
  if(canTravel(s,data.zone))s.zone=data.zone;
  if(Number.isInteger(data.position?.x))s.position.x=Math.max(20,Math.min(zones[s.zone].span-28,data.position.x));
  return s;

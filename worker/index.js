@@ -46,8 +46,8 @@ function safeState(input) {
   separateGear(state.equipped);
   for(const slot of ['outfit','head','accessory','bag','glasses','feet','weapon','charm'])if(!state.owned.includes(state.equipped[slot]))state.equipped[slot]=null;
   const level=1+state.qs.slice(0,48).filter(q=>q===3).length;
-  state.rides=state.bossWins.includes(11)&&level>=13&&(state.rides===true||state.qs[12]>0||state.zone>=12&&state.zone<48||state.zone>=50);
-  const need={horse:13,deer:25,fox:37};
+  state.rides=level>=10;
+  const need={horse:10,deer:20,fox:30,dragon:40};
   if(!state.rides||!Object.hasOwn(need,state.equipped.mount)||level<need[state.equipped.mount])delete state.equipped.mount;
   protectRings(state,state);
   return state;

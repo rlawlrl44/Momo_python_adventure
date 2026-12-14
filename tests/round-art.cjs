@@ -87,7 +87,7 @@ for(const z of towns){
  rideArt.draw(context,{...view,z,i:zones.indexOf(z)});
  assert.ok(captured.includes(z.eventHost));
 }
-for(const mount of ['horse','deer','fox'])for(const animal of require('../dist/world.js').animals){
+for(const mount of ['horse','deer','fox','dragon'])for(const animal of require('../dist/world.js').animals){
  for(const head of shopItems.filter(it=>it.slot==='head')){
   for(const t of [103,311]){
    const feet=[];
@@ -126,6 +126,26 @@ function simulator(z){
   estate:{},groundItems:[],finalZone:47,GROUND:389,input:{left:{size:0},right:{size:0}},jump:false,now:1000,dropUntil:0,charge:0,drops:[],camera:0,
   screenWidth:()=>650,clamp:(v,l,h)=>Math.max(l,Math.min(h,v)),hints(){},chime(){},mountSpeed:{}};
  vm.runInNewContext(controls,sim);return sim;
+}
+for(const [mount,min] of Object.entries({horse:10,deer:20,fox:30,dragon:40})){
+ for(const lv of [min-1,min]){
+  const save=fresh();save.qs.fill(3,0,lv-1);save.equipped.mount=mount;
+  assert.equal(world.restoreProgress(save).equipped.mount,lv===min?mount:undefined);
+ }
+}
+for(const dt of [.5,1,1.8]){
+ const sim=simulator(zones[0]),p=sim.px;
+ sim.state.equipped.mount='dragon';sim.flightKeys=new Set(['KeyW']);sim.downHeld=false;
+ const [x,y,w]=zones[0].platforms.reduce((a,b)=>a[1]<b[1]?a:b);
+ p.x=x+w/2;
+ for(let i=0;i<160;i++)sim.step(dt);
+ assert.equal(p.y,110);assert.equal(p.on,false);
+ sim.flightKeys.clear();
+ for(let i=0;i<300;i++)sim.step(dt);
+ assert.equal(p.y,y);assert.equal(p.on,true);
+ sim.downHeld=true;sim.dropUntil=1500;
+ for(let i=0;i<100;i++)sim.step(dt);
+ assert.equal(p.y,389);
 }
 function verifyRoute(z,dt){
  const sim=simulator(z),p=sim.px;
@@ -231,13 +251,13 @@ const mini=vm.runInNewContext(['ring-rules','arcade','animals','couture','round-
 const bags=shopItems.filter(item=>item.slot==='bag').map(item=>item.id);
 for(const id of mini.ringRules.ids){
  for(const bag of [null,...bags]){
-  for(const mount of [null,'horse','deer','fox']){
+  for(const mount of [null,'horse','deer','fox','dragon']){
    mini.paintedWorld.previewAvatar({width:210,height:185,getContext:()=>context},'rabbit',{keyring:id,bag,mount,feet:'mint-clogs',head:'moon-crown',glasses:'star-glasses'});
   }
  }
 }
 for(const v of towns)mini.paintedWorld.draw(context,{...view,z:v,i:v.chapter*6});
-console.log(mini.ringRules.ids.length*(bags.length+1)*4,'keyring, bag and mount combinations and 8 arcade locations rendered.');
+console.log(mini.ringRules.ids.length*(bags.length+1)*5,'keyring, bag and mount combinations and 8 arcade locations rendered.');
 
 const panda=fresh();panda.coins=119;
 for(const item of world.pandaGear){
