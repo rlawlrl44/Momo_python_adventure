@@ -825,7 +825,9 @@ function interact(target){
   const receive=action('퀘스트 받기 · Enter',()=>{if(accept(state,i)){if(z.questType==='hunt'){defeated.clear();resetFoes();}commit();status();chime(438);}hide();flash(z.title+' · 퀘스트 시작');});
   receive.dataset.questAccept='true';
   receive.setAttribute('aria-keyshortcuts','Enter');
-  ui.panel.append(receive,action('바로 코딩하기',()=>{if(accept(state,i)){state.bags[i]=7;commit();status();notebook(i);}},'secondary'));
+  const choices=node('div','','modal-actions quest-choices');
+  choices.append(receive,action('바로 코딩하기',()=>{if(accept(state,i)){state.bags[i]=7;commit();status();notebook(i);}},'secondary'));
+  ui.panel.append(choices);
   receive.focus();
   return;
  }

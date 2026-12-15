@@ -247,3 +247,5 @@ dialog:has(.quest-editor){overflow-x:hidden}
 .quest-hint summary{cursor:pointer}
 .map-modal .map-chapters{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
 @media(max-width:520px){.map-modal .map-chapters{grid-template-columns:repeat(2,minmax(0,1fr));max-height:205px;overflow:auto}}
+
+.modal-actions.quest-choices{gap:10px 12px}
