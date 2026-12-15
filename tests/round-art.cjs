@@ -40,7 +40,7 @@ for(const i of bossZones){
  fullArt.draw(context,{...view,s:{...completed,bossWins:[i],equipped:{charm:'enter-key'}},t:245});
  assert.ok(captured.includes(zones[i].honor));
 }
-console.log('All outfit previews, portraits and 8 title tiers passed.');
+console.log('All outfit previews, portraits and 10 title tiers passed.');
 const poseAt=vm.runInNewContext(readFileSync('dist/hotpot.js','utf8')+';teaPose;');
 for(let i=0;i<=240;i++){
  const pose=poseAt(i/240);
@@ -78,9 +78,9 @@ for(const face of [-1,1]){
  }
 }
 const towns=zones.filter(z=>z.village);
-assert.equal(new Set(towns.map(z=>z.eventHost)).size,8);
-assert.deepEqual(towns.map(z=>[z.eventHost,z.eventKind,z.eventName]),[["스프링콩", "sprout", "새싹 징검다리 점프"], ["머쉬매치", "pair", "쌍둥이 버섯의 그림 짝 맞추기"], ["타임캡쳐", "timer", "7.00초를 맞춰라!"], ["에코비트", "note", "메아리 따라 연주하기"], ["넘버팝", "math", "별책 암산 스프린트"], ["스노우핑", "snow", "첫눈 반응 챌린지"], ["팥셰프", "bake", "붕어빵 주문대로 굽기"], ["코멧대시", "comet", "별똥별 피하기"]]);
-assert.equal(new Set(towns.map(z=>JSON.stringify(z.stops))).size,8);
+assert.equal(new Set(towns.map(z=>z.eventHost)).size,10);
+assert.deepEqual(towns.map(z=>[z.eventHost,z.eventKind,z.eventName]),[["스프링콩", "sprout", "새싹 징검다리 점프"], ["머쉬매치", "pair", "쌍둥이 버섯의 그림 짝 맞추기"], ["타임캡쳐", "timer", "7.00초를 맞춰라!"], ["에코비트", "note", "메아리 따라 연주하기"], ["넘버팝", "math", "별책 암산 스프린트"], ["스노우핑", "snow", "첫눈 반응 챌린지"], ["팥셰프", "bake", "붕어빵 주문대로 굽기"], ["코멧대시", "comet", "별똥별 피하기"],["칩이","math","데이터 분리 실험실"],["니어","pair","KNN 이웃 실험실"]]);
+assert.equal(new Set(towns.map(z=>JSON.stringify(z.stops))).size,10);
 const rideArt=vm.runInNewContext(['animals','couture','round-art'].map(n=>readFileSync('dist/'+n+'.js','utf8')).join('\n')+';paintedWorld;', {bossZones,bossMax,zones,Path2D:class{ellipse(){}}});
 for(const z of towns){
  captured.length=0;
@@ -184,7 +184,7 @@ function verifyRoute(z,dt){
 }
 assert.equal(new Set(zones.map(z=>JSON.stringify(z.platforms))).size,zones.length);
 for(const z of zones)for(const dt of [1,2])verifyRoute(z,dt);
-console.log('All 56 maps have distinct routes reachable on foot at both simulation steps.');
+console.log('All 70 maps have distinct routes reachable on foot at both simulation steps.');
 const hitCode=gameSource.slice(gameSource.indexOf('function mapTarget('),gameSource.indexOf("cv.addEventListener('pointermove'"));
 const place=vm.runInNewContext(readFileSync('dist/curriculum.js','utf8')+';placeRestaurant');
 for(const z of towns){
@@ -257,7 +257,7 @@ for(const id of mini.ringRules.ids){
  }
 }
 for(const v of towns)mini.paintedWorld.draw(context,{...view,z:v,i:v.chapter*6});
-console.log(mini.ringRules.ids.length*(bags.length+1)*5,'keyring, bag and mount combinations and 8 arcade locations rendered.');
+console.log(mini.ringRules.ids.length*(bags.length+1)*5,'keyring, bag and mount combinations and 10 arcade locations rendered.');
 
 const panda=fresh();panda.coins=119;
 for(const item of world.pandaGear){

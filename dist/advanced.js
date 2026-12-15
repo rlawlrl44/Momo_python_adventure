@@ -2,7 +2,7 @@
 // Each template exercises a different skill. Batches substitute purpose-built data,
 // keep the target concept, and never recycle the same displayed problem.
 const advanced=(()=>{
-const names=['기초 문법','자료구조','제어문','함수','모듈','파일·예외','객체지향','EDA'];
+const names=['기초 문법','자료구조','제어문','함수','모듈','파일·예외','객체지향','EDA','데이터 준비','KNN'];
 const themes=['별사탕 창고','바람개울 선착장','솔잎 우체국','구름 공방','달빛 도서관','노을 장터','수정 온실','새벽 찻집','민들레 광장','비밀 정원','호두 역','달콩 농장','은방울 숲','온기 부엌','바다 전망대','별무리 식당'];
 // [title, setup, mission, method hint, example, expected numeric answer]
 const levels=[
@@ -103,12 +103,46 @@ const levels=[
  ['막대그래프에서 체크','df=pd.DataFrame({"구역":["동","서","남"],"방문":[@a,@b,17]})','구역별 방문자 수를 막대그래프로 그리고 가장 높은 막대의 높이를 출력해 줘.','df.plot.bar에서 x와 y에 열 이름을 넣고, 높이는 max()로 구해.','df.plot.bar(x="구역",y="방문")\nprint(df["방문"].max())',(a,b)=>Math.max(a,b,17)],
  ]
 ];
-const baseCount=48,maxRounds=themes.length, perRound=10, stageCount=levels.length;
+const prep='from sklearn.model_selection import train_test_split\nfrom sklearn.preprocessing import StandardScaler, MinMaxScaler\nX = np.arange(@a * 4).reshape(-1,1)\nv = [[0],[@b * 2]]';
+const neighbors='from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor\nX = [[0],[2],[5],[9],[12]]\ny = [0,0,1,1,1]\nm = KNeighborsClassifier(n_neighbors=3).fit(X,y)\npoint = [[@a + 12]]\nprice = [0,2,5,@b,@b+3]';
+function batch(source,rows){return rows.map(([title,story,hint,expr,answer])=>[title,source,story,hint,'print('+expr+')',answer]);}
+levels.push(batch(prep,[
+ ['훈련 창고','X에서 25%를 시험용으로 떼어 내고 훈련 행 수를 출력해.','분할 결과의 첫 배열을 사용해.','len(train_test_split(X,test_size=.25)[0])',a=>3*a],
+ ['절반 검증','X를 절반으로 나눈 뒤 검증용 행 수를 출력해.','test_size=.5를 사용해.','len(train_test_split(X,test_size=.5)[1])',a=>2*a],
+ ['마지막 표본','순서를 섞지 않고 X의 마지막 25%를 떼어 첫 시험 값을 출력해.','shuffle=False를 써.','train_test_split(X,test_size=.25,shuffle=False)[1][0,0]',a=>3*a],
+ ['학습 중심','v로 표준화 기준을 만들고 평균을 출력해.','mean_을 확인해.','StandardScaler().fit(v).mean_[0]',(a,b)=>b],
+ ['퍼진 정도','v의 모집단 분산을 출력해.','var_에 저장돼.','StandardScaler().fit(v).var_[0]',(a,b)=>b*b],
+ ['표준편차','v의 표준화에 쓰는 표준편차를 출력해.','scale_을 봐.','StandardScaler().fit(v).scale_[0]',(a,b)=>b],
+ ['최대 높이','MinMaxScaler가 X에서 찾은 최댓값을 출력해.','data_max_에 있어.','MinMaxScaler().fit(X).data_max_[0]',a=>4*a-1],
+ ['폭 재기','v에서 최댓값과 최솟값의 차이를 출력해.','data_range_를 봐.','MinMaxScaler().fit(v).data_range_[0]',(a,b)=>2*b],
+ ['원래 크기','v로 0~1 변환을 학습해. 변환값 0.5의 원래 값을 출력해.','inverse_transform을 써.','MinMaxScaler().fit(v).inverse_transform([[.5]])[0,0]',(a,b)=>b],
+ ['표본 확인','X로 표준화를 학습한 뒤 학습한 행 수를 출력해.','n_samples_seen_을 봐.','StandardScaler().fit(X).n_samples_seen_',a=>4*a]
+]),batch(neighbors,[
+ ['제일 가까운 이웃','point에서 가장 가까운 이웃까지 거리를 출력해.','kneighbors 결과의 첫 배열이 거리야.','m.kneighbors(point)[0][0,0]',a=>a],
+ ['두 번째 집','point에서 두 번째로 가까운 집까지 거리를 출력해.','거리 배열의 1번 열을 읽어.','m.kneighbors(point)[0][0,1]',a=>a+3],
+ ['거리 합산','point의 가까운 이웃 셋까지 거리 합을 출력해.','거리 배열을 더해.','m.kneighbors(point)[0].sum()',a=>3*a+10],
+ ['모든 집','point에서 가장 먼 집까지 거리를 출력해.','이웃 수를 5로 지정해.','m.kneighbors(point,n_neighbors=5)[0].max()',a=>a+12],
+ ['새 손님','point와 같은 위치에 온 손님 수가 point의 좌표와 같아. 분류가 1이면 손님 수를, 아니면 0을 출력해.','예측값에 좌표를 곱해.','m.predict(point)[0]*point[0][0]',a=>a+12],
+ ['여우 표','point에서 이웃 3명의 1번 클래스 확률을 백분율로 구하고 좌표를 더해 출력해.','predict_proba의 두 번째 열이야.','m.predict_proba(point)[0,1]*100+point[0][0]',a=>100+a+12],
+ ['이웃의 가격','X와 price로 회귀 모델을 학습해 point의 K=1 예상 가격을 출력해.','KNeighborsRegressor를 써.','KNeighborsRegressor(1).fit(X,price).predict(point)[0]',(a,b)=>b+3],
+ ['두 이웃의 평균','X와 price를 써서 point의 K=2 회귀 예측값을 출력해.','가까운 두 가격의 평균이야.','KNeighborsRegressor(2).fit(X,price).predict(point)[0]',(a,b)=>b+1.5],
+ ['세 집의 합','point에서 가장 가까운 세 집의 가격 합계를 출력해.','kneighbors의 두 번째 배열로 price를 조회해.','sum(price[i] for i in m.kneighbors(point)[1][0])',(a,b)=>2*b+8],
+ ['마을 평균','다섯 집 모두를 이웃으로 삼아 point의 회귀 예상 가격을 출력해.','K=5로 회귀 모델을 학습해.','KNeighborsRegressor(5).fit(X,price).predict(point)[0]',(a,b)=>(2*b+10)/5]
+]));
+function migrate(s){
+ if(s.qs.length===56){
+  s.qs.splice(48,0,...Array(12).fill(0));s.bags.splice(48,0,...Array(12).fill(0));
+  if(s.zone>=48&&s.zone<56)s.zone+=12;
+  if(Array.isArray(s.monsterDrops))s.monsterDrops=s.monsterDrops.map(key=>String(key).replace(/^(4[89]|5[0-5]):/,(_,n)=>(Number(n)+12)+':'));
+ }
+ return s;
+}
+const baseCount=60,maxRounds=themes.length, perRound=10, stageCount=levels.length;
 const bossFor=stage=>stage*6+5;
 const isDungeon=zone=>Number.isInteger(zone)&&zone>=baseCount&&zone<baseCount+stageCount;
 const unlocked=(s,stage)=>Number.isInteger(stage)&&stage>=0&&stage<stageCount&&s.bossWins?.includes(bossFor(stage));
 const stageOf=zone=>zone-baseCount;
-const ids=new RegExp('^a([0-7])-([0-9]|1[0-5])-([0-9])$');
+const ids=new RegExp('^a([0-9])-([0-9]|1[0-5])-([0-9])$');
 function quest(id){
  const m=ids.exec(id);if(!m)return null;
  const [stage,round,n]=m.slice(1).map(Number),[title,source,story,hint,solution,answer]=levels[stage][n];
@@ -133,6 +167,6 @@ function validAnswer(value,expected){
  return Boolean(v&&/^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v)&&Number.isFinite(Number(v))&&Math.abs(Number(v)-expected)<1e-8);
 }
 const bonusCoin=(zone,n)=>isDungeon(zone)?1+(n%2):0;
-return {names,baseCount,maxRounds,perRound,stageCount,bossFor,isDungeon,unlocked,stageOf,quest,cleanClaims,next,validAnswer,bonusCoin};
+return {migrate,names,baseCount,maxRounds,perRound,stageCount,bossFor,isDungeon,unlocked,stageOf,quest,cleanClaims,next,validAnswer,bonusCoin};
 })();
 if(typeof module!=='undefined')module.exports=advanced;

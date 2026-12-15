@@ -8,6 +8,7 @@ const festivals=[
  {host:'팥셰프',kind:'bake',title:'붕어빵 주문대로 굽기'},
  {host:'코멧대시',kind:'comet',title:'별똥별 피하기'}
 ];
+festivals.push({host:'칩이',kind:'math',title:'데이터 분리 실험실'},{host:'니어',kind:'pair',title:'KNN 이웃 실험실'});
 const festivalHosts=festivals.map(f=>f.host);
 const villageHouses=[[171,670],[148,640],[174,699],[169,662],[163,637],[156,707],[170,651],[164,683]];
 function guides(c,home){
@@ -32,14 +33,18 @@ const plazas=[
  [375,279,168,[950,1055,1390],[[1003,218],[1390,130]],[[1020,134],[1340,176]],[1020,1290,1390]]
 ];
 const stationOrder=[[0,1,2],[2,0,1],[0,2,1],[2,1,0],[1,2,0],[1,0,2],[1,2,0],[0,2,1]];
+villageHouses.push([170,660],[155,695]);
+stationOrder.push([1,0,2],[2,1,0]);
+plazas.push([1440,281,177,[960,1070,1180],[[1070,340]],[[1070,186]],[1010,1070,1130]],
+ [390,277,179,[960,1080,1200],[[1080,350]],[[1080,192]],[1010,1080,1150]]);
 function placeRestaurant(z,home){
  const c=z.chapter,layout=guides(c,home);
  const plot=home?.zone===c*6?home.x:null;
  // Keep the right lot clear when a player builds near the exit.
  let plan=plazas[c];
  if(plot!==null&&plot>=1365){
-  const center=[1085,1000,1160,1040,1110,1165,1130,985][c];
-  const width=[176,192,202,218,150,176,184,158][c];
+  const center=[1085,1000,1160,1040,1110,1165,1130,985,1085,1080][c];
+  const width=[176,192,202,218,150,176,184,158,188,192][c];
   const top=c%3===0?[[985,208],[1230,100]]:c%3===1?[[955,100],[1170,222]]:[[1090,330]];
   const centers=c%3===0?[950,1040,1230]:c%3===1?[955,1115,1225]:[980,1090,1200];
   plan=[375,plan[1],plan[2],centers,top,[[center,width]],[center-48,center,center+48]];
@@ -193,6 +198,40 @@ const trails=[
   [[619,215,150],[780,306,184],[938,216,128],[1110,141,152],[1250,285,127]]
  ]
 ];
+routes.push(['데이터 준비 마을','특성 농장','빈칸 샘터','분할 나루','표준화 언덕','봉인된 검증소','데이터 누수범','데이터 수호자',festivals[8].title],
+ ['이웃사촌 마을','거리의 숲','투표 광장','경계선 언덕','채점 전망대','이웃 회의장','참견쟁이 이웃왕','이웃 판별사',festivals[9].title]);
+const splitSource='from sklearn.model_selection import train_test_split\nX = [[i] for i in range(20)]';
+const knnSource='from sklearn.neighbors import KNeighborsClassifier\nX = [[1],[3],[4],[7],[9]]\ny = [0,0,1,1,1]  # 0 토끼, 1 여우';
+curriculumChapters.push({name:'데이터 준비',boss:routes[8][6],tasks:[
+ ['관측값 세기','한 행이 꽃 한 송이야. 꽃이 몇 송이인지 출력해 줘.','import pandas as pd\ndf = pd.DataFrame({"키":[3,5,7,9],"잎":[2,4,3,5],"품종":[0,0,1,1]})','4','print(df.shape[0])','shape의 첫 숫자는 행 개수야.'],
+ ['특성과 정답 분리','품종은 예측할 정답이야. 품종 열을 뺀 X의 열 개수를 출력해 줘.','import pandas as pd\ndf = pd.DataFrame({"키":[3,5,7],"잎":[2,4,3],"품종":[0,0,1]})','2','X = df.drop(columns=["품종"])\nprint(X.shape[1])','drop(columns=[열 이름])으로 정답을 제외해.'],
+ ['사라진 키','학습용 꽃 키에서 빈칸을 중앙값으로 채우고 합계를 출력해 줘.','import pandas as pd\nh = pd.Series([2,None,6,10])','24','print(h.fillna(h.median()).sum())','median()은 정렬했을 때 가운데 값이야.'],
+ ['시험지 따로 두기','20개 중 25%를 시험용으로 분리하고 학습용 개수를 출력해 줘.',splitSource,'15','train, test = train_test_split(X, test_size=0.25, random_state=7)\nprint(len(train))','test_size는 시험 데이터의 비율이야. random_state로 추첨을 재현해.'],
+ ['단위를 맞춰요','StandardScaler를 train에 맞춘 뒤 학습한 평균을 출력해 줘.','from sklearn.preprocessing import StandardScaler\ntrain = [[2],[4],[6],[8]]','5','scaler = StandardScaler().fit(train)\nprint(scaler.mean_[0])','fit으로 기준을 구해. mean_[0]은 첫 열의 평균이야.'],
+ ['시험지 유출을 막아라','train으로만 표준화 기준을 학습해. test의 첫 값을 변환해 출력하면 누수범의 방패가 풀려.','from sklearn.preprocessing import StandardScaler\ntrain = [[2],[6]]\ntest = [[10]]','3','s = StandardScaler().fit(train)\nprint(s.transform(test)[0,0])','시험 데이터에는 transform만 써. 학습 평균을 빼고 학습 표준편차로 나눠.']
+]}, {name:'KNN',boss:routes[9][6],tasks:[
+ ['이웃을 몇 명 부를까','KNeighborsClassifier로 이웃 세 명을 보는 분류기를 만들어 설정한 이웃 수를 출력해 줘.',knnSource,'3','model = KNeighborsClassifier(n_neighbors=3)\nprint(model.n_neighbors)','n_neighbors가 K야.'],
+ ['가까운 집 찾기','위치 6에서 가장 가까운 학습점까지의 거리를 출력해 줘.',knnSource,'1','m = KNeighborsClassifier(n_neighbors=1).fit(X,y)\nd, idx = m.kneighbors([[6]])\nprint(d[0,0])','kneighbors는 거리와 행 번호를 순서대로 돌려줘.'],
+ ['세 이웃의 투표','K=3으로 학습하고 위치 5의 동물 번호를 예측해 출력해 줘.',knnSource,'1','m = KNeighborsClassifier(n_neighbors=3).fit(X,y)\nprint(m.predict([[5]])[0])','fit(X,y) 뒤 predict에 2차원 목록을 전달해.'],
+ ['한 명의 의견','K=1로 바꾸고 위치 3.4에서 예측한 번호를 출력해 줘.',knnSource,'0','m = KNeighborsClassifier(n_neighbors=1).fit(X,y)\nprint(m.predict([[3.4]])[0])','가장 가까운 집 하나가 결과를 정해.'],
+ ['채점 전망대의 정확도','K=3으로 학습하고 시험 세 건의 정확도를 백분율로 반올림해 정수로 출력해 줘.',knnSource+'\ntest = [[2],[6],[8]]\ntruth = [0,0,1]','67','m = KNeighborsClassifier(n_neighbors=3).fit(X,y)\nprint(round(m.score(test,truth)*100))','score는 맞힌 비율이야. 100을 곱한 뒤 round를 써.'],
+ ['참견쟁이의 최적 K','K를 1, 3, 5로 바꿔 가며 검증 데이터에서 정확도가 가장 높은 K를 출력해 줘.',knnSource+'\nvalid = [[3.7],[2],[6]]\nlabels = [0,0,1]','3','scores = {}\nfor k in [1,3,5]:\n    m = KNeighborsClassifier(n_neighbors=k).fit(X,y)\n    scores[k] = m.score(valid,labels)\nprint(max(scores,key=scores.get))','검증용 데이터로 K를 고르고 최종 시험 데이터는 남겨 둬.']
+]});
+for(const [source,offset] of [[2,75],[6,-119]])trails.push(trails[source].map(row=>row.map(([x,...rest])=>[x+offset,...rest])));
+const guidesByChapter=['우체부 콤마','수납왕 포켓','신호수 루프','요리사 리턴','사서 임포트','수리공 패치','발명가 클래스','관측사 판다','연구원 칩이','탐정 니어'];
+[
+ '기초 문법 마을|연산 놀이터|입출력 우체국|문자열 가위길|포맷 인쇄소|문법 재판소|오타 수배범 세미콜론|문장의 달인',
+ '자료구조 마을|정렬 계단|튜플 금고|딕셔너리 열쇠길|집합 교차로|자료 보관소|정리 거부왕 뒤죽박죽|수납의 달인',
+ '제어문 마을|for 회전목마|while 철교|건너뛰기 신호등|압축 오솔길|무한 순환역|퇴근 못 한 무한 루프|루프 탈출자',
+ '함수 마을|매개변수 식당|내장 함수 시장|짝꿍 산책길|람다 언덕|반환 주방|주문만 받는 노리턴|함수 요리사',
+ '모듈 마을|모듈 수입항|별명 서점|랜덤 주사위길|날짜 전망대|패키지 도서관|대출 연체자 모듈낫파운드|패키지 사서',
+ '파일과 예외 마을|기록 보관실|CSV 정거장|예외 대피소|복구 언덕|오류 수리소|저장 안 한 유령|파일 구조대',
+ '객체지향 마을|메서드 공방|속성 골목|객체 목록 거리|데이터프레임 전시장|복제 연구소|나를 잊은 셀프봇|객체 설계자',
+ 'EDA 마을|판다스 호수|통계 관측소|필터 시장|결측치와 병합 언덕|데이터 천문대|결측치 먹는 블랙홀|데이터 탐정',
+ '데이터 준비 마을|특성 농장|빈칸 샘터|분할 나루|표준화 언덕|봉인된 검증소|데이터 누수범|데이터 수호자',
+ 'KNN 이웃사촌 마을|거리의 숲|투표 광장|경계선 언덕|채점 전망대|이웃 회의장|참견쟁이 이웃왕|이웃 판별사'
+].forEach((line,i)=>{routes[i]=[...line.split('|'),festivals[i].title];curriculumChapters[i].boss=routes[i][6]});
+trails[9][3][0][0]-=70;trails[9][4][0][0]-=105;
 function fieldLayout(chapter,index){
  const items=[];
  const platforms=trails[chapter][index].map(([x,y,w,target])=>{
@@ -208,16 +247,16 @@ function makeCurriculum(templates){
   const proto=templates[Math.min(palette.length-1,(c*5+n)%palette.length)];
   const boss=n===5,climb=n===4;
   const type=['gather',...['order','hunt','hold'].map((_,j)=>['order','hunt','hold'][(j+c)%3]),'climb','strike'][n];
-  const token=['햇살 씨앗','꼬마 버섯','물방울','음표','별사탕','눈꽃','붕어빵','별똥별'][c];
+  const token=['햇살 씨앗','꼬마 버섯','물방울','음표','별사탕','눈꽃','붕어빵','별똥별','데이터 칩','이웃 별'][c];
   const item={gather:token,order:'번호 순서대로',hunt:'몬스터 처치',hold:'멈춰서 충전',climb:'정상 보물',strike:'봉인 타격'}[type];
   const mission={gather:'마을 디딤대를 살펴보고 '+token+' 세 개를 찾아 줘.',order:'발판의 번호를 1 → 2 → 3 순서로 밟아 줘.',hunt:'몬스터 세 마리를 공격해 물리쳐 줘.',hold:'세 발판에서 각각 잠깐 멈춰 빛을 충전해 줘.',climb:'발판을 따라 올라가 가장 높은 곳의 보물 상자를 열어 줘.',strike:'발판 위의 봉인 세 개를 공격해서 깨 줘.'}[type];
   const layout=n===0?{}:fieldLayout(c,n-1);
   if(n===0){layout.chapter=c;placeRestaurant(layout,null);}
-  return {...proto,...layout,name:routes[c][n],village:n===0,guideX:n===0?layout.guideX:195,honor:routes[c][7],eventKind:festivals[c].kind,eventHost:festivalHosts[c],eventName:routes[c][8],npc:boss?'도우미 '+['모모','루루','코코','두두','하니','라미','수리','미루'][c]:proto.npc,
+  return {...proto,...layout,name:routes[c][n],village:n===0,guideX:n===0?layout.guideX:195,honor:routes[c][7],eventKind:festivals[c].kind,eventHost:festivalHosts[c],eventName:routes[c][8],npc:guidesByChapter[c],
    title,story,setup,code:'# 여기에 풀이 코드를 작성해요.\n',answer,solution,hints:[hint,'정답을 마지막에 print()로 출력하고 Ctrl+Enter로 실행해 봐요.'],
    boss:boss?chapter.boss:undefined,chapter:c,questType:type,order:c%2?[1,0,2]:[0,2,1],
    desc:title+' · '+mission+' 돌아오면 코딩을 시작하자.',
-   finish:boss?'방패가 풀렸어! 보스를 공격하고 다음 마을로 가자.':'좋아! 다음 길에서 새 문법을 배워 보자.',
+   finish:boss?'방패가 풀렸어! 보스를 공격하고 심화 던전에 도전해 봐.':'좋아! 지도에서 다음 문제를 골라 봐.',
    item,
    foes:boss?[[570,36],[740,52],[970,38],[1160,51],[1390,40],[1590,53]]:n===0?[]:type==='hunt'?[[454,54],[690,75],[960,52],[1230,63],[1480,47]]:proto.foes,
    span:climb?1800:Math.max(1750,proto.span)

@@ -58,7 +58,7 @@ function reviewEntry(parent,q,label,id,draft,passed,explanation){
  }
  el.addEventListener('toggle',()=>{if(el.open)fill()});
 }
-function showReviews(){
+function showReviews(focusId){
  show('코드 복습','내 퀘스트 기록','문제를 펼치면 준비 코드부터 풀이 문법까지 볼 수 있어요. 직접 작성한 코드는 이 브라우저에 저장돼요.');
  const list=node('div','','quest-journal'),filter=node('input','','review-search');
  filter.placeholder='마을, 주제, 문제 이름으로 찾기';filter.setAttribute('aria-label',filter.placeholder);
@@ -67,14 +67,14 @@ function showReviews(){
  function add(q,label,id,draft,passed,tip){
   reviewEntry(list,q,label,id,draft,passed,tip);entries.push([list.lastElementChild,[label,q.title,q.story].join(' ').toLowerCase(),q.chapter??q.stage??-2]);
  }
- for(let i=47;i>=0;i--){
+ for(let i=59;i>=0;i--){
   const solved=state.qs[i]>=2;
   if(!solved&&i!==state.zone&&state.qs[i]!==1)continue;
   const q=zones[i];
   add(q,(solved?'완료':'진행 중')+' · '+q.name+' · '+advanced.names[q.chapter],i,key+'.v2.code.'+i,solved,bookNotes[q.chapter][i%6]+' '+q.hints[0]);
  }
  const ids=new Set(state.advancedClaims||[]);
- for(let i=0;i<8;i++){const q=advanced.next(state,i);if(q&&read(solutionKey(q.id)))ids.add(q.id);}
+ for(let i=0;i<10;i++){const q=advanced.next(state,i);if(q&&read(solutionKey(q.id)))ids.add(q.id);}
  for(const id of [...ids].reverse()){
   const q=advanced.quest(id);if(q)add(q,advanced.names[q.stage]+' 심화 · '+(q.round+1)+'회차',id,key+'.advanced.'+id,true,q.round?'마지막 print에서 괄호 안의 값을 먼저 구한 뒤 문제의 추가 계산을 적용해요.':'');
  }
@@ -93,10 +93,10 @@ function showReviews(){
   for(const b of tabs.children){const on=Number(b.dataset.stage)===selected;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));}
   empty.hidden=count>0;total.textContent='기록 '+count+'개';
  }
- for(const stage of [-1,0,1,2,3,4,5,6,7,-2]){
+ for(const stage of [-1,0,1,2,3,4,5,6,7,8,9,-2]){
   if(stage===-2&&!entries.some(e=>e[2]===-2))continue;
   const b=action(stage===-1?'전체':stage===-2?'이전 원정':zones[stage*6].name,()=>{selected=stage;update()},'shop-category');
   b.dataset.stage=stage;tabs.append(b);
  }
- filter.oninput=update;ui.panel.append(tabs,filter,total,empty,list);update();
+ filter.oninput=update;ui.panel.append(tabs,filter,total,empty,list);if(Number.isInteger(focusId))filter.value=zones[focusId].title;update();if(Number.isInteger(focusId)){const match=entries.find(([el])=>!el.hidden);if(match)match[0].open=true;}
 }

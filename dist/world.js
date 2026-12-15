@@ -65,12 +65,12 @@ const makeNewCurriculum=typeof module!=='undefined'?require('./curriculum.js').m
 zones.splice(0,zones.length,...makeNewCurriculum(oldQuestList));
 const dungeonLayout=typeof module!=='undefined'?require('./curriculum.js').fieldLayout:fieldLayout;
 const advancedRules=typeof module!=='undefined'?require('./advanced.js'):advanced;
-zones[0].name=oldQuestList[0].name;
+
 for(let stage=0;stage<advancedRules.stageCount;stage++){
  const base=zones[advancedRules.bossFor(stage)];
  const themes=[['#7995ab','#cfdfc8','#88b997','#5c776d'],['#9483ac','#e1cbe6','#b49cca','#775b86'],['#6f9ea9','#dae8c8','#84b9a8','#557b80'],['#9d8bb5','#edcbd5','#bc9fbe','#795e7e']];
  const [dark,light,grass,soil]=themes[stage%themes.length];
- zones.push({...base,name:advancedRules.names[stage]+' 심화 던전',boss:undefined,chapter:stage,npc:'심화 안내원 '+['모모','루루','코코','두두','하니','라미','수리','미루'][stage],
+ zones.push({...base,name:advancedRules.names[stage]+' 심화 던전',boss:undefined,chapter:stage,npc:base.npc,
    sky:[dark,light],far:light,back:dark,grass,soil,...dungeonLayout(stage,5),questType:'advanced',foes:[[410,49,1.7],[650,60,1.5],[980,55,1.9],[1270,68,1.9]],span:1530});
 }
 function isSpecialItem(item){return Boolean(item.special||item.slot==='charm'||item.id==='wax-ball')}
@@ -159,12 +159,12 @@ const bossZones=zones.map((z,i)=>z.boss?i:null).filter(i=>i!==null),bossMax=i=>2
 const fresh=()=>({rings:[],tickets:0,curriculumVersion:2,legacyReview:[],zone:0,qs:zones.map(()=>0),bags:zones.map(()=>0),crown:false,finale:false,bossDefeated:false,bossHP:24,bossHPs:{},bossWins:[],monsterDrops:[],animal:null,coins:0,owned:[],equipped:{outfit:null,head:null,accessory:null,weapon:null,charm:null},rewardClaims:[],advancedClaims:[],position:{x:103}});
 function canTravel(s,i){
  if(advancedRules.isDungeon(i))return advancedRules.unlocked(s,advancedRules.stageOf(i));
- return Number.isInteger(i)&&i>=0&&i<advancedRules.baseCount&&s.qs.slice(0,i).every(q=>q===3)&&bossZones.every(b=>i<=b||s.bossWins?.includes(b));
+ return Number.isInteger(i)&&i>=0&&i<advancedRules.baseCount;
 }
 const mountLevels={horse:10,deer:20,fox:30,dragon:40};
 function restoreProgress(data){
  if(!Array.isArray(data?.qs)||!Array.isArray(data?.bags)||data.qs.length<3||data.bags.length<3)return fresh();
- const s=fresh();
+ data=advancedRules.migrate(structuredClone(data));const s=fresh();
  s.legacyReview=Array.isArray(data.legacyReview)?data.legacyReview.filter(x=>Number.isInteger(x.i)&&x.i>=0&&x.i<oldQuestList.length).slice(0,18):data.curriculumVersion===2?[]:oldQuestList.map((z,i)=>data.qs[i]>=2?{i,title:z.title,story:z.story,answer:z.answer}:null).filter(Boolean);
  for(let i=0;i<zones.length;i++){
   if([0,1,2,3].includes(data.qs[i]))s.qs[i]=data.qs[i];

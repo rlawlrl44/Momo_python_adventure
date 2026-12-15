@@ -82,7 +82,7 @@
      const data=await apiRequest('report?from='+from.value+'&to='+to.value+'&after='+after);
      for(const row of data.rows){
       row.ts=new Date(row.ts+32400000).toISOString().slice(0,-1).replace('T',' ');
-      row.map_name=zones[row.zone]?.name||'';
+      row.map_name=zones[/^6\.[012]\./.test(row.version)&&row.zone>=48?row.zone+12:row.zone]?.name||'';
       row.item_name=shopItems.find(i=>i.id===row.subject)?.name||'';
       rows.push(row);after=row.id;
      }

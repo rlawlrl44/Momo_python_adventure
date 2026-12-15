@@ -35,6 +35,13 @@ async function run(){
  const reward=await call('/api/reward','POST',{zone:0,progress},owner);assert.equal(reward.data.claimed,true);assert.equal(reward.data.progress.coins,20);
  const again=await call('/api/reward','POST',{zone:0,progress},owner);assert.equal(again.data.claimed,false);assert.equal(again.data.progress.coins,20);
  const stale=await call('/api/progress','PUT',{progress},owner);assert.equal(stale.data.progress.qs[0],3);assert.equal(stale.data.progress.coins,20);
+ const beginner=(await call('/api/profile','POST',{nickname:'이웃테스트'},'knn-user')).data.progress;
+ beginner.zone=54;beginner.qs[54]=2;beginner.bags[54]=7;
+ const knnReward={zone:54,progress:beginner,answer:'3'};
+ const firstK=await call('/api/reward','POST',knnReward,'knn-user');
+ assert.equal(firstK.data.claimed,true);assert.equal(firstK.data.progress.qs[0],0);
+ assert.equal(firstK.data.progress.qs[54],3);assert.equal(firstK.data.progress.coins,20);
+ assert.equal((await call('/api/reward','POST',knnReward,'knn-user')).data.claimed,false);
  const another=await call('/api/profile','POST',{nickname:'탐험가2'},'chatgpt-2');assert.equal(another.status,200);
  const friend=await call('/api/friends','POST',{nickname:'탐험가2'},owner);assert.equal(friend.status,200);
  const incoming=await call('/api/friends','GET',null,'chatgpt-2');assert.equal(incoming.data.incoming.length,1);
@@ -43,10 +50,10 @@ async function run(){
  const q=advanced.quest('a0-0-0');
  const rewardRequest={id:q.id,output:String(q.answer)};
  assert.equal((await call('/api/advanced/reward','POST',rewardRequest,owner)).status,403);
- assert.equal((await call('/api/presence','POST',{zone:48,x:150},owner)).status,403);
+ assert.equal((await call('/api/presence','POST',{zone:60,x:150},owner)).status,403);
  const before=(await call('/api/me','GET',null,owner)).data.progress;
  assert.equal((await call('/api/progress','PUT',{progress:{...before,bossWins:[5],advancedClaims:['a0-0-0']}},owner)).status,200);
- assert.equal((await call('/api/presence','POST',{zone:48,x:150},owner)).status,200);
+ assert.equal((await call('/api/presence','POST',{zone:60,x:150},owner)).status,200);
  assert.equal((await call('/api/advanced/reward','POST',{id:q.id,output:'bad'},owner)).status,400);
  const concurrent=await Promise.all([call('/api/advanced/reward','POST',rewardRequest,owner),call('/api/advanced/reward','POST',rewardRequest,owner)]);
  assert.deepEqual(concurrent.map(x=>x.data.claimed).sort(),[false,true]);
@@ -57,7 +64,7 @@ async function run(){
  assert.deepEqual((await call('/api/me','GET',null,'chatgpt-2')).data.progress.advancedClaims,[]);
  assert.equal((await call('/api/progress','PUT',{progress:before},owner)).status,200);
  assert.deepEqual((await call('/api/me','GET',null,owner)).data.progress.advancedClaims,[q.id]);
- assert.equal((await call('/api/reward','POST',{zone:48,progress:after},owner)).status,400);
+ assert.equal((await call('/api/reward','POST',{zone:60,progress:after},owner)).status,400);
  const connections=await call('/api/friends','GET',null,owner),friendId=connections.data.friends[0].id;
  assert.equal((await call('/api/chat','POST',{zone:0,body:'준비됐어?'},owner)).status,403,'room chat needs same-map presence');
  await call('/api/presence','POST',{zone:0,x:100,floor:3},owner);

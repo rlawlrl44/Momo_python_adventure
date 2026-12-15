@@ -70,7 +70,7 @@ async function attemptRows(list,old,next){
   const {id,value}=item;
   const q=typeof id==='string'&&/^a\d-\d+-\d+$/.test(id)?advanced.quest(id):null;
   const zone=q?advanced.baseCount+q.stage:id;
-  if(q?advanced.next(old,q.stage)?.id!==id||!advanced.unlocked(old,q.stage):!Number.isInteger(id)||id<0||id>=48||!next.qs[id])continue;
+  if(q?advanced.next(old,q.stage)?.id!==id||!advanced.unlocked(old,q.stage):!Number.isInteger(id)||id<0||id>=advanced.baseCount||!next.qs[id])continue;
   if(zone!==old.zone&&zone!==next.zone)continue;
   const expected=q?q.answer:storyAnswers[id];
   const correct=typeof value==='number'?Math.abs(value-Number(expected))<1e-8:value===await digest(String(expected).trim());
@@ -83,7 +83,7 @@ async function mapPayouts(db,user,old,next,pickups,opening){
  const rows=[];
  let balance=opening;
  const zone=next.zone;
- const boss=zone<48&&zone%6===5&&next.bossWins.includes(zone)&&!old.bossWins.includes(zone)&&old.qs[zone]===3;
+ const boss=zone<advanced.baseCount&&zone%6===5&&next.bossWins.includes(zone)&&!old.bossWins.includes(zone)&&old.qs[zone]===3;
  if(!boss&&!pickups?.length)return rows;
  const spot=await db.prepare(`SELECT p.zone,e.id FROM presence p JOIN momo_events e ON e.zone=p.zone
   WHERE p.player_id=? AND p.seen_at>? AND e.actor=? AND e.kind='맵 방문' ORDER BY e.ts DESC LIMIT 1`).bind(user.id,now()-60000,user.actor).first();

@@ -39,10 +39,16 @@ self.onmessage = async ({data}) => {
       await runtime.runPythonAsync('import micropip; await micropip.install("plotly==6.1.2")');
       optionalReady.add('plotly');
     }
-    runtime.setStdout({batched:write});
+    runtime.setStdout({batched:()=>{}});
     runtime.setStderr({batched(line){postMessage({type:'diagnostic',text:String(line).slice(0,1500)});}});
     postMessage({type:'status', text:'필요한 라이브러리 확인 중…'});
+    if((data.chapter>=8||/\bsklearn\b/.test(data.code))&&!optionalReady.has('scikit-learn')){
+      postMessage({type:'status',text:'머신러닝 실험실 · 사이킷런을 처음 준비하고 있어요…'});
+      await runtime.loadPackage('scikit-learn');
+      optionalReady.add('scikit-learn');
+    }
     await runtime.loadPackagesFromImports(data.code);
+    runtime.setStdout({batched:write});
     postMessage({type:'status', text:'코드 실행 중…'});
     globals = runtime.toPy({});
     await runtime.runPythonAsync(`import os, sys

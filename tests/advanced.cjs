@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const {spawnSync}=require('node:child_process');
 const a=require('../dist/advanced'), w=require('../dist/world');
 const tasks=[];
-for(let stage=0;stage<8;stage++){
+for(let stage=0;stage<10;stage++){
  const s=w.fresh(), zone=a.baseCount+stage;
  assert.equal(w.canTravel(s,zone),false);assert.equal(a.next(s,stage),null);
  s.bossWins.push(a.bossFor(stage));assert.equal(w.canTravel(s,zone),true);
@@ -15,7 +15,7 @@ for(let stage=0;stage<8;stage++){
  assert.equal(new Set(firstTen).size,10);assert.equal(a.next(s,stage),null);
  s.zone=zone;const restored=w.restoreProgress(s);assert.equal(restored.zone,zone);assert.deepEqual(restored.advancedClaims,s.advancedClaims);
 }
-assert.equal(a.bonusCoin(48,0),1);assert.equal(a.bonusCoin(48,1),2);assert.equal(a.bonusCoin(47,0),0);
+assert.equal(a.bonusCoin(60,0),1);assert.equal(a.bonusCoin(60,1),2);assert.equal(a.bonusCoin(47,0),0);
 const script=`
 import contextlib, io, json, sys, os, tempfile, warnings
 os.environ["MPLBACKEND"]="Agg"

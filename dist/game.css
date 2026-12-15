@@ -223,3 +223,18 @@ dialog:has(.quest-editor){overflow-x:hidden}
 .insights meter{width:100%;accent-color:#398769}
 .insights small,.privacy-note{display:block;line-height:1.55;font-size:.9rem;margin:.8rem auto;color:#42604a}
 #reports[hidden]{display:none}
+.ml-lab{background:#f3f8e9;border:1px solid #acc7a1;border-radius:18px;padding:12px;margin:12px 0;color:#254d42}
+.ml-lab summary{font-weight:800;cursor:pointer}
+.ml-lab canvas{display:block;width:100%;border-radius:13px;margin:12px auto;cursor:crosshair}
+.ml-buttons{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.ml-buttons button{padding:6px 0;font-size:clamp(12px,3vw,16px);min-height:42px}
+.ml-buttons button[aria-pressed=true],.map-chapters button[aria-pressed=true]{background:#246b5e;color:white;border-color:#174e43}
+.ml-lab p{font-weight:800;text-align:center;margin:12px 0 6px}
+.ml-lab small{display:block;line-height:1.55}
+.map-modal .map-chapters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.map-modal .map-chapter{white-space:normal;padding:8px 3px;word-break:keep-all;font-size:14px}
+@media(max-width:700px){.map-modal .map-chapters{grid-template-columns:repeat(2,minmax(0,1fr))}.map-modal .map-chapter{font-size:13px}}
+.study-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-block:10px}
+.study-links button{font-size:14px;padding:.5rem;word-break:keep-all;white-space:normal}
+.study-links small{display:block;color:#466954;font-size:12px;margin-top:3px}
+@media(max-width:680px){.study-links{grid-template-columns:repeat(2,minmax(0,1fr))}}

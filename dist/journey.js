@@ -10,9 +10,10 @@ const bookNotes=[
 ['클래스는 설계도예요. 같은 설계도로 여러 객체를 만들고 각자 다른 값을 저장할 수 있어요.','객체 뒤에 점과 메서드 이름, 괄호를 붙여 동작을 실행해요. self는 그 동작을 하는 객체예요.','속성은 보관한 값이고 메서드는 그 값을 이용하는 동작이에요.','목록을 순회하면서 각 객체의 같은 속성을 꺼내 합산할 수 있어요.','표의 한 열을 고르면 Series가 돼요. 그 뒤에 .mean()을 붙이면 평균이 나와요.','객체를 만든 다음 속성이 어떻게 바뀌는지 순서대로 따라가세요.'],
 ['NumPy 배열에 숫자를 더하면 모든 원소에 같은 계산이 적용돼요. 이를 브로드캐스팅이라고 해요.','Series는 이름표가 붙은 한 줄의 값이에요. mean은 평균, median은 정렬했을 때 중앙값이에요.','head는 첫 행들을, info는 자료형과 값이 있는 개수를, describe는 요약 통계를 보여 줘요.','조건으로 행을 고른 다음 groupby로 묶고 그룹별로 집계해요.','isna로 빈칸을 먼저 세세요. merge는 공통 열로 표를 합쳐요. 양쪽 키가 중복되면 행이 늘 수 있어요.','범주별 크기는 막대, 시간에 따른 변화는 선, 두 수치의 관계는 산점도로 살펴요.']
 ];
+bookNotes.push(...curriculumChapters.slice(8).map(ch=>ch.tasks.map(t=>t[5])));
 function books(page){
  if(!state.animal)return;
- show('모모의 서재','파이썬 문법집',state.bossWins.length+' / 8권 수집 · 보스를 이기면 그 마을의 책이 열려요.');
+ show('모모의 서재','파이썬 문법집',state.bossWins.length+' / 10권 수집 · 보스를 이기면 그 마을의 책이 열려요.');
  const shelf=node('div','','shelf');ui.panel.append(shelf);
  curriculumChapters.forEach((chapter,i)=>{
   const open=state.bossWins.includes(i*6+5);
