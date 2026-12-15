@@ -41,6 +41,7 @@ function reviewEntry(parent,q,label,id,draft,passed,explanation){
  el.append(node('summary',label+' · '+q.title));parent.append(el);
  function fill(){
   if(el.children.length>1)return;
+  if(passed)el.append(action('다시 풀기',()=>notebook(id,q,true),'primary'));
   const example=[q.setup,q.solution].filter(Boolean).join('\n');
   const original=[q.setup,q.code].filter(Boolean).join('\n');
   el.append(node('p',q.story),node('strong','문제 코드'),node('pre',original||'# 준비 코드 없이 직접 시작하는 문제예요.'));
@@ -67,21 +68,21 @@ function showReviews(focusId){
  function add(q,label,id,draft,passed,tip){
   reviewEntry(list,q,label,id,draft,passed,tip);entries.push([list.lastElementChild,[label,q.title,q.story].join(' ').toLowerCase(),q.chapter??q.stage??-2]);
  }
- for(let i=59;i>=0;i--){
+ for(let i=advanced.baseCount-1;i>=0;i--){
   const solved=state.qs[i]>=2;
   if(!solved&&i!==state.zone&&state.qs[i]!==1)continue;
   const q=zones[i];
   add(q,(solved?'완료':'진행 중')+' · '+q.name+' · '+advanced.names[q.chapter],i,key+'.v2.code.'+i,solved,bookNotes[q.chapter][i%6]+' '+q.hints[0]);
  }
  const ids=new Set(state.advancedClaims||[]);
- for(let i=0;i<10;i++){const q=advanced.next(state,i);if(q&&read(solutionKey(q.id)))ids.add(q.id);}
+ for(let i=0;i<advanced.stageCount;i++){const q=advanced.next(state,i);if(q&&read(solutionKey(q.id)))ids.add(q.id);}
  for(const id of [...ids].reverse()){
   const q=advanced.quest(id);if(q)add(q,advanced.names[q.stage]+' 심화 · '+(q.round+1)+'회차',id,key+'.advanced.'+id,true,q.round?'마지막 print에서 괄호 안의 값을 먼저 구한 뒤 문제의 추가 계산을 적용해요.':'');
  }
  for(const old of state.legacyReview||[]){
   const z=oldQuestList[old.i];if(!z)continue;
   const setup=z.code.split('\n').slice(0,old.i===14?2:1).join('\n');
-  add({...z,...old,setup:'',solution:setup+'\n'+pastAnswers[old.i]},'이전 원정 · '+z.name,'legacy'+old.i,key+'.code.'+old.i,true,z.hints?.[0]);
+  add({...z,...old,setup,code:'',solution:pastAnswers[old.i]},'이전 원정 · '+z.name,'legacy'+old.i,key+'.code.'+old.i,true,z.hints?.[0]);
  }
  const tabs=node('div','','shop-categories'),total=node('p');let selected=-1;
  function update(){
@@ -93,7 +94,7 @@ function showReviews(focusId){
   for(const b of tabs.children){const on=Number(b.dataset.stage)===selected;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));}
   empty.hidden=count>0;total.textContent='기록 '+count+'개';
  }
- for(const stage of [-1,0,1,2,3,4,5,6,7,8,9,-2]){
+ for(const stage of [-1,...advanced.names.keys(),-2]){
   if(stage===-2&&!entries.some(e=>e[2]===-2))continue;
   const b=action(stage===-1?'전체':stage===-2?'이전 원정':zones[stage*6].name,()=>{selected=stage;update()},'shop-category');
   b.dataset.stage=stage;tabs.append(b);

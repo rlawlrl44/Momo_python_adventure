@@ -238,3 +238,12 @@ dialog:has(.quest-editor){overflow-x:hidden}
 .study-links button{font-size:14px;padding:.5rem;word-break:keep-all;white-space:normal}
 .study-links small{display:block;color:#466954;font-size:12px;margin-top:3px}
 @media(max-width:680px){.study-links{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.top>div:first-child{flex:0 0 auto;min-width:max-content}
+.top h1{white-space:nowrap;line-height:1.25;word-break:keep-all}
+.top .header-actions{min-width:0;flex:1 1 auto;flex-wrap:wrap}
+.top .header-actions button{white-space:nowrap}
+.quest-hint p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65}
+.quest-hint[open]{background:#f6f9e8;border-radius:12px;padding:.65rem}
+.quest-hint summary{cursor:pointer}
+.map-modal .map-chapters{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+@media(max-width:520px){.map-modal .map-chapters{grid-template-columns:repeat(2,minmax(0,1fr));max-height:205px;overflow:auto}}

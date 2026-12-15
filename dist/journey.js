@@ -11,16 +11,17 @@ const bookNotes=[
 ['NumPy 배열에 숫자를 더하면 모든 원소에 같은 계산이 적용돼요. 이를 브로드캐스팅이라고 해요.','Series는 이름표가 붙은 한 줄의 값이에요. mean은 평균, median은 정렬했을 때 중앙값이에요.','head는 첫 행들을, info는 자료형과 값이 있는 개수를, describe는 요약 통계를 보여 줘요.','조건으로 행을 고른 다음 groupby로 묶고 그룹별로 집계해요.','isna로 빈칸을 먼저 세세요. merge는 공통 열로 표를 합쳐요. 양쪽 키가 중복되면 행이 늘 수 있어요.','범주별 크기는 막대, 시간에 따른 변화는 선, 두 수치의 관계는 산점도로 살펴요.']
 ];
 bookNotes.push(...curriculumChapters.slice(8).map(ch=>ch.tasks.map(t=>t[5])));
-function books(page){
+function books(page=zones[state.zone].chapter,back){
  if(!state.animal)return;
- show('모모의 서재','파이썬 문법집',state.bossWins.length+' / 10권 수집 · 보스를 이기면 그 마을의 책이 열려요.');
+ show('모모의 서재','파이썬 문법집','전 17권 · 원하는 단원을 골라 개념과 예제 코드를 확인해요.');
+ if(back)ui.panel.append(action('작성하던 문제로 돌아가기',back));
  const shelf=node('div','','shelf');ui.panel.append(shelf);
  curriculumChapters.forEach((chapter,i)=>{
-  const open=state.bossWins.includes(i*6+5);
-  const b=action(chapter.name,()=>books(i),'volume');b.disabled=!open;
-  b.append(node('small',open?routes[i][0]:'잠김 · '+chapter.boss));b.setAttribute('aria-pressed',String(page===i));shelf.append(b);
+
+  const b=action(chapter.name,()=>books(i,back),'volume');
+  b.append(node('small',routes[i][0]));b.setAttribute('aria-pressed',String(page===i));shelf.append(b);
  });
- if(!state.bossWins.includes(page*6+5))return;
+
  const c=curriculumChapters[page];ui.panel.append(node('h3',c.name+' · '+routes[page][7]));
  c.tasks.forEach(([title,story,setup,answer,solution,hint],j)=>{
   const d=node('details','','lesson');d.open=j===0;

@@ -68,7 +68,7 @@ async function attemptRows(list,old,next){
  for(const item of list.slice(0,32)){
   if(!item||!/^[-a-f0-9]{36}$/.test(item.uid)||!Number.isSafeInteger(item.ms)||item.ms<0||item.ms>86400000)continue;
   const {id,value}=item;
-  const q=typeof id==='string'&&/^a\d-\d+-\d+$/.test(id)?advanced.quest(id):null;
+  const q=typeof id==='string'&&/^a\d{1,2}-\d+-\d+$/.test(id)?advanced.quest(id):null;
   const zone=q?advanced.baseCount+q.stage:id;
   if(q?advanced.next(old,q.stage)?.id!==id||!advanced.unlocked(old,q.stage):!Number.isInteger(id)||id<0||id>=advanced.baseCount||!next.qs[id])continue;
   if(zone!==old.zone&&zone!==next.zone)continue;

@@ -2,7 +2,7 @@
 // Each template exercises a different skill. Batches substitute purpose-built data,
 // keep the target concept, and never recycle the same displayed problem.
 const advanced=(()=>{
-const names=['기초 문법','자료구조','제어문','함수','모듈','파일·예외','객체지향','EDA','데이터 준비','KNN'];
+const names=['기초 문법','자료구조','제어문','함수','모듈','파일·예외','객체지향','EDA','데이터 준비','KNN',"선형·다중회귀","로지스틱 회귀","의사결정나무","앙상블·랜덤포레스트","K-Means·엘보우","모델 평가","교차검증·GridSearchCV"];
 const themes=['별사탕 창고','바람개울 선착장','솔잎 우체국','구름 공방','달빛 도서관','노을 장터','수정 온실','새벽 찻집','민들레 광장','비밀 정원','호두 역','달콩 농장','은방울 숲','온기 부엌','바다 전망대','별무리 식당'];
 // [title, setup, mission, method hint, example, expected numeric answer]
 const levels=[
@@ -129,20 +129,103 @@ levels.push(batch(prep,[
  ['세 집의 합','point에서 가장 가까운 세 집의 가격 합계를 출력해.','kneighbors의 두 번째 배열로 price를 조회해.','sum(price[i] for i in m.kneighbors(point)[1][0])',(a,b)=>2*b+8],
  ['마을 평균','다섯 집 모두를 이웃으로 삼아 point의 회귀 예상 가격을 출력해.','K=5로 회귀 모델을 학습해.','KNeighborsRegressor(5).fit(X,price).predict(point)[0]',(a,b)=>(2*b+10)/5]
 ]));
+levels.push([["단골 예약", "단골 7명이 온대.", "X와 y로 예측한 빵 수를 반올림해 출력해 줘.", "predict에 새 행을 넘겨.", "print(round(m.fit(X,y).predict([[7]])[0]))", 23.0],
+ ["배달 두 곳", "두 상점에 한 번에 보내야 해.", "손님 2명과 5명일 때 예측량 합을 반올림해 출력해 줘.", "두 행을 넣고 sum을 써.", "print(round(m.fit(X,y).predict([[2],[5]]).sum()))", 25.0],
+ ["최대 판매", "가장 바쁜 날의 재료를 챙겨야 해.", "X에서 최대 예측량을 반올림해 출력해 줘.", "max를 써.", "print(round(m.fit(X,y).predict(X).max()))", 14.0],
+ ["묶음 주문", "손님과 예약이 하나씩 늘었어.", "A로 학습한 계수 합을 반올림해 출력해 줘.", "두 효과를 더해.", "print(round(m.fit(A,b).coef_.sum()))", 8.0],
+ ["예약 전용", "오늘은 예약 네 건뿐이야.", "A로 판매량을 예측하고 반올림해 출력해 줘.", "첫 열을 0으로 둬.", "print(round(m.fit(A,b).predict([[0,4]])[0]))", 22.0],
+ ["현장 전용", "예약 없이 세 명이 왔어.", "A로 판매량을 예측하고 반올림해 출력해 줘.", "예약을 0으로 둬.", "print(round(m.fit(A,b).predict([[3,0]])[0]))", 11.0],
+ ["입력 점검", "새 장부의 칸 수가 헷갈려.", "A로 학습한 특성 수를 출력해 줘.", "정답 열은 제외해.", "print(m.fit(A,b).n_features_in_)", 2.0],
+ ["두 날의 차이", "토요일 손님 8명, 일요일 3명이래.", "X로 예측한 토요일 판매량에서 일요일 값을 빼고 반올림해 출력해 줘.", "두 예측의 차이야.", "m.fit(X,y)\nprint(round(m.predict([[8]])[0]-m.predict([[3]])[0]))", 15.0],
+ ["설명력", "옛 장부를 얼마나 잘 설명하는지 궁금해.", "X 학습 데이터의 결정계수에 100을 곱해 반올림해 출력해 줘.", "회귀의 score는 R²야. 새 데이터 성능과 구분해.", "print(round(m.fit(X,y).score(X,y)*100))", 100.0],
+ ["추가 포장", "손님 열 명의 빵을 담아야 해.", "X로 얻은 판매량을 반올림하고 예비 2개를 더해 출력해 줘.", "예측 후 예비분을 더해.", "print(round(m.fit(X,y).predict([[10]])[0])+2)", 34.0]].map(([title,reason,job,hint,solution,value])=>[title,"from sklearn.linear_model import LinearRegression\nX = [[1],[2],[3],[4]]  # 손님 수\ny = [5,8,11,14]  # 빵 판매량\nm = LinearRegression()\nA = [[0,0],[1,0],[0,1],[1,1]]  # 손님, 예약\nb = [2,5,7,10]",reason+" "+job,hint,solution,()=>value]));
+levels.push([["첫 열 확인", "대기표 코드를 잊었어.", "첫 클래스 번호를 출력해 줘.", "classes_ 순서가 확률 열 순서야.", "print(m.classes_[0])", 0.0],
+ ["반대 승강장", "점수 -3인 손님이 도착했어.", "예측 번호를 출력해 줘.", "입력은 2차원이야.", "print(m.predict([[-3]])[0])", 0.0],
+ ["전체 통과자", "연습 손님들이 줄을 섰어.", "X의 예측값 합을 출력해 줘.", "통과가 1이야.", "print(m.predict(X).sum())", 3.0],
+ ["확률 합계", "확률표가 올바른지 살펴봐야 해.", "test 첫 행의 확률 합을 반올림해 출력해 줘.", "두 사건의 합을 봐.", "print(round(m.predict_proba(test)[0].sum()))", 1.0],
+ ["확신 점검", "가장 확실한 손님을 표시해야 해.", "test 중 통과 확률이 가장 높은 행 번호를 0부터 세어 출력해 줘.", "argmax로 위치를 찾아.", "print(m.predict_proba(test)[:,1].argmax())", 2.0],
+ ["표의 크기", "전광판 칸을 정해야 해.", "test 확률표의 전체 칸 수를 출력해 줘.", "행과 열 개수를 곱해.", "print(m.predict_proba(test).size)", 6.0],
+ ["신호 방향", "점수가 늘면 더 잘 통과할까?", "계수가 양수면 1 아니면 0을 출력해 줘.", "계수의 부호를 봐.", "print(int(m.coef_[0,0]>0))", 1.0],
+ ["원점 신호", "검표기의 기준점을 보정해야 해.", "0에서 결정 함수 값을 반올림해 출력해 줘.", "decision_function은 확률 변환 전 점수야.", "print(round(m.decision_function([[0]])[0]))", 0.0],
+ ["놓친 승객", "모두 실제로는 통과 대상이었어.", "test에서 놓친 사람 수를 출력해 줘.", "실제 값과 다른 예측을 세어.", "print(sum(m.predict(test)!=1))", 1.0],
+ ["통과율", "오늘 수송 비율을 보고해야 해.", "test 예측 통과율을 백분율로 반올림해 출력해 줘.", "0과 1의 평균이 비율이야.", "print(round(m.predict(test).mean()*100))", 67.0]].map(([title,reason,job,hint,solution,value])=>[title,"from sklearn.linear_model import LogisticRegression\nX = [[-3],[-2],[-1],[1],[2],[3]]\ny = [0,0,0,1,1,1]\ntest = [[-2],[2],[3]]\n# 1은 통과, 0은 대기\nm = LogisticRegression().fit(X,y)",reason+" "+job,hint,solution,()=>value]));
+levels.push([["갈림길 안내판", "모든 지점에 번호판을 달 거야.", "전체 노드 수를 출력해 줘.", "tree_ 안에 있어.", "print(m.tree_.node_count)", 5.0],
+ ["꽃길 지도", "꽃길만 표시할래.", "X 중 1로 예측한 수를 출력해 줘.", "예측을 비교해.", "print(sum(m.predict(X)==1))", 2.0],
+ ["그늘길", "꽃이 없는 길을 칠할래.", "0인 예측 수를 출력해 줘.", "조건의 합을 써.", "print(sum(m.predict(X)==0))", 4.0],
+ ["입구 표식", "입구에 손님이 모였어.", "루트의 표본 수를 출력해 줘.", "첫 노드를 봐.", "print(m.tree_.n_node_samples[0])", 6.0],
+ ["나뭇잎 출입증", "3번 길의 도착지를 적어야 해.", "잎 노드 번호를 출력해 줘.", "apply로 도착 노드를 찾아.", "print(m.apply([[3]])[0])", 3.0],
+ ["숲의 표정", "갈 수 있는 길 종류가 궁금해.", "클래스 수를 출력해 줘.", "n_classes_를 살펴봐.", "print(m.n_classes_)", 2.0],
+ ["진짜 질문", "의자 대신 화살표가 필요한 곳을 세자.", "전체 노드 중 잎이 아닌 개수를 출력해 줘.", "전체에서 잎을 빼.", "print(m.tree_.node_count-m.get_n_leaves())", 2.0],
+ ["첫 질문의 열", "어떤 표지판부터 읽을까?", "루트가 쓴 특성 번호를 출력해 줘.", "번호는 0부터야.", "print(m.tree_.feature[0])", 0.0],
+ ["같은 목적지", "두 손님을 함께 안내할까?", "3번과 4번의 도착 잎이 같으면 1 아니면 0을 출력해 줘.", "apply로 두 결과를 비교해.", "print(int(m.apply([[3]])[0]==m.apply([[4]])[0]))", 1.0],
+ ["짧은 길의 대가", "가지치기 뒤 놓친 길이 있어.", "깊이 1인 나무가 X에서 틀린 개수를 출력해 줘.", "예측 배열과 y를 비교해.", "print(sum(DecisionTreeClassifier(max_depth=1).fit(X,y).predict(X)!=y))", 2.0]].map(([title,reason,job,hint,solution,value])=>[title,"from sklearn.tree import DecisionTreeClassifier\nX = [[1],[2],[3],[4],[5],[6]]\ny = [0,0,1,1,0,0]  # 1은 꽃길\nm = DecisionTreeClassifier(random_state=7).fit(X,y)",reason+" "+job,hint,solution,()=>value]));
+levels.push([["첫 대표", "첫 나무의 견해가 궁금해.", "그 나무가 -2에서 내린 판정을 출력해 줘.", "첫 나무는 0번이야.", "print(m.estimators_[0].predict([[-2]])[0])", 0.0],
+ ["잎사귀 예산", "잎마다 깃발을 꽂자.", "전체 잎 수의 합을 출력해 줘.", "나무별 잎을 더해.", "print(sum(t.get_n_leaves() for t in m.estimators_))", 10.0],
+ ["경계 지점", "경비가 필요한 곳을 세자.", "test 위험 예측 개수를 출력해 줘.", "예측 0을 세어.", "print(sum(m.predict(test)==0))", 1.0],
+ ["탐사 허가", "허가증을 인쇄해야 해.", "test 중 안전 예측 수를 출력해 줘.", "안전은 1이야.", "print(sum(m.predict(test)))", 2.0],
+ ["회의록 칸", "표 크기를 결정하자.", "test에 대한 나무별 도착 잎 번호의 총 개수를 출력해 줘.", "apply 결과의 행과 열을 곱해.", "print(m.apply(test).size)", 15.0],
+ ["가장 큰 나무", "가장 높은 사다리가 필요해.", "최대 깊이를 출력해 줘.", "반복해서 깊이를 구해.", "print(max(t.get_depth() for t in m.estimators_))", 1.0],
+ ["확률 확인", "위험 안내문에 쓸 거야.", "입력 -1의 위험 확률을 백분율로 반올림해 출력해 줘.", "위험은 첫 열이야.", "print(round(m.predict_proba([[-1]])[0,0]*100))", 100.0],
+ ["갈림길 총계", "노드마다 팻말이 필요해.", "나무들의 노드 수 합계를 출력해 줘.", "tree_의 node_count를 더해.", "print(sum(t.tree_.node_count for t in m.estimators_))", 15.0],
+ ["실전 시험", "세 다리의 실제 안전 여부는 0,1,0이야.", "test 정확도를 백분율로 반올림해 출력해 줘.", "score에 실제값을 넣어.", "print(round(m.score(test,[0,1,0])*100))", 67.0],
+ ["합의 확인", "의원 전원이 동의했을까?", "입력 3에 대한 서로 다른 예측값 개수를 출력해 줘.", "집합으로 중복을 지워.", "print(len(set(t.predict([[3]])[0] for t in m.estimators_)))", 1.0]].map(([title,reason,job,hint,solution,value])=>[title,"from sklearn.ensemble import RandomForestClassifier\nX = [[-3],[-2],[-1],[1],[2],[3]]\ny = [0,0,0,1,1,1]\ntest = [[-2],[2],[3]]\n# 1은 안전, 0은 위험\nm = RandomForestClassifier(n_estimators=5, bootstrap=False, random_state=7).fit(X,y)",reason+" "+job,hint,solution,()=>value]));
+levels.push([["동쪽 등대", "동쪽 선착장 위치가 필요해.", "큰 중심값을 반올림해 출력해 줘.", "max를 써.", "print(round(m.cluster_centers_.max()))", 11.0],
+ ["등대 간격", "밧줄 길이를 정해 줘.", "두 중심 차이의 절댓값을 반올림해 출력해 줘.", "abs로 방향을 무시해.", "print(round(abs(m.cluster_centers_[0,0]-m.cluster_centers_[1,0])))", 10.0],
+ ["첫 배 인원", "첫 슬라임을 따라갈 인원을 세자.", "첫 슬라임과 같은 군집의 전체 개체 수를 출력해 줘.", "자신도 포함해.", "print(sum(m.labels_==m.labels_[0]))", 3.0],
+ ["낯선 방문자", "좌표 9에 손님이 왔어.", "가까운 중심까지 거리를 반올림해 출력해 줘.", "transform은 각 중심까지의 거리야.", "print(round(m.transform([[9]])[0].min()))", 2.0],
+ ["한 섬의 중심", "다 함께 모이면 어디일까?", "K=1 중심을 반올림해 출력해 줘.", "중심은 평균이야.", "print(round(cluster(1).cluster_centers_[0,0]))", 6.0],
+ ["분리 확인", "양 끝 슬라임을 분리해야 해.", "두 끝의 라벨이 다르면 1 아니면 0을 출력해 줘.", "첫 값과 마지막 값을 비교해.", "print(int(m.labels_[0]!=m.labels_[-1]))", 1.0],
+ ["항해표", "각자 두 등대까지 거리를 적어 줘.", "거리표의 칸 수를 출력해 줘.", "한 행에 두 거리야.", "print(m.transform(X).size)", 12.0],
+ ["여섯 섬", "한 마리당 집 한 채면 어떨까?", "K=6일 때 관성을 반올림해 출력해 줘.", "자기 자신이 중심이 돼.", "print(round(cluster(6).inertia_))", 0.0],
+ ["표류자", "좌표 3의 손님이 왔어.", "첫 슬라임과 같은 무리면 1 아니면 0을 출력해 줘.", "새 위치에는 predict를 써.", "print(int(m.predict([[3]])[0]==m.labels_[0]))", 1.0],
+ ["추가 섬의 효과", "세 번째 등대 예산을 심사해 줘.", "K=2에서 3으로 줄어든 관성에 10을 곱해 반올림해 출력해 줘.", "첫 감소 폭과 비교해 봐.", "print(round((m.inertia_-cluster(3).inertia_)*10))", 15.0]].map(([title,reason,job,hint,solution,value])=>[title,"from sklearn.cluster import KMeans\nX = [[0.],[1.],[2.],[10.],[11.],[12.]]\ndef cluster(k):\n    return KMeans(n_clusters=k,n_init=3,random_state=7).fit(X)\nm = cluster(2)",reason+" "+job,hint,solution,()=>value]));
+levels.push([["오경보", "빈집에 출동한 수를 세 줘.", "거짓 양성 수를 출력해 줘.", "실제 0, 예측 1이야.", "print(cm[0,1])", 1.0],
+ ["정상 확인", "안전한 집을 표시할래.", "참 음성 수를 출력해 줘.", "둘 다 0인 칸이야.", "print(cm[0,0])", 3.0],
+ ["성공 구조", "구조에 성공한 수를 알려 줘.", "참 양성 수를 출력해 줘.", "둘 다 1인 칸이야.", "print(cm[1,1])", 2.0],
+ ["대각선의 비밀", "정답 건수를 집계해야 해.", "행렬의 대각선 합계를 출력해 줘.", "trace는 두 대각 원소를 더해.", "print(cm.trace())", 5.0],
+ ["오류 총계", "재점검할 기록 수가 필요해.", "오답 수를 출력해 줘.", "대각선 밖을 더해.", "print(cm[1,0]+cm[0,1])", 3.0],
+ ["출동 횟수", "출동 비용을 계산할 거야.", "예측 양성 건수를 출력해 줘.", "두 번째 열을 더해.", "print(cm[:,1].sum())", 3.0],
+ ["요청 건수", "실제 신고서를 세야 해.", "실제 양성 건수를 출력해 줘.", "두 번째 행의 합이야.", "print(cm[1].sum())", 4.0],
+ ["안전 판정", "안전한 집을 잘 구별할까?", "특이도를 백분율로 반올림해 출력해 줘.", "0을 관심 대상으로 삼아.", "print(round(recall_score(y,p,pos_label=0)*100))", 75.0],
+ ["불시 점검", "항상 1을 외치는 기계가 있어.", "이 기계의 정확도를 백분율로 반올림해 출력해 줘.", "예측을 모두 1로 바꿔.", "print(round(accuracy_score(y,[1]*len(y))*100))", 50.0],
+ ["누락 비용", "놓치면 5코인, 헛걸음은 2코인이야.", "총 손실을 출력해 줘.", "각 오류 수에 다른 가중치를 곱해.", "print(5*cm[1,0]+2*cm[0,1])", 12.0]].map(([title,reason,job,hint,solution,value])=>[title,"from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, confusion_matrix\ny = [1,1,1,1,0,0,0,0] # 1은 구조 필요\np = [1,1,0,0,1,0,0,0] # 경보기 예측\ncm = confusion_matrix(y,p)",reason+" "+job,hint,solution,()=>value]));
+levels.push([["잎 후보", "잎 조건마다 메모가 필요해.", "최소 표본 수 후보 개수를 출력해 줘.", "두 번째 설정의 길이야.", "print(len(grid[\"min_samples_leaf\"]))", 2.0],
+ ["조합의 시작", "첫 번째 실험을 복원해 줘.", "첫 조합의 깊이를 출력해 줘.", "목록의 시작은 0이야.", "print(ParameterGrid(grid)[0][\"max_depth\"])", 1.0],
+ ["검증 횟수", "설정과 실제 분할이 같은지 확인해 줘.", "학습 후 분할 수를 출력해 줘.", "fit 후 n_splits_를 읽어.", "print(search.fit(X,y).n_splits_)", 3.0],
+ ["보고서 길이", "결과표를 인쇄해야 해.", "평균 점수 개수를 출력해 줘.", "후보마다 평균 점수가 있어.", "print(len(search.fit(X,y).cv_results_[\"mean_test_score\"]))", 6.0],
+ ["최적 잎 크기", "선택된 잎 조건을 복원하자.", "최적 min_samples_leaf를 출력해 줘.", "best_params_는 딕셔너리야.", "print(search.fit(X,y).best_params_[\"min_samples_leaf\"])", 1.0],
+ ["새로운 손님", "입력 11이 왔어.", "최적 모델의 예측값을 출력해 줘.", "기본 refit은 참이야.", "print(search.fit(X,y).predict([[11]])[0])", 1.0],
+ ["다시 학습한 나무", "최종 나무의 높이가 궁금해.", "최적 모델의 실제 깊이를 출력해 줘.", "best_estimator_를 사용해.", "print(search.fit(X,y).best_estimator_.get_depth())", 1.0],
+ ["다섯 팀", "검증을 5회로 늘려 달래.", "재학습 제외 총 훈련 횟수를 출력해 줘.", "모든 조합에 5를 곱해.", "print(5*len(ParameterGrid(grid)))", 30.0],
+ ["새 기준", "깊이를 4, 5로만 한정할 거야.", "다른 조건은 유지한 후보 조합 수를 출력해 줘.", "기존 딕셔너리에서 깊이만 바꿔.", "print(len(ParameterGrid(dict(grid,max_depth=[4,5]))))", 4.0],
+ ["결승 표식", "좋은 조합이 몇 번째인지 궁금해.", "학습 후 최적 후보 번호를 0부터 세어 출력해 줘.", "best_index_는 결과표의 행 번호야.", "print(search.fit(X,y).best_index_)", 0.0]].map(([title,reason,job,hint,solution,value])=>[title,"from sklearn.model_selection import GridSearchCV, ParameterGrid, cross_val_score\nfrom sklearn.tree import DecisionTreeClassifier\nX = [[i] for i in range(12)]\ny = [0]*6 + [1]*6\ntree = DecisionTreeClassifier(random_state=7)\ngrid = {\"max_depth\":[1,2,3], \"min_samples_leaf\":[1,2]}\nsearch = GridSearchCV(tree,grid,cv=3,n_jobs=1)",reason+" "+job,hint,solution,()=>value]));
 function migrate(s){
- if(s.qs.length===56){
-  s.qs.splice(48,0,...Array(12).fill(0));s.bags.splice(48,0,...Array(12).fill(0));
-  if(s.zone>=48&&s.zone<56)s.zone+=12;
-  if(Array.isArray(s.monsterDrops))s.monsterDrops=s.monsterDrops.map(key=>String(key).replace(/^(4[89]|5[0-5]):/,(_,n)=>(Number(n)+12)+':'));
+ const previous=s.qs.length;
+ const from=previous===56?48:previous===70?60:null;
+ if(from!==null){
+  const shift=baseCount-from;
+  for(const a of [s.qs,s.bags]){a.splice(from,0,...Array(shift).fill(0));while(a.length<baseCount+stageCount)a.push(0)}
+  if(s.zone>=from&&s.zone<previous)s.zone+=shift;
+  if(Array.isArray(s.monsterDrops))s.monsterDrops=s.monsterDrops.map(key=>String(key).replace(/^(\d+):/,(_,n)=>(+n>=from&&+n<previous?+n+shift:n)+':'));
  }
  return s;
 }
-const baseCount=60,maxRounds=themes.length, perRound=10, stageCount=levels.length;
+const baseCount=102,maxRounds=themes.length, perRound=10, stageCount=levels.length;
 const bossFor=stage=>stage*6+5;
 const isDungeon=zone=>Number.isInteger(zone)&&zone>=baseCount&&zone<baseCount+stageCount;
 const unlocked=(s,stage)=>Number.isInteger(stage)&&stage>=0&&stage<stageCount&&s.bossWins?.includes(bossFor(stage));
 const stageOf=zone=>zone-baseCount;
-const ids=new RegExp('^a([0-9])-([0-9]|1[0-5])-([0-9])$');
+const ids=new RegExp('^a([0-9]|1[0-6])-([0-9]|1[0-5])-([0-9])$');
+function scaffold(solution,hint,idea){
+ const lines=solution.trim().split('\n');
+ const last=lines.at(-1);
+ let partial=last.replace(/\b(?!print\b|round\b|int\b)\w+(?=\()/,'___');
+ if(partial===last)partial=last.replace(/\b(?!print\b)[A-Za-z_]\w*\b(?!\s*\()/,'___');
+ if(partial===last)partial='print(___)';
+ const prefix=lines.slice(0,-1).filter(x=>!x.trim().startsWith('import ')).slice(-2);
+ return [idea,hint+' 그다음 문제에서 요구한 값만 마지막 줄에 출력해 봐.', '빈칸 ___을 채워 봐. 앞에서 필요한 변수를 먼저 준비해 줘.\n'+[...prefix,partial].join('\n')];
+}
+const tasksByStage=['우체국 마감 전에 배달표를 고쳐야 해','창고 실사 중 장부와 재고가 달라졌어','막차가 떠나기 전에 통행 기록을 다시 세야 해','주방의 주문 계산기가 고장 났어','도서관 행사 준비를 오늘 마쳐야 해','정전으로 기록 일부가 손상됐어','정원 로봇이 어제 수치를 잊었어','야시장 결산 보고서가 비어 있어','분석가에게 넘길 학습 자료를 점검하고 있어','마을 이사 신청을 마감해야 해'];
 function quest(id){
  const m=ids.exec(id);if(!m)return null;
  const [stage,round,n]=m.slice(1).map(Number),[title,source,story,hint,solution,answer]=levels[stage][n];
@@ -153,7 +236,7 @@ function quest(id){
  const result=answer(a,b), changed=op==='*'?result*offset:op==='+'?result+offset:result-offset;
  const instructions=offset?' '+(op==='*'?'마지막에는 계산한 값의 '+offset+'배를 출력해 줘.':op==='+'?'마지막에는 계산한 값에 보너스 '+offset+'를 더해 출력해 줘.':'마지막에는 계산한 값에서 정리비 '+offset+'를 빼고 출력해 줘.'):'';
  const example=offset?solution.replace(/^(\s*)print\((.*)\)$/gm,(_,indent,expr)=>indent+'print(('+expr+') '+op+' '+offset+')'):solution;
- return {id,stage,round,title:round?themes[round]+' · '+title:title,story:story+instructions,setup:notes,chapter:stage,hints:['문제에서 주어진 값과 마지막에 출력할 값이 무엇인지 먼저 확인해 봐.',hint],solution:example,answer:offset?changed:result};
+ return {id,stage,round,title:round?themes[round]+' · '+title:title,story:(stage<10?themes[round]+"에서 "+tasksByStage[stage]+". ‘"+title+"’ 항목을 맡아 줄래? ":"")+story+instructions,setup:notes,chapter:stage,hints:scaffold(example,hint,(round?'추가 계산은 마지막에 남겨 두자. ':'')+'먼저 '+title+'에 필요한 값을 구해 보자. '+story.split('. ').at(-1)),solution:example,answer:offset?changed:result};
 }
 function cleanClaims(input){return Array.isArray(input)?[...new Set(input.filter(id=>typeof id==='string'&&ids.test(id)))]:[];}
 function next(s,stage){

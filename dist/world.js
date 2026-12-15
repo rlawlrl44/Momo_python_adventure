@@ -181,7 +181,7 @@ function restoreProgress(data){
  if(data.bossDefeated===true&&s.qs[5]===3&&!s.bossWins.includes(5))s.bossWins.push(5);
  s.bossHPs={};for(const i of bossZones){const hp=Number(data.bossHPs?.[i]);s.bossHPs[i]=s.bossWins.includes(i)?0:Number.isInteger(hp)&&hp>0&&hp<=bossMax(i)?hp:bossMax(i);}
  s.bossDefeated=s.bossWins.includes(bossZones.at(-1));s.bossHP=s.bossHPs[s.zone]??12;
- s.monsterDrops=Array.isArray(data.monsterDrops)?[...new Set(data.monsterDrops.filter(x=>typeof x==='string'&&/^\d{1,2}:\d{1,2}$/.test(x)))]:[];
+ s.monsterDrops=Array.isArray(data.monsterDrops)?[...new Set(data.monsterDrops.filter(x=>typeof x==='string'&&/^\d{1,3}:\d{1,2}$/.test(x)))]:[];
  s.finale=data.finale===true&&s.bossDefeated;
  s.animal=animals.includes(data.animal)?data.animal:(data.animal===null?null:'rabbit');
  s.owned=Array.isArray(data.owned)?data.owned.filter(id=>shopItems.some(item=>item.id===id)):[];
