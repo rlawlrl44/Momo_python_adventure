@@ -236,7 +236,8 @@ function quest(id){
  const result=answer(a,b), changed=op==='*'?result*offset:op==='+'?result+offset:result-offset;
  const instructions=offset?' '+(op==='*'?'마지막에는 계산한 값의 '+offset+'배를 출력해 줘.':op==='+'?'마지막에는 계산한 값에 보너스 '+offset+'를 더해 출력해 줘.':'마지막에는 계산한 값에서 정리비 '+offset+'를 빼고 출력해 줘.'):'';
  const example=offset?solution.replace(/^(\s*)print\((.*)\)$/gm,(_,indent,expr)=>indent+'print(('+expr+') '+op+' '+offset+')'):solution;
- return {id,stage,round,title:round?themes[round]+' · '+title:title,story:(stage<10?themes[round]+"에서 "+tasksByStage[stage]+". ‘"+title+"’ 항목을 맡아 줄래? ":"")+story+instructions,setup:notes,chapter:stage,hints:scaffold(example,hint,(round?'추가 계산은 마지막에 남겨 두자. ':'')+'먼저 '+title+'에 필요한 값을 구해 보자. '+story.split('. ').at(-1)),solution:example,answer:offset?changed:result};
+ const optional=stage===0&&round===0&&n<2?' 선택 연습도 해 볼래? 답을 result에 담았다면 print(f"{result}")로도 같은 값이 나와.':"";
+ return {id,stage,round,title:round?themes[round]+' · '+title:title,story:(stage<10?themes[round]+"에서 "+tasksByStage[stage]+". ‘"+title+"’ 항목을 맡아 줄래? ":"")+story+instructions+optional,setup:notes,chapter:stage,hints:scaffold(example,hint,(round?'추가 계산은 마지막에 남겨 두자. ':'')+'먼저 '+title+'에 필요한 값을 구해 보자. '+story.split('. ').at(-1)),solution:example,answer:offset?changed:result};
 }
 function cleanClaims(input){return Array.isArray(input)?[...new Set(input.filter(id=>typeof id==='string'&&ids.test(id)))]:[];}
 function next(s,stage){

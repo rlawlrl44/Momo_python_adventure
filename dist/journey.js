@@ -1,7 +1,7 @@
 'use strict';
 let groundItems=[],exchanging=false;
 const bookNotes=[
-['변수는 값에 붙이는 이름이에요. 숫자처럼 보이는 "7"도 따옴표가 있으면 문자열이에요. int()로 바꿔야 덧셈을 할 수 있어요.','계산은 괄호부터 해요. ==는 두 값이 같은지 묻고 and는 두 조건이 모두 참인지 확인해요.','input()으로 받은 값은 문자열이에요. print()는 결과를 보여 줘요. # 뒤의 메모는 실행되지 않아요.','첫 글자의 위치는 0이에요. [1:4]는 1번부터 3번까지 세 글자만 꺼내요.','문자열 앞에 f를 붙이면 중괄호 속 식을 계산해 넣어요. strip()은 양끝 공백을 걷어 내요.','값을 넣는 =와 비교하는 ==를 구별해 보세요.'],
+["print(2 + 3)은 5를 보여 줘요. coins = 7은 7에 coins라는 이름을 붙여요.", "5 > 3은 참(True), 5 < 3은 거짓(False)이에요.", "글자는 따옴표로 감싸요. name은 이름을 담은 변수예요. 직접 입력받는 파이썬에서는 name = input()을 써요. # 뒤는 메모예요.", "word[:2]는 맨 앞 두 글자예요. 첫 글자만 꺼낼 때는 word[0]을 써요.", "upper()는 소문자를 대문자로 바꿔요. 글자끼리 +로 이을 수도 있어요.", "str(2 + 3)은 숫자 5를 글자 \"5\"로 바꿔요."],
 ['리스트는 순서가 있는 바구니예요. append는 원래 리스트 끝에 한 개를 더해요. 결과를 다시 대입하면 None이 돼요.','sorted는 정렬한 새 목록을 줘요. [:2]는 맨 앞 두 개예요.','튜플은 만든 뒤 각 칸을 바꿀 수 없어요. 좌표처럼 짝을 유지할 때 편해요.','딕셔너리는 이름표인 키로 값을 찾아요. 없는 키에는 get으로 기본값을 줄 수 있어요.','set은 중복을 한 번만 남겨요. 순서가 필요하면 sorted로 다시 정렬해요.','먼저 바깥 자료형을 확인하고 한 겹씩 값을 꺼내세요.'],
 ['if부터 차례로 검사하고 처음 참이 된 갈래만 실행해요. 어느 조건도 맞지 않으면 else로 가요.','range의 끝 숫자는 포함하지 않아요. range(3)은 0, 1, 2를 차례로 줘요.','while은 조건이 참인 동안 반복해요. 매번 조건이 바뀌게 하거나 break로 빠져나오세요.','continue를 만나면 이번 차례의 나머지만 건너뛰어요.','[식 for 값 in 목록 if 조건]은 조건을 통과한 값으로 새 목록을 만들어요.','합계를 담는 변수는 반복문 밖에서 한 번만 초기화해요.'],
 ['def로 함수에 이름을 붙이고 return으로 계산한 값을 호출한 곳에 돌려줘요.','기본값은 인자를 생략할 때 사용해요. 이름을 지정하면 순서를 기억하지 않아도 돼요.','len은 개수, sum은 합계, max는 최댓값을 구해요. 빈 목록의 평균은 개수가 0인지 먼저 살펴요.','zip은 같은 위치끼리 묶고 enumerate는 순번을 붙여요. zip은 짧은 쪽이 끝나면 멈춰요.','lambda는 한 식으로 쓰는 함수예요. map은 변환하고 filter는 조건에 맞는 값만 남겨요.','화면에 출력하는 print와 값을 돌려주는 return의 차이를 확인하세요.'],
@@ -25,7 +25,7 @@ function books(page=zones[state.zone].chapter,back){
  const c=curriculumChapters[page];ui.panel.append(node('h3',c.name+' · '+routes[page][7]));
  c.tasks.forEach(([title,story,setup,answer,solution,hint],j)=>{
   const d=node('details','','lesson');d.open=j===0;
-  d.append(node('summary',title),node('p',bookNotes[page][j]),node('strong','따라 해 보기'),node('p',story),node('pre',[setup,solution].filter(Boolean).join('\n')),node('b','결과  '+answer),node('p',hint));ui.panel.append(d);
+  d.append(node('summary',title),node('p',bookNotes[page][j]),node('strong','따라 해 보기'),node('p',story),node('pre',[lessonData(setup),solution].filter(Boolean).join('\n')),node('b','결과  '+answer),node('p',hint));ui.panel.append(d);
  });
 }
 const mountSpeed={horse:20,deer:30,fox:40,dragon:50};

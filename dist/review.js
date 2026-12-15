@@ -42,13 +42,13 @@ function reviewEntry(parent,q,label,id,draft,passed,explanation){
  function fill(){
   if(el.children.length>1)return;
   if(passed)el.append(action('다시 풀기',()=>notebook(id,q,true),'primary'));
-  const example=[q.setup,q.solution].filter(Boolean).join('\n');
-  const original=[q.setup,q.code].filter(Boolean).join('\n');
+  const example=[lessonData(q.setup),q.solution].filter(Boolean).join('\n');
+  const original=[lessonData(q.setup),starterFor(q,id)?.template||q.code].filter(Boolean).join('\n');
   el.append(node('p',q.story),node('strong','문제 코드'),node('pre',original||'# 준비 코드 없이 직접 시작하는 문제예요.'));
   const submitted=read(solutionKey(id)),saved=read(draft);
   el.append(node('strong',submitted?'내가 통과한 코드':'내가 작성한 코드'));
-  if(submitted)el.append(node('pre',submitted));
-  else if(saved){el.append(node('small','이 브라우저에 마지막으로 저장한 코드'),node('pre',[q.setup,saved].filter(Boolean).join('\n')));}
+  if(submitted)el.append(node('pre',visibleSubmission(q,submitted)));
+  else if(saved){el.append(node('small','이 브라우저에 마지막으로 저장한 코드'),node('pre',saved));}
   else el.append(node('p','이 브라우저에 남아 있는 작성 코드가 없어요.'));
   if(!passed)return;
   el.append(node('strong','모범 풀이 · 전체 코드'),node('pre',example),node('strong','정답'),node('pre',String(q.answer)),node('strong','풀이 문법'));
@@ -100,4 +100,54 @@ function showReviews(focusId){
   b.dataset.stage=stage;tabs.append(b);
  }
  filter.oninput=update;ui.panel.append(tabs,filter,total,empty,list);if(Number.isInteger(focusId))filter.value=zones[focusId].title;update();if(Number.isInteger(focusId)){const match=entries.find(([el])=>!el.hidden);if(match)match[0].open=true;}
+}
+
+// One concept per gap. The completed program still runs through the usual Python grader.
+const lessonGaps=[
+ ['+ -','> <','name coins','2 1 3','upper lower','+ - *'],
+ ['append remove','sorted reversed','- +','values keys','| &','set list'],
+ ['>= <=','range len','break continue','continue break','% /','len max'],
+ ['return yield','20 10','max min','zip enumerate','filter map','% /'],
+ ['pi e','sqrt ceil','median mean','randint choice','days seconds','ceil floor'],
+ ['write read','readlines read','DictReader reader','ValueError KeyError','price qty','continue break'],
+ ['start box','heal hp','deposit withdraw','len sum','head tail','add remove'],
+ ['sum mean','median max','mean sum','groupby sort_values','fillna dropna','mean sum'],
+ ['0 1','drop head','median max','train test','mean_ scale_','transform fit_transform'],
+ ['3 1','kneighbors predict','predict score','1 3','score predict','max min'],
+ ['predict fit','coef_ intercept_','intercept_ coef_','1 0','- +','predict fit'],
+ ['predict predict_proba','1 0','100 10','0 1','> <','score predict'],
+ ['predict fit','threshold feature','get_n_leaves get_depth','get_depth get_n_leaves','1 2','min max'],
+ ['estimators_ classes_','7 3','predict fit','predict_proba predict','argmax argmin','sum max'],
+ ['set list','min max','== !=','inertia_ labels_','- +','min max'],
+ ['accuracy_score recall_score','precision_score recall_score','recall_score precision_score','f1_score accuracy_score','1,0 0,1','- +'],
+ ['len sum','3 2','ParameterGrid GridSearchCV','* +','best_params_ cv_results_','+ -']
+];
+function starterFor(q,id){
+ const src=q.solution||'';
+ if(!src)return null;
+ const main=Number.isInteger(id)&&id>=0&&id<102;
+ const candidates=main?[lessonGaps[Math.floor(id/6)][id%6]]:[
+ 'predict_proba predict','predict fit','kneighbors predict','fit transform','mean sum','median max','len sum','sum len','max min','min max','abs round','set list','round int','int str','range len','sorted reversed','ceil floor','floor ceil','% /','* +','+ -','- +','print input'];
+ for(const row of candidates){
+  const options=row.split(' '),answer=options[0];
+  let at=src.lastIndexOf(answer);
+  if(!main){
+   const matches=[...src.matchAll(/[a-zA-Z_]\w*|[-+*%]/g)].filter(m=>m[0]===answer);
+   at=matches.at(-1)?.index??-1;
+  }
+  if(at<0)continue;
+  const template=src.slice(0,at)+(src[at-1]==='_'?' ':'')+'___'+src.slice(at+answer.length);
+  const shift=(main?id+1:String(id).split('').reduce((n,x)=>n+x.charCodeAt(0),0))%options.length;
+  return {answer,template,options:options.slice(shift).concat(options.slice(0,shift))};
+ }
+ return null;
+}
+function visibleSubmission(q,code){
+ if(!code)return '';
+ const prefix=(q.setup||'')+'\n';
+ if(code.startsWith(prefix))return code.slice(prefix.length);
+ return code.replace(/^from unittest\.mock import patch\nfrom io import StringIO\n# 이 퀘스트의 input[^]*?return _input\.readline\(\)\.rstrip\([^\n]*\)\n/,'');
+}
+function lessonData(setup=''){
+ return setup.split('\n').filter(line=>!/^\s*(?:from\s+\S+\s+import\s|import\s)/.test(line)).join('\n').trim();
 }

@@ -787,11 +787,6 @@ function skyline(c,k,w,cam,t){
   else if(k===0||k===5)tree(c,x,388,.74+j%4*.22,[near,far,k===5?'#fff':'#c2eb88'],j);
   else hill(c,x,297+j*47%54,133,392,near);
  }
- if(k>=8)for(let j=0;j<22;j++){
-  const x=j*92-cam*.34,y=140+32*Math.sin(j*1.4+t/1200);
-  line(c,'#ffffff88',2,b=>{b.moveTo(x,y);b.lineTo(x+92,140+32*Math.sin((j+1)*1.4+t/1200))});
-  ellipse(c,x,y,6,6,j%3?'#fff9d8':'#ff9986','#ffffff',2);
- }
  if(k===3)for(let j=0;j<12;j++){
   const x=j*153-cam*.45,y=116+Math.sin(j+t/880)*28;
   ellipse(c,x,y,10,7,roof,null,0,-.4);rounded(c,x+6,y-30,4,30,2,roof);rounded(c,x+7,y-30,15,6,3,roof);

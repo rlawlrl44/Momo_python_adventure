@@ -249,3 +249,9 @@ dialog:has(.quest-editor){overflow-x:hidden}
 @media(max-width:520px){.map-modal .map-chapters{grid-template-columns:repeat(2,minmax(0,1fr));max-height:205px;overflow:auto}}
 
 .modal-actions.quest-choices{gap:10px 12px}
+.gap-helper:not([hidden]){display:grid;gap:.55rem;margin:.85rem 0 .5rem}
+.gap-helper .modal-actions:first-child{justify-content:space-between}
+.gap-helper .modal-actions:last-child button:not(:last-child){font:bold 1rem ui-monospace,monospace;min-width:3.2rem;background:#e2f2c9;color:#254934}
+.gap-helper span{line-height:1.5;color:#365e49}
+.gap-helper + textarea.quest-editor{margin-bottom:.75rem}
+#panel .quest-fixed[hidden]{display:none}

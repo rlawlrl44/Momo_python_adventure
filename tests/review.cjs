@@ -19,3 +19,47 @@ console.log('2,840 journal entries with solution and grammar verified.');
 for(const tab of panel.children[0].children.slice(1,18)){
  tab.click();assert.equal(panel.lastElementChild.children.filter(x=>!x.hidden).length,166);
 }
+const helpers=vm.runInNewContext('({'+'starterFor,lessonData,visibleSubmission})',context);
+const w=require('../dist/world'),adv=require('../dist/advanced');
+function validateGap(q,id){
+ const gap=helpers.starterFor(q,id);
+ assert.ok(gap,id+' missing blank');
+ assert.equal(gap.template.split('___').length,2,id+' multiple blanks');
+ assert.ok(gap.options.includes(gap.answer));
+ assert.equal(gap.template.replace('___',gap.answer).replace(/_ ([-+])/g,'_$1'),q.solution.replace(/_ ([-+])/g,'_$1'),id+' changed solution');
+ assert.doesNotMatch(helpers.lessonData(q.setup),/^\s*(?:from |import )/m);
+}
+w.zones.slice(0,102).forEach(validateGap);
+for(let c=0;c<17;c++)for(let r=0;r<16;r++)for(let n=0;n<10;n++){
+ const id='a'+c+'-'+r+'-'+n;validateGap(adv.quest(id),id);
+}
+assert.equal(helpers.lessonData(w.zones[54].setup),w.zones[54].setup.split('\n').slice(1).join('\n'));
+assert.equal(helpers.visibleSubmission(w.zones[54],w.zones[54].setup+'\nprint(3)'),'print(3)');
+console.log('2,822 starters and hidden setup verified.');
+
+// Check the actual notebook controls with an in-memory draft and Python worker stub.
+const source=fs.readFileSync('dist/game.js','utf8');
+const drafts=new Map();
+const scene={...context,advanced:adv,zones:w.zones,token:0,performance,Event,window:{CSS:{supports:()=>true}},
+ machineLab:()=>node('details'),read:k=>drafts.get(k)??null,save:(k,v)=>drafts.set(k,v),
+ node(...args){return {...node(...args),style:{},dispatchEvent(e){this[e.type]?.()},focus(){}}},
+ show(){panel.children=[]},ui:{panel,modal:{open:true}},worker:{postMessage(m){this.sent=m}},
+ setTimeout(){},clearTimeout(){},...helpers};
+vm.runInNewContext(source.slice(source.indexOf('function notebook('),source.indexOf('ui.talk.addEventListener',source.indexOf('function notebook('))),scene);
+for(const i of [0,2,54]){
+ scene.notebook(i);
+ const section=panel.children.find(el=>el.tag==='section'),input=panel.children.find(el=>el.tag==='textarea');
+ const data=section.children[1].text;
+ assert.doesNotMatch(data,/from |import |StringIO|_input/);
+ if(i===54)assert.match(data,/X = .*\ny = .*토끼.*여우/);
+ const gap=helpers.starterFor(w.zones[i],i),controls=panel.children[panel.children.indexOf(input)-1];
+ const select=choice=>controls.children[2].children.find(el=>el.text===choice).click();
+ select(gap.options.find(x=>x!==gap.answer));assert.equal(input.value,gap.template);
+ select(gap.answer);assert.equal(input.value,w.zones[i].solution);
+ const toggle=controls.children[0].children[1];toggle.click();assert.equal(input.value,'');toggle.click();
+ assert.equal(input.value,w.zones[i].solution);
+ panel.children[panel.children.indexOf(input)+1].children[0].click();
+ assert.ok(scene.worker.sent.code.startsWith(w.zones[i].setup+'\n'));
+ assert.ok(scene.worker.sent.code.endsWith(w.zones[i].solution));
+}
+console.log('Intro and KNN controls, free writing and runtime setup verified.');

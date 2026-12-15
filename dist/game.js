@@ -698,7 +698,7 @@ function showCorrectAnswer(i,code,output,editor,run){
 }
 function reopenCorrectAnswer(i){
  show('파이썬 퀘스트 성공','내가 쓴 코드와 정답',zones[i].title);
- const saved=node('pre',(zones[i].setup||'')+'\n'+(read(key+'.v2.code.'+i)??zones[i].code));
+ const saved=node('pre',read(solutionKey(i))?visibleSubmission(zones[i],read(solutionKey(i))):(read(key+'.v2.code.'+i)??zones[i].code));
  saved.setAttribute('aria-label','내가 입력한 파이썬 코드');ui.panel.append(saved);
  const result=node('div','','answer-review');
  result.append(node('strong','정답: '+zones[i].answer));
@@ -841,21 +841,64 @@ function notebook(i,extra,practice=false){
  const started=performance.now();
  const z=extra||zones[i],draft=practice?key+'.retry.'+nickname+'.'+i:extra?key+'.advanced.'+z.id:key+'.v2.code.'+i;
  show(practice?'다시 풀기 · 복습 전용':extra?advanced.names[z.stage]+' 심화 던전 · 30코인':'코딩 퀘스트 · '+advanced.names[z.chapter]+' · '+z.name,z.title,z.story);
- const fixed=node('section','','quest-fixed'),setup=node('pre',z.setup||'','quest-setup');
- if(z.chapter>=8)ui.panel.append(machineLab(z.chapter));fixed.append(node('strong','문제 데이터 · 수정되지 않아요'),setup);
+ const guide=starterFor(z,extra?.id??i),data=lessonData(z.setup);
+ const fixed=node('section','','quest-fixed'),setup=node('pre',data,'quest-setup');
+ fixed.hidden=!data;
+ if(z.chapter>=8)ui.panel.append(machineLab(z.chapter));fixed.append(node('strong','준비된 값 · 다시 쓰지 않아도 돼요'),setup);
  const colab=node('details','','colab-setup');colab.append(node('summary','모든 퀘스트 공통 · Colab 환경 준비 코드'),node('pre','%pip install koreanize-matplotlib -q  # 그래프 한글 글꼴\nimport os  # 폴더와 파일\nimport numpy as np  # 숫자 배열\nimport pandas as pd  # 표\nimport matplotlib.pyplot as plt  # 그래프\nimport seaborn as sns  # 통계 그래프\nimport plotly.express as px  # 대화형 그래프\nimport koreanize_matplotlib  # 한글 글꼴'));
- const editor=node('textarea','','quest-editor');editor.wrap='soft';editor.value=read(draft)??z.code??'';editor.setAttribute('aria-label','Python 풀이 입력창');editor.spellcheck=false;editor.autocapitalize='off';
- editor.addEventListener('input',()=>save(draft,editor.value));
- const prompts=z.hints?.length===3?z.hints:scaffold(z.solution,z.hints?.[0]||'첫 줄부터 필요한 값을 정리해 봐.',z.story);
+ const editor=node('textarea','','quest-editor');editor.wrap='soft';const savedDraft=read(draft);
+ const hasDraft=savedDraft?.split('\n').some(line=>line.trim()&&!line.trim().startsWith('#'));
+ let guided=!!guide&&(!hasDraft||read(draft+'.mode')==='guide');
+ editor.value=guided?(hasDraft?savedDraft:guide.template):(savedDraft??'');editor.setAttribute('aria-label','Python 풀이 입력창');editor.spellcheck=false;editor.autocapitalize='off';
+ editor.addEventListener('input',()=>{save(draft,editor.value);save(draft+'.mode',guided?'guide':'free')});
+ const helper=node('div','','gap-helper'),choices=node('div','','modal-actions'),feedback=node('span');
+ feedback.setAttribute('role','status');
+ function replaceCode(value){editor.value=value;editor.dispatchEvent(new Event('input',{bubbles:true}));}
+ if(guide){
+  const modes=node('div','','modal-actions'),toggle=action('',()=>{
+   if(editor.readOnly||run.disabled)return;
+   save(draft+(guided?'.guidedCopy':'.freeCopy'),editor.value);
+   guided=!guided;
+   replaceCode(read(draft+(guided?'.guidedCopy':'.freeCopy'))??(guided?guide.template:''));
+   refresh();res.textContent='여기에 실행 결과가 나와요.';errBox.hidden=true;
+  },'secondary');
+  function refresh(){
+   toggle.textContent=guided?'직접 작성하기':'빈칸으로 연습하기';
+   choices.hidden=!guided;choices.style.display=guided?'flex':'none';
+   feedback.textContent=guided?(editor.value.includes('___')?'___에 들어갈 보기를 고르거나 직접 써 보세요.':'코드 실행을 눌러 결과를 확인해 보세요.'):'원하는 방법으로 작성해 보세요.';
+  }
+  modes.append(node('strong','내 풀이'),toggle);
+  for(const option of guide.options)choices.append(action(option,()=>{
+   if(editor.readOnly||run.disabled)return;
+   if(!editor.value.includes('___')){feedback.textContent='빈칸을 다시 보려면 빈칸 복원을 눌러 주세요.';return;}
+   if(option!==guide.answer){feedback.textContent='다시 골라 봐요. '+prompts[0];return;}
+   replaceCode(editor.value.replace('___',option));refresh();
+  },'secondary'));
+  choices.append(action('빈칸 복원',()=>{
+   if(editor.readOnly||run.disabled)return;
+   if(editor.value!==guide.template&&editor.value!==guide.template.replace('___',guide.answer)&&!window.confirm('작성한 부분을 지우고 처음 빈칸으로 돌아갈까요?'))return;
+   replaceCode(guide.template);refresh();
+  },'secondary'));
+  helper.append(modes,feedback,choices);refresh();
+ }else helper.append(node('strong','내 풀이'));
+ const prompts=z.hints?.length===3?[...z.hints]:scaffold(z.solution,z.hints?.[0]||'첫 줄부터 필요한 값을 정리해 봐.',z.story);
+ if(guide)promptsForGap();
+ function promptsForGap(){prompts[2]='이 부분을 채워 보세요. '+guide.answer+' 를 ___ 자리에 넣고 실행해 보세요.\n'+guide.template;}
  const hints=prompts.map((hint,n)=>{const details=node('details','','quest-hint');details.append(node('summary',['1단계 힌트 · 무엇을 구할까?','2단계 힌트 · 함수와 풀이 순서','3단계 힌트 · 코드 빈칸 채우기'][n]),node('p',hint));return details;});
  const res=node('pre','여기에 실행 결과가 나와요.');res.setAttribute('aria-label','실행 결과');
  const errBox=node('div','','python-error');errBox.hidden=true;errBox.setAttribute('role','alert');
  const actions=node('div','','modal-actions'), label=node('span','Tab 들여쓰기 · Enter 자동 들여쓰기 · Ctrl+Enter 실행');label.setAttribute('role','status');
  const run=action('코드 실행',()=>{
-  if(run.disabled||!editor.value.trim())return;run.disabled=true;
-  const code=(z.setup?z.setup+'\n':'')+editor.value;errBox.hidden=true;
+  if(run.disabled||editor.readOnly)return;
+  if(!editor.value.trim()||(guided&&editor.value.includes('___'))){label.textContent=guided?'먼저 빈칸을 채워 주세요.':'풀이를 한 줄 써 주세요.';editor.focus();return;}
+  run.disabled=true;
+  const submitted=editor.value;
+  // Older drafts from the introductory quests may still use the original names.
+  const compat=zones[i]===z?({1:'packs, per_pack, loose = 4, 6, 3',2:'def input(prompt=""): return "모모"',5:'count_text = "9"'})[i]:null;
+  const prelude=[z.setup,compat].filter(Boolean).join('\n');
+  const code=prelude?prelude+'\n'+submitted:submitted;errBox.hidden=true;
   let out='',timer;
-  if(!worker)worker=new Worker('./worker.js?v=6.4.0');const id=++token;
+  if(!worker)worker=new Worker('./worker.js?v=6.4.1');const id=++token;
   res.textContent='';label.textContent='Python 준비 중…';
   function finish(s){clearTimeout(timer);if(id===token){label.textContent=s;run.disabled=false;}}
   worker.onerror=()=>{if(id!==token)return;worker.terminate();worker=null;finish('Python을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');};
@@ -864,7 +907,8 @@ function notebook(i,extra,practice=false){
    if(m.type==='status')label.textContent=m.text;
    if(m.type==='output'){out+=m.text;res.textContent=out;}
    if(m.type==='failed'){
-    const support=renderPythonError(errBox,m.text,code,{openHint:()=>{const first=hints[0];if(first){first.open=true;first.querySelector('summary').focus();first.scrollIntoView({block:'nearest'});}}});
+    const offset=prelude?prelude.split('\n').length:0;
+    const support=renderPythonError(errBox,m.text.replace(/line (\d+)/g,(raw,n)=>Number(n)>offset?'line '+(Number(n)-offset):raw),submitted,{openHint:()=>{const first=hints[0];if(first){first.open=true;first.querySelector('summary').focus();first.scrollIntoView({block:'nearest'});}}});
     if(!out)res.textContent=support?'준비되면 여기서 결과를 다시 볼 수 있어요.':'아직 출력된 결과가 없어요.';
     finish(support?'서두르지 않아도 괜찮아요.':'고친 다음 Ctrl+Enter로 다시 해봐요.');
    }
@@ -879,9 +923,9 @@ function notebook(i,extra,practice=false){
      if(ok)chime(620);
      return;
     }
-    if(extra&&advanced.validAnswer(out,z.answer)){clearTimeout(timer);label.textContent='정답을 확인했어요.';save(solutionKey(z.id),code);advancedSolved(z,code,out,editor,run);}
-    else if(!extra&&checkQuest(state,i,out)){save(solutionKey(i),code);commit();status();chime(650);clearTimeout(timer);showCorrectAnswer(i,code,out,editor,run);}
-    else finish('모모: 코드는 잘 실행됐어요. 마지막 숫자가 우리가 찾던 값인지 같이 확인해봐요.');
+    if(extra&&advanced.validAnswer(out,z.answer)){clearTimeout(timer);label.textContent='정답을 확인했어요.';save(solutionKey(z.id),submitted);helper.hidden=true;advancedSolved(z,submitted,out,editor,run);}
+    else if(!extra&&checkQuest(state,i,out)){save(solutionKey(i),submitted);helper.hidden=true;commit();status();chime(650);clearTimeout(timer);showCorrectAnswer(i,submitted,out,editor,run);}
+    else finish('모모: 코드는 잘 실행됐어요. 마지막 출력이 우리가 찾던 값인지 같이 확인해봐요.');
    }
   };
   timer=setTimeout(()=>{if(id===token&&worker){worker.terminate();worker=null;finish('실행 시간이 길어 중지했어요.');}},150000);
@@ -898,10 +942,14 @@ function notebook(i,extra,practice=false){
  const tools=node('div','','modal-actions');
  if(Number.isInteger(z.chapter))tools.append(action('문법집 보기',()=>{if(!run.disabled){++token;books(z.chapter,()=>notebook(i,extra,practice))}},'secondary'));
  if(practice){
-  tools.append(action('처음부터 다시',()=>{editor.value='';save(draft,'');res.textContent='';errBox.hidden=true;editor.focus()},'secondary'),action('복습 목록',()=>{++token;showReviews()},'secondary'));
+  tools.append(action('처음부터 다시',()=>{replaceCode(guided?guide.template:'');res.textContent='';errBox.hidden=true;editor.focus()},'secondary'),action('복습 목록',()=>{++token;showReviews()},'secondary'));
  }
  ui.panel.append(tools);
- actions.append(run,indentButton,normalizeIndent,label);ui.panel.append(fixed,colab,node('label','내 풀이 · 이 칸만 수정할 수 있어요.','editor-label'),editor,...hints,actions,res,errBox);
+ actions.append(run,label);
+ const extras=node('details','','quest-hint'),editing=node('div','','modal-actions');
+ editing.append(indentButton,normalizeIndent);
+ extras.append(node('summary','들여쓰기 도구와 코랩 설정'),editing,colab);
+ ui.panel.append(fixed,helper,editor,actions,res,errBox,...hints,extras);
  ui.modal.scrollLeft=0;
  if(!window.CSS?.supports('field-sizing','content')){
   let width=0;
