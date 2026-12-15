@@ -49,7 +49,7 @@ function commit(){state.rides=1+experience(state)/90>=mountLevels.horse;state.po
 let camera=0, jump=false, downHeld=false, now=0, toastUntil=0, prev=0, worker=null, token=0, sound, lastAttack=-2000, burst=null, dropUntil=0,altJumpTimer=null;
 let defeated=new Set(),drops=[];
 const skills=[{id:'tap',name:'반짝 콩알',level:1,range:100,damage:1,color:'#ffe3a1',cooldown:680},{id:'star',name:'별빛 파동',level:2,range:140,damage:2,color:'#cfa7f4',cooldown:820},{id:'breeze',name:'바람 소용돌이',level:3,range:175,damage:3,color:'#8ee7d6',cooldown:920},{id:'rainbow',name:'무지개 폭발',level:4,range:215,damage:4,color:'#ff9ac2',cooldown:1100},{id:'meteor',name:'데이터 유성우',level:5,range:250,damage:5,color:'#ffc574',cooldown:1250},{id:'storm',name:'시간의 폭풍',level:6,range:285,damage:6,color:'#a8d8ff',cooldown:1450}];
-const input={left:new Set(),right:new Set()};const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
+let mobileDirections;const input={left:new Set(),right:new Set()};const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
 const npcX=195, gateX=()=>active().span-(bossZones.includes(state.zone)?56:107), bossX=()=>gateX()-132, finalZone=advanced.baseCount-1, foeHP=[];
 const bountyZone=()=>advanced.isDungeon(state.zone)?advanced.bossFor(advanced.stageOf(state.zone)):state.zone;
 // The first 20 levels unlock skills. Mastery continues every four levels.
@@ -61,7 +61,12 @@ const foeMax=()=>Math.max(1,Math.min(3+experience(state)/90,Math.ceil(1+bountyZo
 });
 function resetFoes(){foeHP.splice(0,foeHP.length,...active().foes.map(()=>foeMax()));}
 resetFoes();
-function flash(msg,ms=2200){ui.toast.textContent=msg;toastUntil=performance.now()+ms;}
+function flash(msg,ms=2200){
+ ui.toast.textContent='';
+ // Avoid the OS-dependent silver coin emoji. Use our own gold icon everywhere.
+ const parts=msg.split('🪙');parts.forEach((part,i)=>{if(i){const icon=node('span','','gold-coin');icon.setAttribute('aria-hidden','true');ui.toast.append(icon);}if(part)ui.toast.append(document.createTextNode(part));});
+ toastUntil=performance.now()+ms;
+}
 function chime(freq=520){
  try{sound??=new (window.AudioContext||window.webkitAudioContext)();if(sound.state==='suspended')void sound.resume();const o=sound.createOscillator(),g=sound.createGain(),t=sound.currentTime;o.type='triangle';o.frequency.value=freq;g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.17);o.connect(g);g.connect(sound.destination);o.start(t);o.stop(t+.18);}catch{}
 }
@@ -113,7 +118,7 @@ function hints(){
  if(ui.jump.textContent!==label)ui.jump.textContent=label;
  const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({capsule:'가챠샵 · ↑',claw:'인형뽑기 · ↑',hotpot:'훠궈어때 · 무료 입장 ↑',house:'현관 · ↑',loot:'장비 줍기 · ↑',forest:active().eventHost+' · '+active().eventName+' · ↑',npc:active().npc+' · ↑',gate:advanced.isDungeon(state.zone)?'던전 출구 · ↑':state.zone===finalZone?'첫 마을로 · ↑':'다음 지역 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
 const flightKeys=new Set();
-function resetKeys(){flightKeys.clear();input.left.clear();input.right.clear();jump=false;downHeld=false;clearTimeout(altJumpTimer);}
+function resetKeys(){flightKeys.clear();input.left.clear();input.right.clear();jump=false;downHeld=false;clearTimeout(altJumpTimer);if(typeof mobileDirections!=='undefined')mobileDirections.clear();}
 function travel(i){
  if(!canTravel(state,i))return false; const back=!ui.modal.open&&i===state.zone-1;state.zone=i;groundItems=[];
  Object.assign(px,{x:back?(bossZones.includes(i)?gateX()-12:active().span-175):103,y:GROUND,vy:0,on:true,hurt:0,hp:maxHearts()});
@@ -693,7 +698,7 @@ function showCorrectAnswer(i,code,output,editor,run){
   node('p','내가 출력한 답: '+lastLine+' · 목표 답: '+zones[i].answer),node('p','내가 작성한 전체 코드:'),node('pre',code));
  if(zones[i].solution&&!code.includes(zones[i].solution.trim()))result.append(node('p','문제에서 연습하려던 풀이 예시:'),node('pre',zones[i].solution));
  if(i===58)result.append(node('p','K=5는 검증 정확도 80%, 전부 양품으로 찍으면 75%예요. 실제 불량은 5건인데 모델은 3건만 불량으로 판정했어요.'));
- if(i===59)result.append(node('p','K=15는 검증에서 95%를 맞혔지만 테스트에서는 70%였어요. 실제 불량 7건 중 6건을 놓쳤어요. 정확도만 보고 출고하면 왜 위험한지 니어가 알아냈어요.'));
+ if(i===59)result.append(node('p','K=15는 검증에서 95%, 마지막 시험에서 70%를 맞혔어요. 검증과 테스트 결과는 다를 수 있어요.'));
  const next=action('정답 확인했어요 · Enter로 보상 화면',()=>rewardScreen(i));
  next.dataset.successNext='true';next.setAttribute('aria-keyshortcuts','Enter');
  result.append(next);ui.panel.append(result);next.focus();
@@ -840,8 +845,9 @@ function notebook(i,extra,practice=false){
  const z=extra||zones[i],draft=practiceKey(extra?.id??i,practice);
  show(practice?'다시 풀기 · 복습 전용':extra?advanced.names[z.stage]+' 심화 던전 · 30코인':'코딩 퀘스트 · '+advanced.names[z.chapter]+' · '+z.name,z.title,z.story.split('\n')[0]);
  ui.panel.append(storyRequest(z.story));
+ if(Number.isFinite(Number(z.answer)))ui.panel.append(node('small','답은 숫자만 출력해도 돼요. 정답을 만드는 방법과 변수 이름은 자유예요.','quest-answer-tip'));
  const guide=starterFor(z,extra?.id??i),data=lessonDataFor(z);
- const fixed=node('section','','quest-fixed'),setup=node('pre',data,'quest-setup');
+ const fixed=node('section','','quest-fixed'),setup=lessonDataPanel(z);
  fixed.hidden=!data;
  if(z.chapter>=8&&z.chapter!==9)ui.panel.append(machineLab(z.chapter));
  if(z.chapter===9){
@@ -852,7 +858,7 @@ function notebook(i,extra,practice=false){
    node('p','필요한 도구는 준비돼 있어요. train_test_split, KNeighborsClassifier, accuracy_score를 바로 사용하세요. 훈련과 검증에는 테스트 세트를 섞지 마세요.'));
   ui.panel.append(notes);
  }
- fixed.append(node('strong','미리 준비해 뒀어요. 그대로 써도 돼요.'),setup);
+ fixed.append(node('strong','주어진 데이터 · 이름과 실제 값'),setup);
  const colab=node('details','','colab-setup');colab.append(node('summary','모든 퀘스트 공통 · Colab 환경 준비 코드'),node('pre','%pip install koreanize-matplotlib -q  # 그래프 한글 글꼴\nimport os  # 폴더와 파일\nimport numpy as np  # 숫자 배열\nimport pandas as pd  # 표\nimport matplotlib.pyplot as plt  # 그래프\nimport seaborn as sns  # 통계 그래프\nimport plotly.express as px  # 대화형 그래프\nimport koreanize_matplotlib  # 한글 글꼴'));
  const editor=node('textarea','','quest-editor');editor.wrap='soft';const savedDraft=read(draft);
  const hasDraft=savedDraft?.split('\n').some(line=>line.trim()&&!line.trim().startsWith('#'));
@@ -911,7 +917,7 @@ function notebook(i,extra,practice=false){
   const prelude=[z.setup,compat].filter(Boolean).join('\n');
   const code=prelude?prelude+'\n'+submitted:submitted;errBox.hidden=true;
   let out='',timer;
-  if(!worker)worker=new Worker('./worker.js?v=6.5.1');const id=++token;
+  if(!worker)worker=new Worker('./worker.js?v=6.5.2');const id=++token;
   res.textContent='';label.textContent='Python 준비 중…';
   function finish(s){clearTimeout(timer);if(id===token){label.textContent=s;run.disabled=false;}}
   worker.onerror=()=>{if(id!==token)return;worker.terminate();worker=null;finish('Python을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');};
@@ -926,15 +932,11 @@ function notebook(i,extra,practice=false){
     finish(support?'서두르지 않아도 괜찮아요.':'고친 다음 Ctrl+Enter로 다시 해봐요.');
    }
    if(m.type==='plot'&&typeof m.src==='string'&&/^[A-Za-z0-9+/=]+$/.test(m.src)){const img=node('img');img.alt='코드로 만든 그래프';img.src='data:image/png;base64,'+m.src;res.after(img);img.style.maxWidth='100%';}
-   if(m.type==='done'&&!z.id&&i>=57&&i<=59){
-    const values=out.trim().split(/\r?\n/).at(-1).replace(/^[[(]|[)\]]$/g,'').trim().split(/[,\s]+/);
-    if(values.every(v=>/^\d+(?:\.0+)?%?$/.test(v)))out=values.map(v=>Number(v.replace('%',''))).join(' ');
-   }
    if(!practice&&(m.type==='done'||m.type==='failed'))void recordAttempt(extra?z.id:i,out,started,m.type==='failed');
    if(m.type==='done'){
     if(practice){
      const last=out.trim().split(/\r?\n/).at(-1)?.trim(),expected=String(z.answer).trim();
-     const ok=last!==''&&(last===expected||advanced.validAnswer(last,Number(expected)));
+     const ok=Boolean(last)&&(last===expected||advanced.validAnswer(last,Number(expected)));
      finish(ok?'정답이에요! 복습 성공 · 기존 보상과 정답은 그대로예요.':'다시 시도해 보세요. 마지막 출력값과 문제의 조건을 비교해 봐요.');
      res.textContent=out+'\n'+label.textContent;
      if(ok)chime(620);
@@ -997,52 +999,7 @@ ui.jump.addEventListener('pointerdown',e=>{
 });
 for(const event of ['pointerup','pointercancel','lostpointercapture'])ui.jump.addEventListener(event,e=>flightKeys.delete(e.pointerId));
 ui.jump.addEventListener('click',e=>{if(e.detail===0)jump=true;});
-function releaseDirection(pointerId){
- input.left.delete(pointerId);
- input.right.delete(pointerId);
-}
-for(const button of document.querySelectorAll('[data-hold]')){
- const held=input[button.dataset.hold];
- button.addEventListener('pointerdown',event=>{
-  if(ui.modal.open||event.button!==0||(event.pointerType==='touch'&&'ontouchstart' in window))return;
-  event.preventDefault();
-  releaseDirection(event.pointerId);
-  button.setPointerCapture(event.pointerId);
-  held.add(event.pointerId);
- });
- button.addEventListener('pointermove',event=>{
-  if(!held.has(event.pointerId))return;
-  const rect=button.getBoundingClientRect();
-  if(!event.buttons||event.clientX<rect.left||event.clientX>rect.right||
-     event.clientY<rect.top||event.clientY>rect.bottom)held.delete(event.pointerId);
- });
- button.addEventListener('lostpointercapture',event=>held.delete(event.pointerId));
- button.addEventListener('contextmenu',event=>event.preventDefault());
-}
-for(const event of ['pointerup','pointercancel']){
- window.addEventListener(event,e=>releaseDirection(e.pointerId),true);
-}
-function clearTouchDirections(){
-  for(const held of [input.left,input.right])
-   for(const id of held)if(typeof id==='number'||id==='touch')held.delete(id);
-}
-// Rebuild directional input from fingers still on their original buttons.
-function syncDirectionTouches(event){
- for(const held of [input.left,input.right])held.delete('touch');
- if(ui.modal.open)return;
- for(const finger of event.touches){
-  const button=finger.target.closest?.('[data-hold]');
-  if(!button)continue;
-  const rect=button.getBoundingClientRect();
-  if(finger.clientX>=rect.left&&finger.clientX<=rect.right&&
-     finger.clientY>=rect.top&&finger.clientY<=rect.bottom){
-   input[button.dataset.hold].add('touch');
-  }
- }
-}
-for(const name of ['touchstart','touchmove','touchend','touchcancel']){
- window.addEventListener(name,syncDirectionTouches,{capture:true,passive:true});
-}
+mobileDirections=installDirectionalControls(input,window,document.querySelectorAll('[data-hold]'),()=>ui.modal.open);
 window.addEventListener('pagehide',resetKeys);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)resetKeys();});
 const direction = e=>['ArrowLeft','KeyA'].includes(e.code)?'left':['ArrowRight','KeyD'].includes(e.code)?'right':null;
@@ -1141,7 +1098,8 @@ function render(){
  paintedWorld.draw(ctx,{home:estate.design,owner:estate.winner,w,camera,z:active(),i:state.zone,p:px,t:now,nickname,bubbles:visibleBubbles,npcX:active().guideX??npcX,gateX:gateX(),bossX:bossX(),q:state.qs[state.zone],s:state,enemyX,defeated,foeHP,foeMax:foeMax(),drops,burst,charge,peers,walk:input.left.size>0||input.right.size>0});drawGround();
 }
 function frame(t){
- if(prev&&t-prev>350)clearTouchDirections();
+ if(prev&&t-prev>350)mobileDirections.clear();
+ mobileDirections.expire(t);
  const dt=Math.min(2,(t-(prev||t))/16.666);prev=t;now=t;if(toastUntil&&t>toastUntil){ui.toast.textContent='';toastUntil=0;}
  if(!ui.modal.open)step(dt);render();requestAnimationFrame(frame);
 }

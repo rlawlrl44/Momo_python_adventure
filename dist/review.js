@@ -40,7 +40,7 @@ function storyRequest(story){
  const [, ...steps]=story.split('\n');
  const card=node('div','','story-request');
  if(!steps.length)return card;
- card.append(node('strong','코드로 도와주세요'));
+ card.append(node('strong','구할 것'));
  const list=node(steps.length>1?'ol':'div');
  for(const text of steps)list.append(node(steps.length>1?'li':'p',text));
  card.append(list);
@@ -53,8 +53,7 @@ function reviewEntry(parent,q,label,id,draft,passed,explanation){
   if(el.children.length>1)return;
   if(passed)el.append(action('다시 풀기',()=>notebook(id,q,true),'primary'));
   const example=[q.chapter===9?q.setup:lessonData(q.setup),q.solution].filter(Boolean).join('\n');
-  const original=[lessonDataFor(q),starterFor(q,id)?.template].filter(Boolean).join('\n');
-  el.append(node('p',q.story.split('\n')[0],'story-tale'),storyRequest(q.story),node('strong','문제 코드'),node('pre',original||'# 준비 코드 없이 직접 시작하는 문제예요.'));
+  el.append(node('p',q.story.split('\n')[0],'story-tale'),storyRequest(q.story),node('strong','주어진 데이터'),lessonDataPanel(q),node('strong','문제 코드'),node('pre',starterFor(q,id)?.template||'# 직접 코드를 작성하는 문제예요.'));
   const submitted=read(solutionKey(id)),saved=read(practiceKey(id))??(read(draft+'.mode')==='guide'?null:read(draft));
   el.append(node('strong',submitted?(q.chapter===9&&!q.id&&!read(practiceKey(id))?'이전 KNN 문제에서 통과한 코드':'내가 통과한 코드'):'내가 작성한 코드'));
   if(submitted)el.append(node('pre',visibleSubmission(q,submitted)));
@@ -127,20 +126,29 @@ function practiceKey(id,retry=false){
  return key+'.typing65.'+nickname+(retry?'.retry.':'.draft.')+id;
 }
 function lessonDataFor(q){
- const prepared={
- 'with 문':'lines · 파일에서 읽어 둔 세 줄의 목록',
- 'CSV 수량 합치기':'qty = [3, 5, 2]  # 사과, 배, 귤 수량',
- '저금통에 입금하기':'account.balance = 20  # 시작 잔액\n# account.deposit(금액)으로 입금',
- '메서드 호출':'hero.hp = 6  # 처음 체력\n# hero.heal(회복량)으로 회복',
- '첫 이틀의 매출':'df · day와 sales 두 열이 있는 매출표\n월 10, 화 20, 수 50',
- '검증 다리':'scores · 교차검증에서 받은 점수 배열'
- };
- if(!q.id&&prepared[q.title])return prepared[q.title];
- if(q.chapter!==9||!q.setup?.includes('weld = pd.DataFrame'))return lessonData(q.setup);
- const notes=['weld · 가상 용접 센서 기록 200행, 파이프 50개','PIPE_NO는 파이프 번호, FIN_JGMT는 판정 (0 불량, 1 양품)','sensors = ["DV_R", "DA_R", "AV_R", "AA_R", "PM_R"]'];
- if(q.setup.includes('y = (weld'))notes.push('y · 불량 1, 양품 0');
- if(q.setup.includes('X_train,'))notes.push('X_train, y_train · 훈련 160행','X_val, y_val · 검증 20행','X_test, y_test · 테스트 20행');
- return notes.join('\n');
+ const prepared=typeof questData==='function'?questData(q):null;
+ return prepared??lessonData(q.setup);
+}
+// Keep table and column names readable even on a narrow phone. Only the
+// tabular sample itself scrolls sideways; the reference is never a tiny scroll box.
+function lessonDataPanel(q){
+ const box=node('div','','quest-context');
+ const data=lessonDataFor(q);
+ for(const part of data.split(/\n\n+/).filter(Boolean)){
+  const [header,...lines]=part.split('\n');
+  if(header.startsWith('실제 데이터')||header.startsWith('CSV 열 이름:')&&lines.includes('실제 데이터:')){
+   if(header.startsWith('CSV 열 이름:'))box.append(node('p',header,'data-column-name'));
+   const preview=node('details','','data-preview');
+   preview.open=!header.includes('앞 4행');
+   const table=header.startsWith('CSV 열 이름:')?lines.slice(lines.indexOf('실제 데이터:')+1):lines;
+   preview.append(node('summary',header.startsWith('CSV 열 이름:')?'CSV 데이터 미리보기':header.replace(/:$/,'')),node('pre',table.join('\n'),'data-table-preview'));
+   box.append(preview);continue;
+  }
+  const klass=header.startsWith('데이터프레임 이름:')?'data-frame-name':header.startsWith('열 이름:')?'data-column-name':header.startsWith('  ')?'data-column-definition':header.startsWith('주의:')?'data-note':'data-value-name';
+  box.append(node('p',header.trim(),klass));
+  if(lines.length)box.append(node('p',lines.join('\n'),'data-value'));
+ }
+ return box;
 }
 function visibleSubmission(q,code){
  if(!code)return '';

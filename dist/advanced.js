@@ -229,11 +229,10 @@ function quest(id){
  const result=answer(a,b), changed=op==='*'?result*offset:op==='+'?result+offset:result-offset;
  const [scene,task]=story.split('\n');
  const amount=offset+(/[013678]$/.test(String(offset))?'을':'를');
- const instructions=offset?'마지막에 할 일 · '+(op==='*'?'구한 값에 '+amount+' 곱해요.':op==='+'?'구한 값에 '+amount+' 더해요.':'구한 값에서 '+amount+' 빼요.')+' 그 결과를 출력해요.':'마지막 줄에 답을 출력해요.';
+ const instructions=offset?'마지막에 할 일 · '+(op==='*'?'구한 값에 '+amount+' 곱해요.':op==='+'?'구한 값에 '+amount+' 더해요.':'구한 값에서 '+amount+' 빼요.')+' 숫자 결과만 출력해요.':'답은 숫자만 출력해요.';
  const example=offset?solution.replace(/^(\s*)print\((.*)\)$/gm,(line,indent,expr,pos)=>stage===9&&pos+line.length<solution.length?line:indent+'print(('+expr+') '+op+' '+offset+')'):solution;
- const optional=stage===0&&round===0&&n<2?'\n더 해 보려면 답을 result에 담고 print(f"{result}")로도 출력해 보세요.':'';
  const tale=round?themes[round]+'에서 편지가 왔어요. “'+scene+'”':scene;
- return {id,stage,round,title:round?themes[round]+' · '+title:title,story:tale+'\n'+task+'\n'+instructions,setup:notes,chapter:stage,hints:scaffold(example,hint+optional,task),solution:example,answer:offset?changed:result};
+ return {id,stage,round,title:round?themes[round]+' · '+title:title,story:tale+'\n'+task+'\n'+instructions,setup:notes,chapter:stage,hints:scaffold(example,hint,task),solution:example,answer:offset?changed:result};
 }
 function cleanClaims(input){return Array.isArray(input)?[...new Set(input.filter(id=>typeof id==='string'&&ids.test(id)))]:[];}
 function next(s,stage){

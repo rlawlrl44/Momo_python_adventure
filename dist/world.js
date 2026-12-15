@@ -210,7 +210,7 @@ function checkQuest(s,i,output){
  if(s.qs[i]!==1||count(s,i)!==3)return false;
  const line=String(output).trim().split(/\r?\n/).at(-1)?.trim()||'';
  const expected=String(zones[i].answer).trim();
- if(line!==expected&&!(expected!==''&&Number.isFinite(Number(expected))&&Number.isFinite(Number(line))&&Math.abs(Number(line)-Number(expected))<1e-8))return false;
+ if(!line||line!==expected&&!advancedRules.validAnswer(line,Number(expected)))return false;
  s.qs[i]=2;return true;
 }
 function claim(s,i){if(s.qs[i]!==2||s.rewardClaims.includes(i))return false;s.qs[i]=3;s.rewardClaims.push(i);s.coins+=20;return true;}

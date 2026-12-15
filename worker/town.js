@@ -1,7 +1,9 @@
 const storyAnswers=__ANSWERS__;
 function proofMatches(zone,answer){
  const val=String(answer??'').trim(),expected=String(storyAnswers[zone]).trim();
- return val!==''&&(val===expected||Math.abs(Number(val)-Number(expected))<1e-8);
+ // In-flight answers from the prior release remain valid, without changing previous claims.
+ const previous={2:'안녕, 모모',4:'HELLO, MOMO!',5:'총 12개',57:'160 20 20',58:'80 3 5 75',59:'15 70 1 7'};
+ return val!==''&&(val===expected||val===previous[zone]||advanced.validAnswer(val,Number(expected)));
 }
 async function townInfo(db,user){
  const row=await db.prepare('SELECT f.player,f.design,f.gifted,p.nickname FROM founder f JOIN players p ON p.id=f.player WHERE f.id=1').first();

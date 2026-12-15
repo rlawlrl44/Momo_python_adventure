@@ -4,7 +4,7 @@ function node(tag,text=''){
 }
 const panel=node('section');
 const context={action:(text,click)=>({text,click,dataset:{},classList:{toggle(){}},setAttribute(){}}),node,ui:{panel},show(){},key:'test',nickname:'test',read:()=>null};
-vm.runInNewContext(['weld','curriculum','advanced','world','journey','review'].map(n=>fs.readFileSync('dist/'+n+'.js','utf8')).join('\n')+`
+vm.runInNewContext(['weld','curriculum','advanced','world','journey','quest-data','review'].map(n=>fs.readFileSync('dist/'+n+'.js','utf8')).join('\n')+`
 const state=fresh();state.qs.fill(3);state.legacyReview=oldQuestList.map((q,i)=>({i,title:q.title,story:q.story,answer:q.answer}));
 for(let i=0;i<17;i++)for(let j=0;j<16;j++)for(let n=0;n<10;n++)state.advancedClaims.push('a'+i+'-'+j+'-'+n);
 showReviews();`,context);
@@ -28,7 +28,7 @@ function validateGap(q,id){
   assert.ok(!q.hints.some(x=>x.includes('___')));
   if(Number.isInteger(id)){
    const lines=q.solution.split('\n').length;
-   assert.ok(id%6<3?lines<=2:lines>=2,id);
+   assert.ok(id%6<3?lines<=2:lines>=1,id);
   }
   return;
  }
@@ -55,11 +55,11 @@ const scene={...context,advanced:adv,zones:w.zones,token:0,performance,Event,win
  show(){panel.children=[]},ui:{panel,modal:{open:true}},worker:{postMessage(m){this.sent=m}},
  setTimeout(){},clearTimeout(){},...helpers};
 vm.runInNewContext(source.slice(source.indexOf('function notebook('),source.indexOf('ui.talk.addEventListener',source.indexOf('function notebook('))),scene);
-vm.runInNewContext(fs.readFileSync('dist/review.js','utf8'),scene);
+vm.runInNewContext(fs.readFileSync('dist/quest-data.js','utf8')+'\n'+fs.readFileSync('dist/review.js','utf8'),scene);
 for(let i=0;i<102;i++){
  scene.notebook(i);
  const section=panel.children.find(el=>el.tag==='section'),input=panel.children.find(el=>el.tag==='textarea');
- const data=section.children[1].text;
+ const data=scene.lessonDataFor(w.zones[i]);assert.ok(section.children[1].children.length);
  assert.doesNotMatch(data,/from |import |StringIO|_input/);
  if(i===54)assert.match(data,/DV_R/);
  if(i%6){
@@ -92,8 +92,22 @@ for(const q of w.zones.slice(0,102)){
  assert.ok(scene.length<=125&&steps.length>0);
  assert.ok(!q.story.includes('undefined'));
 }
-assert.match(w.zones[5].story,/총 12개/);
+assert.equal(w.zones[5].answer,'12');assert.doesNotMatch(w.zones[5].story,/총 12개/);
 for(let c=0;c<17;c++)for(let r=0;r<16;r++)for(let i=0;i<10;i++){
  const story=adv.quest('a'+c+'-'+r+'-'+i).story;
  assert.ok(story.split('\n').length>=3&&!story.includes('undefined'));
 }
+
+const dataFor=vm.runInNewContext('questData',context);
+for(const q of w.zones.slice(0,102)){assert.ok(dataFor(q),q.title);assert.ok(q.story.split('\n').length>1)}
+for(let c=0;c<17;c++)for(let r=0;r<16;r++)for(let i=0;i<10;i++)assert.ok(dataFor(adv.quest('a'+c+'-'+r+'-'+i)));
+assert.match(dataFor(w.zones[45]),/데이터프레임 이름: df/);
+assert.match(dataFor(w.zones[45]),/열 이름: team, sales/);
+assert.match(dataFor(w.zones[54]),/FIN_JGMT: 원래 검사 판정/);
+assert.match(dataFor(w.zones[54]),/센서 열 이름 5개를 담은 리스트/);
+assert.match(dataFor(w.zones[58]),/X_train.*160행/);
+for(const [i,output] of [[2,'hello momo'],[5,'12'],[57,'160'],[58,'80'],[59,'70']]){
+ const s=w.fresh();w.accept(s,i);for(let n=0;n<3;n++)w.pick(s,i,n);
+ assert.ok(w.checkQuest(s,i,output),i+' accepts a simple result');
+}
+console.log('All 2,822 data references + single-answer changed lessons verified.');
