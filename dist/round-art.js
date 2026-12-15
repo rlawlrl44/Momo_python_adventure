@@ -922,12 +922,15 @@ function draw(c,o){
   c.restore();
  }
  if(i>0)portal(c,48,389,true,t);
- const isDungeon=z.questType==='advanced',isBoss=bossZones.includes(i),won=s.bossWins?.includes(i),reward=isBoss&&won?'flag':'';
- if(isBoss&&!won){boss(c,gateX,389,s.bossHPs?.[i]||bossMax(i),t,bossMax(i),Math.floor(i/6));tag(c,z.boss,gateX,174);}
- else portal(c,gateX,389,q===3||isDungeon,t,reward);
- const ready=q===3;
- const gateLabel=isDungeon?'던전 출구':isBoss?(won?'완료 깃발':q===3?'보스 공격':'보스 방패'):ready?'열린 포털':'잠긴 포털';
- if(!(gateLabel==='열린 포털'&&o.hideOpenPortalLabel?.has(i)))tag(c,gateLabel,gateX,isBoss&&!won?203:290);
+ const isDungeon=z.questType==='advanced',isBoss=bossZones.includes(i),won=s.bossWins?.includes(i);
+ if(isBoss&&!won){
+  const x=o.bossX??gateX-132;
+  boss(c,x,389,s.bossHPs?.[i]||bossMax(i),t,bossMax(i),Math.floor(i/6));
+  tag(c,z.boss,x,174);tag(c,q===3?'보스 공격':'보스 방패',x,203);
+ }
+ portal(c,gateX,389,true,t);
+ if(isDungeon)tag(c,'던전 출구',gateX,290);
+ else if(!o.hideOpenPortalLabel?.has(i))tag(c,'열린 포털',gateX,290);
  if(z.village&&typeof festivalArt==='function'){c.save();c.translate(z.stops.forest,389);c.scale(.88,.88);festivalArt(c,0,0,z.eventKind,t);c.restore();namePlate(c,z.eventHost,z.stops.forest,310);}
  resident(c,npcX,389,k,t);
  tag(c,z.npc,npcX,302,q===0||q===2);

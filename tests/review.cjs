@@ -63,3 +63,10 @@ for(const i of [0,2,54]){
  assert.ok(scene.worker.sent.code.endsWith(w.zones[i].solution));
 }
 console.log('Intro and KNN controls, free writing and runtime setup verified.');
+const state=w.fresh(),portals={state,ui:{modal:{open:false}},advanced:adv,active:()=>w.zones[state.zone],finalZone:101,travel(i){assert.ok(w.canTravel(state,i));portals.dest=i;}};
+vm.runInNewContext(source.slice(source.indexOf('function interact(target)'),source.indexOf('function notebook(')),portals);
+for(let i=0;i<102;i++)for(let q=0;q<4;q++){
+ state.zone=i;state.qs[i]=q;const before=JSON.stringify(state);
+ portals.interact({type:'gate'});assert.equal(portals.dest,(i+1)%102);assert.equal(JSON.stringify(state),before);
+}
+console.log('408 open portal transitions verified without awarding progress.');

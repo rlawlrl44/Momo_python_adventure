@@ -50,7 +50,7 @@ let camera=0, jump=false, downHeld=false, now=0, toastUntil=0, prev=0, worker=nu
 let defeated=new Set(),drops=[];
 const skills=[{id:'tap',name:'반짝 콩알',level:1,range:100,damage:1,color:'#ffe3a1',cooldown:680},{id:'star',name:'별빛 파동',level:2,range:140,damage:2,color:'#cfa7f4',cooldown:820},{id:'breeze',name:'바람 소용돌이',level:3,range:175,damage:3,color:'#8ee7d6',cooldown:920},{id:'rainbow',name:'무지개 폭발',level:4,range:215,damage:4,color:'#ff9ac2',cooldown:1100},{id:'meteor',name:'데이터 유성우',level:5,range:250,damage:5,color:'#ffc574',cooldown:1250},{id:'storm',name:'시간의 폭풍',level:6,range:285,damage:6,color:'#a8d8ff',cooldown:1450}];
 const input={left:new Set(),right:new Set()};const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
-const npcX=195, gateX=()=>active().span-107, finalZone=advanced.baseCount-1, foeHP=[];
+const npcX=195, gateX=()=>active().span-(bossZones.includes(state.zone)?56:107), bossX=()=>gateX()-132, finalZone=advanced.baseCount-1, foeHP=[];
 const bountyZone=()=>advanced.isDungeon(state.zone)?advanced.bossFor(advanced.stageOf(state.zone)):state.zone;
 // The first 20 levels unlock skills. Mastery continues every four levels.
 const attackPower=(skill,level)=>skill.damage+Math.floor((level-1)/4);
@@ -87,7 +87,7 @@ function status(){
  ui.xp.max=advanced.baseCount;ui.xp.value=xp/90;ui.xp.title='학습 완료 '+xp/90+' / '+advanced.baseCount+' · 누적 '+xp+' XP';ui.health.setAttribute('aria-valuenow',px.hp);ui.health.dataset.danger=String(px.hp===1);
  ui.health.setAttribute('aria-valuetext','하트 '+cap+'개 중 '+px.hp+'개 남음');
  ui.health.querySelectorAll('.heart').forEach((heart,n)=>heart.classList.toggle('empty',n>=px.hp));
- ui.area.textContent=z.name;ui.objective.textContent=advanced.isDungeon(i)?'안내원에게 ↑ · '+(advanced.next(state,advanced.stageOf(i))?'새 심화 문제 풀기':'준비된 문제 모두 완료'):q===0?z.npc+'에게 퀘스트 받기':q===1?(n<3?(z.questType==='climb'?'높은 발판 끝의 보물 찾기':z.item+' '+n+' / 3'):'NPC에게 돌아가 코딩 시작'):q===2?'정답 확인 후 보상 받기':bossZones.includes(i)?(state.bossWins.includes(i)?'보스 처치! 깃발 앞에서 ↑':z.boss+' · 남은 HP '+state.bossHPs[i]):'오른쪽 포털 앞에서 ↑로 이동';
+ ui.area.textContent=z.name;ui.objective.textContent=advanced.isDungeon(i)?'안내원에게 ↑ · '+(advanced.next(state,advanced.stageOf(i))?'새 심화 문제 풀기':'준비된 문제 모두 완료'):q===0?z.npc+'에게 퀘스트 받기':q===1?(n<3?(z.questType==='climb'?'높은 발판 끝의 보물 찾기':z.item+' '+n+' / 3'):'NPC에게 돌아가 코딩 시작'):q===2?'정답 확인 후 보상 받기':bossZones.includes(i)?(state.bossWins.includes(i)?'보스 처치! 오른쪽 포털로 이동':z.boss+' · 남은 HP '+state.bossHPs[i]):'오른쪽 포털 앞에서 ↑로 이동';
 }
 function screenWidth(){return matchMedia('(max-width:680px)').matches?650:960;}
 function portalMarker(x,type){
@@ -111,12 +111,12 @@ function nearby(){
 function hints(){
  const label=state.equipped.mount==='dragon'?'비행':'점프';
  if(ui.jump.textContent!==label)ui.jump.textContent=label;
- const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({capsule:'가챠샵 · ↑',claw:'인형뽑기 · ↑',hotpot:'훠궈어때 · 무료 입장 ↑',house:'현관 · ↑',loot:'장비 줍기 · ↑',forest:active().eventHost+' · '+active().eventName+' · ↑',npc:active().npc+' · ↑',gate:advanced.isDungeon(state.zone)?'던전 출구 · ↑':bossZones.includes(state.zone)?(state.bossWins.includes(state.zone)?'보스 깃발 · ↑':'보스 · 방패를 풀고 공격'):'포털 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
+ const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({capsule:'가챠샵 · ↑',claw:'인형뽑기 · ↑',hotpot:'훠궈어때 · 무료 입장 ↑',house:'현관 · ↑',loot:'장비 줍기 · ↑',forest:active().eventHost+' · '+active().eventName+' · ↑',npc:active().npc+' · ↑',gate:advanced.isDungeon(state.zone)?'던전 출구 · ↑':state.zone===finalZone?'첫 마을로 · ↑':'다음 지역 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
 const flightKeys=new Set();
 function resetKeys(){flightKeys.clear();input.left.clear();input.right.clear();jump=false;downHeld=false;clearTimeout(altJumpTimer);}
 function travel(i){
  if(!canTravel(state,i))return false; const back=!ui.modal.open&&i===state.zone-1;state.zone=i;groundItems=[];
- Object.assign(px,{x:back?active().span-175:103,y:GROUND,vy:0,on:true,hurt:0,hp:maxHearts()});
+ Object.assign(px,{x:back?(bossZones.includes(i)?gateX()-12:active().span-175):103,y:GROUND,vy:0,on:true,hurt:0,hp:maxHearts()});
  defeated=new Set();drops=[];burst=null;resetFoes();lastRoomMessageId=0;if(chatMode!=='friend')ui['chat-messages'].replaceChildren();
  peers=[];bubbles.clear();bubbleSeen.clear();roomSince=Date.now()-6000;void refreshWorld();
  camera=clamp(px.x-screenWidth()*.35,0,active().span-screenWidth());commit();hide();status();flash(active().name);chime(355);return true;
@@ -720,7 +720,7 @@ function attack(skillId){
   foeHP[index]=Math.max(0,foeHP[index]-damage);if(foeHP[index]>0)return;
   defeated.add(index);if(active().questType==='hunt')advanceTask(state.zone,[0,1,2].find(j=>!(state.bags[state.zone]&(1<<j))));drops.push({foe:index,x:enemyX(foe,now),value:2+Math.floor(bountyZone()/3)+advanced.bonusCoin(state.zone,index)});hits++;void maybeDrop(index);
  });
- if(bossZones.includes(state.zone)&&state.qs[state.zone]===3&&!state.bossWins.includes(state.zone)&&Math.abs(px.x-gateX())<skill.range+35&&Math.abs(px.y-GROUND)<100){
+ if(bossZones.includes(state.zone)&&state.qs[state.zone]===3&&!state.bossWins.includes(state.zone)&&Math.abs(px.x-bossX())<skill.range+35&&Math.abs(px.y-GROUND)<100){
   const i=state.zone;state.bossHPs[i]=Math.max(0,state.bossHPs[i]-Math.max(damage,Math.ceil(bossMax(i)/16)));
   if(state.bossHPs[i]===0){state.bossWins.push(i);state.bossDefeated=state.bossWins.includes(finalZone);state.coins+=20+i*2;flash(active().boss+' 처치! '+active().honor+' · '+advanced.names[Math.floor(i/6)]+' 심화 던전 개방!',3500);}
   else flash(active().boss+' 남은 HP '+state.bossHPs[i],1800);
@@ -812,13 +812,8 @@ function interact(target){
  if(advanced.isDungeon(i)){const stage=advanced.stageOf(i);if(p.type==='npc')advancedBoard(stage);else if(p.type==='back'||p.type==='gate')travel(advanced.bossFor(stage));return;}
  if(p.type==='back'){travel(i-1);return;}
  if(p.type==='gate'){
-  if(q!==3){flash('이 지역의 퀘스트를 먼저 완료해요.');return;}
-  if(bossZones.includes(i)&&!state.bossWins.includes(i)){flash('코드로 방패를 풀고 스킬로 보스의 HP를 줄여 주세요.',2500);return;}
-  if(bossZones.includes(i)){bossChoices(i);return;}
-   if(i<finalZone){travel(i+1);return;}
-  if(!state.finale){state.finale=true;commit();status();chime(880);}
-  show('최종 보스 완료','원정대 깃발을 올렸어!', '이 단원의 보스를 물리쳤어요. 지도와 Q 복습창에서 언제든 다시 둘러볼 수 있어요.');
-  ui.panel.append(action('계속 탐험하기',hide));return;
+  travel(i===finalZone?0:i+1);
+  return;
  }
  if(q===0){
   show('새 퀘스트 · '+advanced.names[z.chapter]+' · 90 XP',z.npc,z.desc);
@@ -898,7 +893,7 @@ function notebook(i,extra,practice=false){
   const prelude=[z.setup,compat].filter(Boolean).join('\n');
   const code=prelude?prelude+'\n'+submitted:submitted;errBox.hidden=true;
   let out='',timer;
-  if(!worker)worker=new Worker('./worker.js?v=6.4.1');const id=++token;
+  if(!worker)worker=new Worker('./worker.js?v=6.4.2');const id=++token;
   res.textContent='';label.textContent='Python 준비 중…';
   function finish(s){clearTimeout(timer);if(id===token){label.textContent=s;run.disabled=false;}}
   worker.onerror=()=>{if(id!==token)return;worker.terminate();worker=null;finish('Python을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');};
@@ -1121,7 +1116,7 @@ function render(){
  ctx.setTransform(cv.width/w,0,0,cv.height/460,0,0);
  ctx.imageSmoothingEnabled=true;
  const visibleBubbles={};for(const [name,bubble] of bubbles){if(bubble.until>now)visibleBubbles[name]=bubble.text;else bubbles.delete(name);}
- paintedWorld.draw(ctx,{home:estate.design,owner:estate.winner,w,camera,z:active(),i:state.zone,p:px,t:now,nickname,bubbles:visibleBubbles,npcX:active().guideX??npcX,gateX:gateX(),q:state.qs[state.zone],s:state,enemyX,defeated,foeHP,foeMax:foeMax(),drops,burst,charge,hideOpenPortalLabel,peers,walk:input.left.size>0||input.right.size>0});drawGround();
+ paintedWorld.draw(ctx,{home:estate.design,owner:estate.winner,w,camera,z:active(),i:state.zone,p:px,t:now,nickname,bubbles:visibleBubbles,npcX:active().guideX??npcX,gateX:gateX(),bossX:bossX(),q:state.qs[state.zone],s:state,enemyX,defeated,foeHP,foeMax:foeMax(),drops,burst,charge,hideOpenPortalLabel,peers,walk:input.left.size>0||input.right.size>0});drawGround();
 }
 function frame(t){
  if(prev&&t-prev>350)clearTouchDirections();
