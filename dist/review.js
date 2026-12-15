@@ -36,6 +36,16 @@ const syntaxNotes=[
  [/\bwith open/,'with open으로 파일을 열면 들여쓰기 구간이 끝날 때 자동으로 닫혀요.']
 ];
 function solutionKey(id){return key+'.passed.'+nickname+'.'+id;}
+function storyRequest(story){
+ const [, ...steps]=story.split('\n');
+ const card=node('div','','story-request');
+ if(!steps.length)return card;
+ card.append(node('strong','코드로 도와주세요'));
+ const list=node(steps.length>1?'ol':'div');
+ for(const text of steps)list.append(node(steps.length>1?'li':'p',text));
+ card.append(list);
+ return card;
+}
 function reviewEntry(parent,q,label,id,draft,passed,explanation){
  const el=node('details','','journal-entry');
  el.append(node('summary',label+' · '+q.title));parent.append(el);
@@ -44,7 +54,7 @@ function reviewEntry(parent,q,label,id,draft,passed,explanation){
   if(passed)el.append(action('다시 풀기',()=>notebook(id,q,true),'primary'));
   const example=[q.chapter===9?q.setup:lessonData(q.setup),q.solution].filter(Boolean).join('\n');
   const original=[lessonDataFor(q),starterFor(q,id)?.template].filter(Boolean).join('\n');
-  el.append(node('p',q.story),node('strong','문제 코드'),node('pre',original||'# 준비 코드 없이 직접 시작하는 문제예요.'));
+  el.append(node('p',q.story.split('\n')[0],'story-tale'),storyRequest(q.story),node('strong','문제 코드'),node('pre',original||'# 준비 코드 없이 직접 시작하는 문제예요.'));
   const submitted=read(solutionKey(id)),saved=read(practiceKey(id))??(read(draft+'.mode')==='guide'?null:read(draft));
   el.append(node('strong',submitted?(q.chapter===9&&!q.id&&!read(practiceKey(id))?'이전 KNN 문제에서 통과한 코드':'내가 통과한 코드'):'내가 작성한 코드'));
   if(submitted)el.append(node('pre',visibleSubmission(q,submitted)));

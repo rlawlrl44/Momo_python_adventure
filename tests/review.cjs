@@ -86,3 +86,14 @@ for(let i=0;i<102;i++)for(let q=0;q<4;q++){
  portals.interact({type:'gate'});assert.equal(portals.dest,(i+1)%102);assert.equal(JSON.stringify(state),before);
 }
 console.log('408 open portal transitions verified without awarding progress.');
+for(const q of w.zones.slice(0,102)){
+ const [scene,...steps]=q.story.split('\n');
+ assert.equal(q.desc,scene);
+ assert.ok(scene.length<=125&&steps.length>0);
+ assert.ok(!q.story.includes('undefined'));
+}
+assert.match(w.zones[5].story,/총 12개/);
+for(let c=0;c<17;c++)for(let r=0;r<16;r++)for(let i=0;i<10;i++){
+ const story=adv.quest('a'+c+'-'+r+'-'+i).story;
+ assert.ok(story.split('\n').length>=3&&!story.includes('undefined'));
+}

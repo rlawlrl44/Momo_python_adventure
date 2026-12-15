@@ -819,6 +819,7 @@ function interact(target){
  }
  if(q===0){
   show('새 퀘스트 · '+advanced.names[z.chapter]+' · 90 XP',z.npc,z.desc);
+  ui.panel.append(node('p','먼저 해 볼 모험 · '+z.mission,'story-challenge'));
   const receive=action('퀘스트 받기 · Enter',()=>{if(accept(state,i)){if(z.questType==='hunt'){defeated.clear();resetFoes();}commit();status();chime(438);}hide();flash(z.title+' · 퀘스트 시작');});
   receive.dataset.questAccept='true';
   receive.setAttribute('aria-keyshortcuts','Enter');
@@ -829,7 +830,7 @@ function interact(target){
   return;
  }
  if(q===1&&count(state,i)===3){notebook(i);return;}
- if(q===1){show('진행 중',z.npc,z.questType==='climb'?'높은 발판 끝의 보물을 찾아 줘. ↓를 누른 채 Alt를 누르면 발판을 내려가요.':z.desc+' '+count(state,i)+' / 3');ui.panel.append(action('바로 코딩하기',()=>{state.bags[i]=7;commit();status();notebook(i);}));return;}
+ if(q===1){show('진행 중',z.npc,z.questType==='climb'?'높은 발판 끝의 보물을 찾아 줘. ↓를 누른 채 Alt를 누르면 발판을 내려가요.':z.mission+' '+count(state,i)+' / 3');ui.panel.append(action('바로 코딩하기',()=>{state.bags[i]=7;commit();status();notebook(i);}));return;}
  if(q===2){reopenCorrectAnswer(i);return;}
  show('완료한 퀘스트',z.npc,z.finish);
 }
@@ -837,7 +838,8 @@ function notebook(i,extra,practice=false){
  ++token;
  const started=performance.now();
  const z=extra||zones[i],draft=practiceKey(extra?.id??i,practice);
- show(practice?'다시 풀기 · 복습 전용':extra?advanced.names[z.stage]+' 심화 던전 · 30코인':'코딩 퀘스트 · '+advanced.names[z.chapter]+' · '+z.name,z.title,z.chapterStory?z.npc+' · '+z.chapterStory+'\n'+z.story:z.story);
+ show(practice?'다시 풀기 · 복습 전용':extra?advanced.names[z.stage]+' 심화 던전 · 30코인':'코딩 퀘스트 · '+advanced.names[z.chapter]+' · '+z.name,z.title,z.story.split('\n')[0]);
+ ui.panel.append(storyRequest(z.story));
  const guide=starterFor(z,extra?.id??i),data=lessonDataFor(z);
  const fixed=node('section','','quest-fixed'),setup=node('pre',data,'quest-setup');
  fixed.hidden=!data;
@@ -850,7 +852,7 @@ function notebook(i,extra,practice=false){
    node('p','필요한 도구는 준비돼 있어요. train_test_split, KNeighborsClassifier, accuracy_score를 바로 사용하세요. 훈련과 검증에는 테스트 세트를 섞지 마세요.'));
   ui.panel.append(notes);
  }
- fixed.append(node('strong','준비된 값 · 다시 쓰지 않아도 돼요'),setup);
+ fixed.append(node('strong','미리 준비해 뒀어요. 그대로 써도 돼요.'),setup);
  const colab=node('details','','colab-setup');colab.append(node('summary','모든 퀘스트 공통 · Colab 환경 준비 코드'),node('pre','%pip install koreanize-matplotlib -q  # 그래프 한글 글꼴\nimport os  # 폴더와 파일\nimport numpy as np  # 숫자 배열\nimport pandas as pd  # 표\nimport matplotlib.pyplot as plt  # 그래프\nimport seaborn as sns  # 통계 그래프\nimport plotly.express as px  # 대화형 그래프\nimport koreanize_matplotlib  # 한글 글꼴'));
  const editor=node('textarea','','quest-editor');editor.wrap='soft';const savedDraft=read(draft);
  const hasDraft=savedDraft?.split('\n').some(line=>line.trim()&&!line.trim().startsWith('#'));
@@ -909,7 +911,7 @@ function notebook(i,extra,practice=false){
   const prelude=[z.setup,compat].filter(Boolean).join('\n');
   const code=prelude?prelude+'\n'+submitted:submitted;errBox.hidden=true;
   let out='',timer;
-  if(!worker)worker=new Worker('./worker.js?v=6.5.0');const id=++token;
+  if(!worker)worker=new Worker('./worker.js?v=6.5.1');const id=++token;
   res.textContent='';label.textContent='Python 준비 중…';
   function finish(s){clearTimeout(timer);if(id===token){label.textContent=s;run.disabled=false;}}
   worker.onerror=()=>{if(id!==token)return;worker.terminate();worker=null;finish('Python을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');};

@@ -256,3 +256,10 @@ dialog:has(.quest-editor){overflow-x:hidden}
 .gap-helper + textarea.quest-editor{margin-bottom:.75rem}
 #panel .quest-fixed[hidden]{display:none}
 #panel .quest-hint pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;font-size:.92rem;line-height:1.55}
+#panel .story-request,#panel .story-challenge{box-sizing:border-box;max-width:100%;margin:.75rem 0;padding:.8rem 1rem;background:#fff3d6;border:1px solid #e6cb90;border-radius:16px;color:#554229;text-align:left;line-height:1.65;word-break:keep-all;overflow-wrap:anywhere}
+#panel .story-request:empty{display:none}
+#panel .story-request strong{color:#79502b;font-size:.94rem}
+#panel .story-request :is(p,ol,div,li){color:inherit;line-height:inherit;margin:.2rem 0 0}
+#panel .story-request ol{padding-left:1.5rem}
+#panel .story-request li::marker{color:#865321;font-weight:700}
+#panel .story-tale,#panel:has(.story-request)>h2+p{line-height:1.75;word-break:keep-all;overflow-wrap:anywhere;text-align:left}
