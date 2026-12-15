@@ -25,7 +25,7 @@ function books(page=zones[state.zone].chapter,back){
  const c=curriculumChapters[page];ui.panel.append(node('h3',c.name+' · '+routes[page][7]));
  c.tasks.forEach(([title,story,setup,answer,solution,hint],j)=>{
   const d=node('details','','lesson');d.open=j===0;
-  d.append(node('summary',title),node('p',bookNotes[page][j]),node('strong','따라 해 보기'),node('p',story),node('pre',[lessonData(setup),solution].filter(Boolean).join('\n')),node('b','결과  '+answer),node('p',hint));ui.panel.append(d);
+  d.append(node('summary',title),node('p',bookNotes[page][j]),node('strong','따라 해 보기'),node('p',story),node('pre',[page===9?setup:lessonData(setup),solution].filter(Boolean).join('\n')),node('b','결과  '+answer),node('p',hint));ui.panel.append(d);
  });
 }
 const mountSpeed={horse:20,deer:30,fox:40,dragon:50};

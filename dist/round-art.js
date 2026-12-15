@@ -930,7 +930,7 @@ function draw(c,o){
  }
  portal(c,gateX,389,true,t);
  if(isDungeon)tag(c,'던전 출구',gateX,290);
- else if(!o.hideOpenPortalLabel?.has(i))tag(c,'열린 포털',gateX,290);
+
  if(z.village&&typeof festivalArt==='function'){c.save();c.translate(z.stops.forest,389);c.scale(.88,.88);festivalArt(c,0,0,z.eventKind,t);c.restore();namePlate(c,z.eventHost,z.stops.forest,310);}
  resident(c,npcX,389,k,t);
  tag(c,z.npc,npcX,302,q===0||q===2);

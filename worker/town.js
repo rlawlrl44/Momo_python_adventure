@@ -62,7 +62,7 @@ async function eventApi(db,user,input){
  if(!Number.isInteger(game)||game<0||game>7)return bad('이벤트를 확인하세요.');
  const time=now();
  if(op==='start'){
-  if(game&&!stateOf(user).bossWins.includes(game*6-1))return bad('마을을 먼저 열어 주세요.',403);
+
   const id=crypto.randomUUID();
   const key='run:'+await digest(typeof input.actionId==='string'?input.actionId:id);
   const start=db.prepare('INSERT OR REPLACE INTO event_runs SELECT ?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM momo_events WHERE actor=? AND dedup=?)').bind(user.id,game,id,time,user.actor,key);

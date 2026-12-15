@@ -255,3 +255,4 @@ dialog:has(.quest-editor){overflow-x:hidden}
 .gap-helper span{line-height:1.5;color:#365e49}
 .gap-helper + textarea.quest-editor{margin-bottom:.75rem}
 #panel .quest-fixed[hidden]{display:none}
+#panel .quest-hint pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%;font-size:.92rem;line-height:1.55}

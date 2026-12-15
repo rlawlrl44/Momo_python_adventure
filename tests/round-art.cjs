@@ -17,7 +17,7 @@ for(const expression of ['smile','wink','surprise','grin','sleepy'])for(const po
 const completed=fresh();completed.qs[0]=3;completed.bags[0]=7;
 const view={i:0,z:zones[0],s:completed,p:{x:200,y:389,face:1,vy:0,hurt:0,on:true},q:3,t:9e5,w:960,camera:0,npcX:195,gateX:zones[0].span-107,enemyX:e=>e[0],walk:false};
 captured.length=0;paint(context,{...view,hideOpenPortalLabel:new Set([0])});assert.equal(captured.includes('열린 포털'),false);
-captured.length=0;paint(context,{...view,hideOpenPortalLabel:new Set()});assert.equal(captured.includes('열린 포털'),true);
+captured.length=0;paint(context,{...view,hideOpenPortalLabel:new Set()});assert.equal(captured.includes('열린 포털'),false);
 captured.length=0;
 paint(context,{...view,nickname:'모모',bubbles:{모모:'같이 풀어보자!',루루:'안녕!'},peers:[{nickname:'루루',x:270,animal:'cat',equipped:{charm:'fruit-mochi'}}]});
 assert.ok(captured.includes('모모')&&captured.includes('루루'));
@@ -186,7 +186,7 @@ assert.equal(new Set(zones.map(z=>JSON.stringify(z.platforms))).size,zones.lengt
 for(const z of zones)for(const dt of [1,2])verifyRoute(z,dt);
 console.log('All 119 maps have distinct routes reachable on foot at both simulation steps.');
 const hitCode=gameSource.slice(gameSource.indexOf('function mapTarget('),gameSource.indexOf("cv.addEventListener('pointermove'"));
-const place=vm.runInNewContext(readFileSync('dist/curriculum.js','utf8')+';placeRestaurant');
+const place=vm.runInNewContext(readFileSync('dist/weld.js','utf8')+readFileSync('dist/curriculum.js','utf8')+';placeRestaurant');
 for(const z of towns){
  const zone=z.chapter*6;
  for(const home of [null,{zone,x:465},{zone,x:510},{zone,x:555},{zone,x:1450},{zone,x:810},{zone,x:1365}]){

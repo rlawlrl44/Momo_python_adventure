@@ -42,11 +42,11 @@ function reviewEntry(parent,q,label,id,draft,passed,explanation){
  function fill(){
   if(el.children.length>1)return;
   if(passed)el.append(action('다시 풀기',()=>notebook(id,q,true),'primary'));
-  const example=[lessonData(q.setup),q.solution].filter(Boolean).join('\n');
-  const original=[lessonData(q.setup),starterFor(q,id)?.template||q.code].filter(Boolean).join('\n');
+  const example=[q.chapter===9?q.setup:lessonData(q.setup),q.solution].filter(Boolean).join('\n');
+  const original=[lessonDataFor(q),starterFor(q,id)?.template].filter(Boolean).join('\n');
   el.append(node('p',q.story),node('strong','문제 코드'),node('pre',original||'# 준비 코드 없이 직접 시작하는 문제예요.'));
-  const submitted=read(solutionKey(id)),saved=read(draft);
-  el.append(node('strong',submitted?'내가 통과한 코드':'내가 작성한 코드'));
+  const submitted=read(solutionKey(id)),saved=read(practiceKey(id))??(read(draft+'.mode')==='guide'?null:read(draft));
+  el.append(node('strong',submitted?(q.chapter===9&&!q.id&&!read(practiceKey(id))?'이전 KNN 문제에서 통과한 코드':'내가 통과한 코드'):'내가 작성한 코드'));
   if(submitted)el.append(node('pre',visibleSubmission(q,submitted)));
   else if(saved){el.append(node('small','이 브라우저에 마지막으로 저장한 코드'),node('pre',saved));}
   else el.append(node('p','이 브라우저에 남아 있는 작성 코드가 없어요.'));
@@ -102,45 +102,35 @@ function showReviews(focusId){
  filter.oninput=update;ui.panel.append(tabs,filter,total,empty,list);if(Number.isInteger(focusId))filter.value=zones[focusId].title;update();if(Number.isInteger(focusId)){const match=entries.find(([el])=>!el.hidden);if(match)match[0].open=true;}
 }
 
-// One concept per gap. The completed program still runs through the usual Python grader.
-const lessonGaps=[
- ['+ -','> <','name coins','2 1 3','upper lower','+ - *'],
- ['append remove','sorted reversed','- +','values keys','| &','set list'],
- ['>= <=','range len','break continue','continue break','% /','len max'],
- ['return yield','20 10','max min','zip enumerate','filter map','% /'],
- ['pi e','sqrt ceil','median mean','randint choice','days seconds','ceil floor'],
- ['write read','readlines read','DictReader reader','ValueError KeyError','price qty','continue break'],
- ['start box','heal hp','deposit withdraw','len sum','head tail','add remove'],
- ['sum mean','median max','mean sum','groupby sort_values','fillna dropna','mean sum'],
- ['0 1','drop head','median max','train test','mean_ scale_','transform fit_transform'],
- ['3 1','kneighbors predict','predict score','1 3','score predict','max min'],
- ['predict fit','coef_ intercept_','intercept_ coef_','1 0','- +','predict fit'],
- ['predict predict_proba','1 0','100 10','0 1','> <','score predict'],
- ['predict fit','threshold feature','get_n_leaves get_depth','get_depth get_n_leaves','1 2','min max'],
- ['estimators_ classes_','7 3','predict fit','predict_proba predict','argmax argmin','sum max'],
- ['set list','min max','== !=','inertia_ labels_','- +','min max'],
- ['accuracy_score recall_score','precision_score recall_score','recall_score precision_score','f1_score accuracy_score','1,0 0,1','- +'],
- ['len sum','3 2','ParameterGrid GridSearchCV','* +','best_params_ cv_results_','+ -']
-];
+// Only the first lesson of each chapter offers a choice.
+const firstGaps=['+ -','append remove','>= <=','return yield','pi e','write read','start box','sum mean','0 1','head sum','predict fit','predict predict_proba','predict fit','estimators_ classes_','set list','accuracy_score recall_score','len sum'];
 function starterFor(q,id){
- const src=q.solution||'';
- if(!src)return null;
- const main=Number.isInteger(id)&&id>=0&&id<102;
- const candidates=main?[lessonGaps[Math.floor(id/6)][id%6]]:[
- 'predict_proba predict','predict fit','kneighbors predict','fit transform','mean sum','median max','len sum','sum len','max min','min max','abs round','set list','round int','int str','range len','sorted reversed','ceil floor','floor ceil','% /','* +','+ -','- +','print input'];
- for(const row of candidates){
-  const options=row.split(' '),answer=options[0];
-  let at=src.lastIndexOf(answer);
-  if(!main){
-   const matches=[...src.matchAll(/[a-zA-Z_]\w*|[-+*%]/g)].filter(m=>m[0]===answer);
-   at=matches.at(-1)?.index??-1;
-  }
-  if(at<0)continue;
-  const template=src.slice(0,at)+(src[at-1]==='_'?' ':'')+'___'+src.slice(at+answer.length);
-  const shift=(main?id+1:String(id).split('').reduce((n,x)=>n+x.charCodeAt(0),0))%options.length;
-  return {answer,template,options:options.slice(shift).concat(options.slice(0,shift))};
- }
- return null;
+ if(!Number.isInteger(id)||id<0||id>=102||id%6||q.id)return null;
+ const options=firstGaps[id/6].split(' '),answer=options[0];
+ const at=q.solution.lastIndexOf(answer);
+ if(at<0)return null;
+ const template=q.solution.slice(0,at)+'___'+q.solution.slice(at+answer.length);
+ if(id%12===0)options.reverse();
+ return {answer,template,options};
+}
+function practiceKey(id,retry=false){
+ return key+'.typing65.'+nickname+(retry?'.retry.':'.draft.')+id;
+}
+function lessonDataFor(q){
+ const prepared={
+ 'with 문':'lines · 파일에서 읽어 둔 세 줄의 목록',
+ 'CSV 수량 합치기':'qty = [3, 5, 2]  # 사과, 배, 귤 수량',
+ '저금통에 입금하기':'account.balance = 20  # 시작 잔액\n# account.deposit(금액)으로 입금',
+ '메서드 호출':'hero.hp = 6  # 처음 체력\n# hero.heal(회복량)으로 회복',
+ '첫 이틀의 매출':'df · day와 sales 두 열이 있는 매출표\n월 10, 화 20, 수 50',
+ '검증 다리':'scores · 교차검증에서 받은 점수 배열'
+ };
+ if(!q.id&&prepared[q.title])return prepared[q.title];
+ if(q.chapter!==9||!q.setup?.includes('weld = pd.DataFrame'))return lessonData(q.setup);
+ const notes=['weld · 가상 용접 센서 기록 200행, 파이프 50개','PIPE_NO는 파이프 번호, FIN_JGMT는 판정 (0 불량, 1 양품)','sensors = ["DV_R", "DA_R", "AV_R", "AA_R", "PM_R"]'];
+ if(q.setup.includes('y = (weld'))notes.push('y · 불량 1, 양품 0');
+ if(q.setup.includes('X_train,'))notes.push('X_train, y_train · 훈련 160행','X_val, y_val · 검증 20행','X_test, y_test · 테스트 20행');
+ return notes.join('\n');
 }
 function visibleSubmission(q,code){
  if(!code)return '';

@@ -36,8 +36,12 @@ async function run(){
  const again=await call('/api/reward','POST',{zone:0,progress},owner);assert.equal(again.data.claimed,false);assert.equal(again.data.progress.coins,20);
  const stale=await call('/api/progress','PUT',{progress},owner);assert.equal(stale.data.progress.qs[0],3);assert.equal(stale.data.progress.coins,20);
  const beginner=(await call('/api/profile','POST',{nickname:'이웃테스트'},'knn-user')).data.progress;
+ for(let g=0;g<8;g++){
+  const play=await call('/api/event','POST',{op:'start',game:g,actionId:'level-one-'+g},'knn-user');
+  assert.ok(play.data.token,'level 1 event '+g);
+ }
  beginner.zone=54;beginner.qs[54]=2;beginner.bags[54]=7;
- const knnReward={zone:54,progress:beginner,answer:'3'};
+ const knnReward={zone:54,progress:beginner,answer:'5'};
  const firstK=await call('/api/reward','POST',knnReward,'knn-user');
  assert.equal(firstK.data.claimed,true);assert.equal(firstK.data.progress.qs[0],0);
  assert.equal(firstK.data.progress.qs[54],3);assert.equal(firstK.data.progress.coins,20);

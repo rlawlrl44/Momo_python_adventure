@@ -104,7 +104,7 @@ const levels=[
  ]
 ];
 const prep='from sklearn.model_selection import train_test_split\nfrom sklearn.preprocessing import StandardScaler, MinMaxScaler\nX = np.arange(@a * 4).reshape(-1,1)\nv = [[0],[@b * 2]]';
-const neighbors='from sklearn.neighbors import KNeighborsClassifier, KNeighborsRegressor\nX = [[0],[2],[5],[9],[12]]\ny = [0,0,1,1,1]\nm = KNeighborsClassifier(n_neighbors=3).fit(X,y)\npoint = [[@a + 12]]\nprice = [0,2,5,@b,@b+3]';
+const {weldSource,weldSplit}=typeof module!=='undefined'?require('./weld.js'):weldLab;
 function batch(source,rows){return rows.map(([title,story,hint,expr,answer])=>[title,source,story,hint,'print('+expr+')',answer]);}
 levels.push(batch(prep,[
  ['훈련 창고','X에서 25%를 시험용으로 떼어 내고 훈련 행 수를 출력해.','분할 결과의 첫 배열을 사용해.','len(train_test_split(X,test_size=.25)[0])',a=>3*a],
@@ -117,18 +117,18 @@ levels.push(batch(prep,[
  ['폭 재기','v에서 최댓값과 최솟값의 차이를 출력해.','data_range_를 봐.','MinMaxScaler().fit(v).data_range_[0]',(a,b)=>2*b],
  ['원래 크기','v로 0~1 변환을 학습해. 변환값 0.5의 원래 값을 출력해.','inverse_transform을 써.','MinMaxScaler().fit(v).inverse_transform([[.5]])[0,0]',(a,b)=>b],
  ['표본 확인','X로 표준화를 학습한 뒤 학습한 행 수를 출력해.','n_samples_seen_을 봐.','StandardScaler().fit(X).n_samples_seen_',a=>4*a]
-]),batch(neighbors,[
- ['제일 가까운 이웃','point에서 가장 가까운 이웃까지 거리를 출력해.','kneighbors 결과의 첫 배열이 거리야.','m.kneighbors(point)[0][0,0]',a=>a],
- ['두 번째 집','point에서 두 번째로 가까운 집까지 거리를 출력해.','거리 배열의 1번 열을 읽어.','m.kneighbors(point)[0][0,1]',a=>a+3],
- ['거리 합산','point의 가까운 이웃 셋까지 거리 합을 출력해.','거리 배열을 더해.','m.kneighbors(point)[0].sum()',a=>3*a+10],
- ['모든 집','point에서 가장 먼 집까지 거리를 출력해.','이웃 수를 5로 지정해.','m.kneighbors(point,n_neighbors=5)[0].max()',a=>a+12],
- ['새 손님','point와 같은 위치에 온 손님 수가 point의 좌표와 같아. 분류가 1이면 손님 수를, 아니면 0을 출력해.','예측값에 좌표를 곱해.','m.predict(point)[0]*point[0][0]',a=>a+12],
- ['여우 표','point에서 이웃 3명의 1번 클래스 확률을 백분율로 구하고 좌표를 더해 출력해.','predict_proba의 두 번째 열이야.','m.predict_proba(point)[0,1]*100+point[0][0]',a=>100+a+12],
- ['이웃의 가격','X와 price로 회귀 모델을 학습해 point의 K=1 예상 가격을 출력해.','KNeighborsRegressor를 써.','KNeighborsRegressor(1).fit(X,price).predict(point)[0]',(a,b)=>b+3],
- ['두 이웃의 평균','X와 price를 써서 point의 K=2 회귀 예측값을 출력해.','가까운 두 가격의 평균이야.','KNeighborsRegressor(2).fit(X,price).predict(point)[0]',(a,b)=>b+1.5],
- ['세 집의 합','point에서 가장 가까운 세 집의 가격 합계를 출력해.','kneighbors의 두 번째 배열로 price를 조회해.','sum(price[i] for i in m.kneighbors(point)[1][0])',(a,b)=>2*b+8],
- ['마을 평균','다섯 집 모두를 이웃으로 삼아 point의 회귀 예상 가격을 출력해.','K=5로 회귀 모델을 학습해.','KNeighborsRegressor(5).fit(X,price).predict(point)[0]',(a,b)=>(2*b+10)/5]
-]));
+]),[
+ ['공장 파일 복구',weldSource+'\nweld.to_csv("weld_raw.csv", index=False)','검사 파일을 되찾았어! weld_raw.csv를 pd.read_csv로 읽고 info와 describe로 확인한 뒤 열 개수를 마지막에 출력해 줘.','파이프 번호와 판정도 열에 포함해.','df = pd.read_csv("weld_raw.csv")\ndf.info()\nprint(df.describe())\nprint(df.shape[1])',()=>7],
+ ['비어 있는 기록',weldSource,'전원이 잠깐 나갔대. 센서 장부 전체에 비어 있는 값이 몇 개인지 알려 줘.','isna() 다음에 열별 합, 전체 합을 차례로 구해.','missing = weld.isna().sum()\nprint(missing.sum())',()=>0],
+ ['불량률 보고서',weldSource,'공장장이 양품과 불량의 개수와 비율을 보고 싶대. FIN_JGMT별로 집계하고 불량 비율을 정수 %로 출력해 줘.','value_counts(normalize=True)에서 원래 판정 0을 찾아.','counts = weld["FIN_JGMT"].value_counts()\nratio = weld["FIN_JGMT"].value_counts(normalize=True)\nprint(counts, ratio)\nprint(round(ratio.loc[0] * 100))',()=>20],
+ ['비밀 번호 제거',weldSource,'파이프 번호가 학습표에 들어갔어! 번호와 최종 판정을 제외하고 X에 남은 열 개수를 출력해 줘.','drop에 columns를 지정하거나 sensors로 골라.','X = weld.drop(columns=["PIPE_NO", "FIN_JGMT"])\nprint(X.shape[1])',()=>5],
+ ['검증함 봉인',weldSplit,'공장 감사팀이 세 묶음의 불량 개수를 비교한대. 각 묶음의 y를 집계한 뒤 검증용 불량 수를 마지막에 출력해 줘.','불량은 1이므로 합계를 내면 돼.','for labels in [y_train, y_val, y_test]:\n    print(labels.value_counts())\nprint(y_val.sum())',()=>5],
+ ['다섯 명의 판정',weldSplit,'다섯 이웃이 불량이라고 판단한 검증 기록은 몇 건일까? K=5로 학습해 예측 불량 수를 출력해 줘.','훈련 세트로 fit한 뒤 X_val로 predict해.','kn = KNeighborsClassifier(n_neighbors=5)\nkn.fit(X_train, y_train)\nval_pred = kn.predict(X_val)\nprint(val_pred.sum())',()=>3],
+ ['빈 검사대',weldSplit,'검사원이 퇴근해서 모두 양품 도장을 찍었어. 검증 정확도를 정수 %로 계산해 줘.','실제 검증 자료에서 양품이 차지하는 비율을 구해.','baseline = (y_val == 0).mean()\nprint(round(baseline * 100))',()=>75],
+ ['검사의 가치',weldSplit,'검사장이 기계를 끌까 고민 중이야. K=5의 검증 정확도가 모두 양품일 때보다 몇 퍼센트포인트 높은지 정수로 출력해 줘.','두 정확도를 뺀 뒤 100을 곱해 반올림해.','kn = KNeighborsClassifier(n_neighbors=5)\nkn.fit(X_train, y_train)\ngain = kn.score(X_val, y_val) - (y_val == 0).mean()\nprint(round(gain * 100))',()=>5],
+ ['검증 대회',weldSplit,'이웃왕이 대표를 뽑는대. K 후보 1, 5, 15, 51 중 검증 정확도가 가장 높은 K를 출력해 줘.','K별로 score를 저장하고 가장 큰 점수의 키를 찾아.','scores = {}\nfor k in [1, 5, 15, 51]:\n    kn = KNeighborsClassifier(n_neighbors=k).fit(X_train, y_train)\n    scores[k] = kn.score(X_val, y_val)\nprint(max(scores, key=scores.get))',()=>15],
+ ['최종 출고 판정',weldSplit,'검증에서 선택한 K=15가 테스트에서 놓친 불량 수를 확인해야 해. 실제 불량인데 양품으로 예측한 건수를 출력해 줘.','실제 1과 예측 0을 괄호로 각각 묶고 &로 연결해.','kn = KNeighborsClassifier(n_neighbors=15).fit(X_train, y_train)\npred = kn.predict(X_test)\nmissed = (y_test == 1) & (pred == 0)\nprint(missed.sum())',()=>6]
+]);
 levels.push([["단골 예약", "단골 7명이 온대.", "X와 y로 예측한 빵 수를 반올림해 출력해 줘.", "predict에 새 행을 넘겨.", "print(round(m.fit(X,y).predict([[7]])[0]))", 23.0],
  ["배달 두 곳", "두 상점에 한 번에 보내야 해.", "손님 2명과 5명일 때 예측량 합을 반올림해 출력해 줘.", "두 행을 넣고 sum을 써.", "print(round(m.fit(X,y).predict([[2],[5]]).sum()))", 25.0],
  ["최대 판매", "가장 바쁜 날의 재료를 챙겨야 해.", "X에서 최대 예측량을 반올림해 출력해 줘.", "max를 써.", "print(round(m.fit(X,y).predict(X).max()))", 14.0],
@@ -217,15 +217,9 @@ const unlocked=(s,stage)=>Number.isInteger(stage)&&stage>=0&&stage<stageCount&&s
 const stageOf=zone=>zone-baseCount;
 const ids=new RegExp('^a([0-9]|1[0-6])-([0-9]|1[0-5])-([0-9])$');
 function scaffold(solution,hint,idea){
- const lines=solution.trim().split('\n');
- const last=lines.at(-1);
- let partial=last.replace(/\b(?!print\b|round\b|int\b)\w+(?=\()/,'___');
- if(partial===last)partial=last.replace(/\b(?!print\b)[A-Za-z_]\w*\b(?!\s*\()/,'___');
- if(partial===last)partial='print(___)';
- const prefix=lines.slice(0,-1).filter(x=>!x.trim().startsWith('import ')).slice(-2);
- return [idea,hint+' 그다음 문제에서 요구한 값만 마지막 줄에 출력해 봐.', '빈칸 ___을 채워 봐. 앞에서 필요한 변수를 먼저 준비해 줘.\n'+[...prefix,partial].join('\n')];
+ return [idea,hint,'한 줄씩 직접 입력하고 출력값을 확인해 봐요.\n'+solution];
 }
-const tasksByStage=['우체국 마감 전에 배달표를 고쳐야 해','창고 실사 중 장부와 재고가 달라졌어','막차가 떠나기 전에 통행 기록을 다시 세야 해','주방의 주문 계산기가 고장 났어','도서관 행사 준비를 오늘 마쳐야 해','정전으로 기록 일부가 손상됐어','정원 로봇이 어제 수치를 잊었어','야시장 결산 보고서가 비어 있어','분석가에게 넘길 학습 자료를 점검하고 있어','마을 이사 신청을 마감해야 해'];
+const tasksByStage=['우체국 마감 전에 배달표를 고쳐야 해','창고 실사 중 장부와 재고가 달라졌어','막차가 떠나기 전에 통행 기록을 다시 세야 해','주방의 주문 계산기가 고장 났어','도서관 행사 준비를 오늘 마쳐야 해','정전으로 기록 일부가 손상됐어','정원 로봇이 어제 수치를 잊었어','야시장 결산 보고서가 비어 있어','분석가에게 넘길 학습 자료를 점검하고 있어','다리 개통 전에 용접 품질을 다시 검사해야 해'];
 function quest(id){
  const m=ids.exec(id);if(!m)return null;
  const [stage,round,n]=m.slice(1).map(Number),[title,source,story,hint,solution,answer]=levels[stage][n];
@@ -235,7 +229,7 @@ function quest(id){
  const offset=round?2+round*2+n%3:0, op=round%3===0?'*':round%3===1?'+':'-';
  const result=answer(a,b), changed=op==='*'?result*offset:op==='+'?result+offset:result-offset;
  const instructions=offset?' '+(op==='*'?'마지막에는 계산한 값의 '+offset+'배를 출력해 줘.':op==='+'?'마지막에는 계산한 값에 보너스 '+offset+'를 더해 출력해 줘.':'마지막에는 계산한 값에서 정리비 '+offset+'를 빼고 출력해 줘.'):'';
- const example=offset?solution.replace(/^(\s*)print\((.*)\)$/gm,(_,indent,expr)=>indent+'print(('+expr+') '+op+' '+offset+')'):solution;
+ const example=offset?solution.replace(/^(\s*)print\((.*)\)$/gm,(line,indent,expr,pos)=>stage===9&&pos+line.length<solution.length?line:indent+'print(('+expr+') '+op+' '+offset+')'):solution;
  const optional=stage===0&&round===0&&n<2?' 선택 연습도 해 볼래? 답을 result에 담았다면 print(f"{result}")로도 같은 값이 나와.':"";
  return {id,stage,round,title:round?themes[round]+' · '+title:title,story:(stage<10?themes[round]+"에서 "+tasksByStage[stage]+". ‘"+title+"’ 항목을 맡아 줄래? ":"")+story+instructions+optional,setup:notes,chapter:stage,hints:scaffold(example,hint,(round?'추가 계산은 마지막에 남겨 두자. ':'')+'먼저 '+title+'에 필요한 값을 구해 보자. '+story.split('. ').at(-1)),solution:example,answer:offset?changed:result};
 }

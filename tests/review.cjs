@@ -4,7 +4,7 @@ function node(tag,text=''){
 }
 const panel=node('section');
 const context={action:(text,click)=>({text,click,dataset:{},classList:{toggle(){}},setAttribute(){}}),node,ui:{panel},show(){},key:'test',nickname:'test',read:()=>null};
-vm.runInNewContext(['curriculum','advanced','world','journey','review'].map(n=>fs.readFileSync('dist/'+n+'.js','utf8')).join('\n')+`
+vm.runInNewContext(['weld','curriculum','advanced','world','journey','review'].map(n=>fs.readFileSync('dist/'+n+'.js','utf8')).join('\n')+`
 const state=fresh();state.qs.fill(3);state.legacyReview=oldQuestList.map((q,i)=>({i,title:q.title,story:q.story,answer:q.answer}));
 for(let i=0;i<17;i++)for(let j=0;j<16;j++)for(let n=0;n<10;n++)state.advancedClaims.push('a'+i+'-'+j+'-'+n);
 showReviews();`,context);
@@ -19,10 +19,19 @@ console.log('2,840 journal entries with solution and grammar verified.');
 for(const tab of panel.children[0].children.slice(1,18)){
  tab.click();assert.equal(panel.lastElementChild.children.filter(x=>!x.hidden).length,166);
 }
-const helpers=vm.runInNewContext('({'+'starterFor,lessonData,visibleSubmission})',context);
+const helpers=vm.runInNewContext('({'+'starterFor,lessonData,lessonDataFor,visibleSubmission})',context);
 const w=require('../dist/world'),adv=require('../dist/advanced');
 function validateGap(q,id){
  const gap=helpers.starterFor(q,id);
+ if(typeof id!=='number'||id%6){
+  assert.equal(gap,null);
+  assert.ok(!q.hints.some(x=>x.includes('___')));
+  if(Number.isInteger(id)){
+   const lines=q.solution.split('\n').length;
+   assert.ok(id%6<3?lines<=2:lines>=2,id);
+  }
+  return;
+ }
  assert.ok(gap,id+' missing blank');
  assert.equal(gap.template.split('___').length,2,id+' multiple blanks');
  assert.ok(gap.options.includes(gap.answer));
@@ -33,9 +42,9 @@ w.zones.slice(0,102).forEach(validateGap);
 for(let c=0;c<17;c++)for(let r=0;r<16;r++)for(let n=0;n<10;n++){
  const id='a'+c+'-'+r+'-'+n;validateGap(adv.quest(id),id);
 }
-assert.equal(helpers.lessonData(w.zones[54].setup),w.zones[54].setup.split('\n').slice(1).join('\n'));
+assert.match(helpers.lessonDataFor(w.zones[54]),/DV_R/);
 assert.equal(helpers.visibleSubmission(w.zones[54],w.zones[54].setup+'\nprint(3)'),'print(3)');
-console.log('2,822 starters and hidden setup verified.');
+console.log('17 starters, 85 written quests and 2720 written challenges verified.');
 
 // Check the actual notebook controls with an in-memory draft and Python worker stub.
 const source=fs.readFileSync('dist/game.js','utf8');
@@ -46,12 +55,19 @@ const scene={...context,advanced:adv,zones:w.zones,token:0,performance,Event,win
  show(){panel.children=[]},ui:{panel,modal:{open:true}},worker:{postMessage(m){this.sent=m}},
  setTimeout(){},clearTimeout(){},...helpers};
 vm.runInNewContext(source.slice(source.indexOf('function notebook('),source.indexOf('ui.talk.addEventListener',source.indexOf('function notebook('))),scene);
-for(const i of [0,2,54]){
+vm.runInNewContext(fs.readFileSync('dist/review.js','utf8'),scene);
+for(let i=0;i<102;i++){
  scene.notebook(i);
  const section=panel.children.find(el=>el.tag==='section'),input=panel.children.find(el=>el.tag==='textarea');
  const data=section.children[1].text;
  assert.doesNotMatch(data,/from |import |StringIO|_input/);
- if(i===54)assert.match(data,/X = .*\ny = .*토끼.*여우/);
+ if(i===54)assert.match(data,/DV_R/);
+ if(i%6){
+  assert.equal(input.value,'');
+  input.value=w.zones[i].solution;input.dispatchEvent(new Event('input'));
+  scene.notebook(i);assert.equal(panel.children.find(e=>e.tag==='textarea').value,w.zones[i].solution);
+  continue;
+ }
  const gap=helpers.starterFor(w.zones[i],i),controls=panel.children[panel.children.indexOf(input)-1];
  const select=choice=>controls.children[2].children.find(el=>el.text===choice).click();
  select(gap.options.find(x=>x!==gap.answer));assert.equal(input.value,gap.template);
