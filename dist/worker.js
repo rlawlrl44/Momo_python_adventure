@@ -1,6 +1,7 @@
+importScripts('./plot-runtime.js?v=6.6.0');
 const root = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
 let runtime;
-let coreReady=false;
+let coreReady=false, graphFontReady=false;
 const optionalReady=new Set();
 let spent = 0, clipped = false;
 function write(line) {
@@ -42,7 +43,7 @@ self.onmessage = async ({data}) => {
     runtime.setStdout({batched:()=>{}});
     runtime.setStderr({batched(line){postMessage({type:'diagnostic',text:String(line).slice(0,1500)});}});
     postMessage({type:'status', text:'필요한 라이브러리 확인 중…'});
-    if((data.chapter>=8||/\bsklearn\b/.test(data.code))&&!optionalReady.has('scikit-learn')){
+    if(((data.chapter>=8&&data.chapter!==17)||/\bsklearn\b/.test(data.code))&&!optionalReady.has('scikit-learn')){
       postMessage({type:'status',text:'머신러닝 실험실 · 사이킷런을 처음 준비하고 있어요…'});
       await runtime.loadPackage('scikit-learn');
       optionalReady.add('scikit-learn');
@@ -61,27 +62,30 @@ def display(*values):
         print(value.to_string() if hasattr(value, "to_string") else value)
 if 'matplotlib.pyplot' in sys.modules:
     sys.modules['matplotlib.pyplot'].close('all')`,{globals});
+    if(!graphFontReady&&(data.graphTask||/\b(?:plt|matplotlib|sns|seaborn)\b|\.plot\b/.test(data.code))){
+      try{
+        const response=await fetch('./momo-graph-kr.otf');
+        if(!response.ok)throw new Error('font unavailable');
+        runtime.FS.writeFile('/tmp/momo-graph-kr.otf',new Uint8Array(await response.arrayBuffer()));
+        await runtime.runPythonAsync("from matplotlib import font_manager, rcParams; font_manager.fontManager.addfont('/tmp/momo-graph-kr.otf'); rcParams['font.family'] = font_manager.FontProperties(fname='/tmp/momo-graph-kr.otf').get_name(); rcParams['axes.unicode_minus'] = False",{globals});
+        graphFontReady=true;
+      }catch{ /* Graphs are still available with the default font. */ }
+    }
+    globals.set('_momo_plot_spec',JSON.stringify(data.graphTask||null));
+    await runtime.runPythonAsync(plotPrepare,{globals});
     let value = await runtime.runPythonAsync(data.code,{globals});
     if (value !== undefined && value !== null) {
-      try {write(value.toString());} finally {if (typeof value.destroy === 'function') value.destroy();}
+      try {
+        const result=value.toString();
+        if(!/matplotlib|BarContainer|Line2D|PathCollection|Axes\(|Wedge|Text\(/.test(result))write(result);
+      } finally {if (typeof value.destroy === 'function') value.destroy();}
     }
-    const plots = await runtime.runPythonAsync(`def _lab_collect_plots():
-    import sys, io, base64, json
-    plt = sys.modules.get('matplotlib.pyplot')
-    if not plt:
-        return '[]'
-    images = []
-    for number in plt.get_fignums()[:4]:
-        canvas = io.BytesIO()
-        plt.figure(number).savefig(canvas, format='png', dpi=85, bbox_inches='tight')
-        if canvas.tell() < 2000000:
-            images.append(base64.b64encode(canvas.getvalue()).decode('ascii'))
-    plt.close('all')
-    return json.dumps(images)
-_lab_collect_plots()`,{globals});
-    for(const src of JSON.parse(plots)) postMessage({type:'plot', src});
+    const plots = await runtime.runPythonAsync(plotCollect,{globals});
+    for(const plot of JSON.parse(plots)) postMessage({type:'plot',...plot});
+    await runtime.runPythonAsync(plotCleanup,{globals});
+    globals.destroy();globals=null;
     postMessage({type:'done'});
   } catch (err) {
     postMessage({type:'failed', text:String(err).slice(0,12000)});
-  } finally { globals?.destroy(); }
+  } finally { if(globals){try{await runtime.runPythonAsync(plotCleanup,{globals})}catch{} globals.destroy();} }
 };

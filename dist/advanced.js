@@ -100,7 +100,7 @@ const levels=[
  ['높은 가격 먼저','df=pd.DataFrame({"가격":[@a,@b,14]})',"두 번째로 비싼 물건에 별을 붙이려고 해요.\ndf를 가격이 높은 순서로 정리하고 두 번째 가격을 찾아요.",'sort_values에서 ascending=False, 두 번째 행은 iloc[1]이야.','print(df.sort_values("가격",ascending=False)["가격"].iloc[1])',(a,b)=>[a,b,14].sort((a,b)=>b-a)[1]],
  ['없는 수량 기본값','df=pd.DataFrame({"수량":[@a,None,@b,None]})',"주인이 개수를 안 적은 꾸러미에는 두 개씩 들어 있어요.\ndf의 ‘수량’에서 빈칸을 2로 채운 뒤 합을 구해요.",'fillna(2)로 대체하고 sum()해.','print(df["수량"].fillna(2).sum())',(a,b)=>a+b+4],
  ['두 장부 이어 붙이기','price=pd.DataFrame({"코드":[1,2],"단가":[@a,@b]})\nstock=pd.DataFrame({"코드":[2,1],"수량":[3,2]})',"가격표와 재고표의 같은 번호끼리 짝을 지어요.\nprice와 stock을 ‘코드’로 합쳐요. 코드 2의 단가와 수량을 곱해요.",'merge(stock,on="코드") 뒤 코드 2의 행을 선택해.','df=price.merge(stock,on="코드")\nr=df.loc[df["코드"]==2].iloc[0]\nprint(r["단가"]*r["수량"])',(a,b)=>3*b],
- ['막대그래프에서 체크','df=pd.DataFrame({"구역":["동","서","남"],"방문":[@a,@b,17]})',"어느 골목에 손님이 가장 많이 왔을까요?\n구역별 방문 수를 막대그래프로 그려요. 방문 수 중 가장 큰 값을 구해요.",'df.plot.bar에서 x와 y에 열 이름을 넣고, 높이는 max()로 구해.','df.plot.bar(x="구역",y="방문")\nprint(df["방문"].max())',(a,b)=>Math.max(a,b,17)],
+ ['막대그래프에서 체크','df=pd.DataFrame({"구역":["동","서","남"],"방문":[@a,@b,17]})',"어느 골목에 손님이 가장 많이 왔을까요?\n구역별 방문 수를 막대그래프로 그려요. 방문 수 중 가장 큰 값을 구해요.",'plt.bar에 가로축과 세로축 데이터를 넣고, 가장 큰 값은 max()로 구해.','plt.bar(df["구역"], df["방문"])\nplt.show()\nprint(df["방문"].max())',(a,b)=>Math.max(a,b,17)],
  ]
 ];
 const prep='from sklearn.model_selection import train_test_split\nfrom sklearn.preprocessing import StandardScaler, MinMaxScaler\nX = np.arange(@a * 4).reshape(-1,1)\nv = [[0],[@b * 2]]';
@@ -199,9 +199,11 @@ levels.push([["잎 후보", "그리드가 나뭇잎 크기를 정할 쪽지를 �
  ["다섯 팀", "다섯 팀이 모든 열쇠를 한 번씩 시험해요.", "ParameterGrid로 센 조합 수에 5를 곱해요. 마지막 학습은 빼요.", "모든 조합에 5를 곱해.", "print(5*len(ParameterGrid(grid)))", 30.0],
  ["새 기준", "깊이 다이얼에 4와 5만 남았어요.", "grid의 max_depth만 [4, 5]로 바꾸고 전체 조합 수를 세요.", "기존 딕셔너리에서 깊이만 바꿔.", "print(len(ParameterGrid(dict(grid,max_depth=[4,5]))))", 4.0],
  ["결승 표식", "왕관을 받을 열쇠의 순서를 확인해요.", "search를 학습하고 최고 점수를 받은 조합의 번호 best_index_를 읽어요. 첫 번호는 0이에요.", "best_index_는 결과표의 행 번호야.", "print(search.fit(X,y).best_index_)", 0.0]].map(([title,reason,job,hint,solution,value])=>[title,"from sklearn.model_selection import GridSearchCV, ParameterGrid, cross_val_score\nfrom sklearn.tree import DecisionTreeClassifier\nX = [[i] for i in range(12)]\ny = [0]*6 + [1]*6\ntree = DecisionTreeClassifier(random_state=7)\ngrid = {\"max_depth\":[1,2,3], \"min_samples_leaf\":[1,2]}\nsearch = GridSearchCV(tree,grid,cv=3,n_jobs=1)",reason+"\n"+job,hint,solution,()=>value]));
+names.push('그래프 그리기');
+levels.push([["막대그래프", "labels = [\"A\", \"B\", \"C\"]\ndays = [1, 2, 3]\nvalues = [@a, @b, 4]", "토리가 새 전시를 준비해요.\n막대그래프를 그려 보고 values의 합계를 숫자로 출력해요. 이름 목록은 labels, 날짜는 days예요.", "plt.bar()와 sum(values)를 써요.", "plt.bar(labels, values)\nplt.show()\nprint(sum(values))", (a,b)=>a+b+4], ["선그래프", "labels = [\"A\", \"B\", \"C\"]\ndays = [1, 2, 3]\nvalues = [@a, @b, 4]", "토리가 새 전시를 준비해요.\n선그래프를 그려 보고 values의 합계를 숫자로 출력해요. 이름 목록은 labels, 날짜는 days예요.", "plt.plot()와 sum(values)를 써요.", "plt.plot(days, values)\nplt.show()\nprint(sum(values))", (a,b)=>a+b+4], ["산점도", "labels = [\"A\", \"B\", \"C\"]\ndays = [1, 2, 3]\nvalues = [@a, @b, 4]", "토리가 새 전시를 준비해요.\n산점도를 그려 보고 values의 합계를 숫자로 출력해요. 이름 목록은 labels, 날짜는 days예요.", "plt.scatter()와 sum(values)를 써요.", "plt.scatter(days, values)\nplt.show()\nprint(sum(values))", (a,b)=>a+b+4], ["히스토그램", "labels = [\"A\", \"B\", \"C\"]\ndays = [1, 2, 3]\nvalues = [@a, @b, 4]", "토리가 새 전시를 준비해요.\n히스토그램를 그려 보고 values의 합계를 숫자로 출력해요. 이름 목록은 labels, 날짜는 days예요.", "plt.hist()와 sum(values)를 써요.", "plt.hist(values)\nplt.show()\nprint(sum(values))", (a,b)=>a+b+4], ["상자그림", "labels = [\"A\", \"B\", \"C\"]\ndays = [1, 2, 3]\nvalues = [@a, @b, 4]", "토리가 새 전시를 준비해요.\n상자그림를 그려 보고 values의 합계를 숫자로 출력해요. 이름 목록은 labels, 날짜는 days예요.", "plt.boxplot()와 sum(values)를 써요.", "plt.boxplot(values)\nplt.show()\nprint(sum(values))", (a,b)=>a+b+4], ["원그래프", "labels = [\"A\", \"B\", \"C\"]\ndays = [1, 2, 3]\nvalues = [@a, @b, 4]", "토리가 새 전시를 준비해요.\n원그래프를 그려 보고 values의 합계를 숫자로 출력해요. 이름 목록은 labels, 날짜는 days예요.", "plt.pie()와 sum(values)를 써요.", "plt.pie(values, labels=labels)\nplt.show()\nprint(sum(values))", (a,b)=>a+b+4], ["막대와 제목", "labels = [\"A\", \"B\", \"C\"]\ndays = [1, 2, 3]\nvalues = [@a, @b, 4]", "토리가 새 전시를 준비해요.\n막대와 제목를 그려 보고 values의 합계를 숫자로 출력해요. 이름 목록은 labels, 날짜는 days예요.", "plt.bar()와 sum(values)를 써요.", "plt.bar(labels, values)\nplt.title(\"Sales\")\nplt.show()\nprint(sum(values))", (a,b)=>a+b+4], ["선과 축 이름", "labels = [\"A\", \"B\", \"C\"]\ndays = [1, 2, 3]\nvalues = [@a, @b, 4]", "토리가 새 전시를 준비해요.\n선과 축 이름를 그려 보고 values의 합계를 숫자로 출력해요. 이름 목록은 labels, 날짜는 days예요.", "plt.plot()와 sum(values)를 써요.", "plt.plot(days, values)\nplt.xlabel(\"Day\")\nplt.show()\nprint(sum(values))", (a,b)=>a+b+4], ["산점도 크기", "labels = [\"A\", \"B\", \"C\"]\ndays = [1, 2, 3]\nvalues = [@a, @b, 4]", "토리가 새 전시를 준비해요.\n산점도 크기를 그려 보고 values의 합계를 숫자로 출력해요. 이름 목록은 labels, 날짜는 days예요.", "plt.scatter()와 sum(values)를 써요.", "plt.scatter(days, values, s=40)\nplt.show()\nprint(sum(values))", (a,b)=>a+b+4], ["히스토그램 구간", "labels = [\"A\", \"B\", \"C\"]\ndays = [1, 2, 3]\nvalues = [@a, @b, 4]", "토리가 새 전시를 준비해요.\n히스토그램 구간를 그려 보고 values의 합계를 숫자로 출력해요. 이름 목록은 labels, 날짜는 days예요.", "plt.hist()와 sum(values)를 써요.", "plt.hist(values, bins=3)\nplt.show()\nprint(sum(values))", (a,b)=>a+b+4]]);
 function migrate(s){
  const previous=s.qs.length;
- const from=previous===56?48:previous===70?60:null;
+ const from=previous===56?48:previous===70?60:previous===119?102:null;
  if(from!==null){
   const shift=baseCount-from;
   for(const a of [s.qs,s.bags]){a.splice(from,0,...Array(shift).fill(0));while(a.length<baseCount+stageCount)a.push(0)}
@@ -210,12 +212,12 @@ function migrate(s){
  }
  return s;
 }
-const baseCount=102,maxRounds=themes.length, perRound=10, stageCount=levels.length;
+const baseCount=108,maxRounds=themes.length, perRound=10, stageCount=levels.length;
 const bossFor=stage=>stage*6+5;
 const isDungeon=zone=>Number.isInteger(zone)&&zone>=baseCount&&zone<baseCount+stageCount;
 const unlocked=(s,stage)=>Number.isInteger(stage)&&stage>=0&&stage<stageCount&&s.bossWins?.includes(bossFor(stage));
 const stageOf=zone=>zone-baseCount;
-const ids=new RegExp('^a([0-9]|1[0-6])-([0-9]|1[0-5])-([0-9])$');
+const ids=new RegExp('^a([0-9]|1[0-7])-([0-9]|1[0-5])-([0-9])$');
 function scaffold(solution,hint,idea){
  return [idea,hint,'한 줄씩 직접 입력하고 출력값을 확인해 봐요.\n'+solution];
 }
@@ -246,6 +248,11 @@ function validAnswer(value,expected){
  return Boolean(v&&/^-?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(v)&&Number.isFinite(Number(v))&&Math.abs(Number(v)-expected)<1e-8);
 }
 const bonusCoin=(zone,n)=>isDungeon(zone)?1+(n%2):0;
-return {migrate,names,baseCount,maxRounds,perRound,stageCount,bossFor,isDungeon,unlocked,stageOf,quest,cleanClaims,next,validAnswer,bonusCoin};
+const stageOrder=[0,1,2,3,4,5,6,17,7,8,9,10,11,12,13,14,15,16];
+const mapOrder=stageOrder.flatMap(c=>Array.from({length:6},(_,n)=>c*6+n));
+const nextMap=i=>mapOrder[(mapOrder.indexOf(i)+1)%mapOrder.length];
+const prevMap=i=>mapOrder[Math.max(0,mapOrder.indexOf(i)-1)];
+const bestBoss=wins=>wins.reduce((best,i)=>mapOrder.indexOf(i)>mapOrder.indexOf(best)?i:best,-1);
+return {stageOrder,nextMap,prevMap,bestBoss,migrate,names,baseCount,maxRounds,perRound,stageCount,bossFor,isDungeon,unlocked,stageOf,quest,cleanClaims,next,validAnswer,bonusCoin};
 })();
 if(typeof module!=='undefined')module.exports=advanced;

@@ -9,7 +9,7 @@ function collect(directory,prefix=''){
   if(entry.name==='server')continue;
   const filename=prefix+entry.name,path=join(directory,entry.name);
   if(entry.isDirectory()){collect(path,filename+'/');continue;}
-  if(!['.html','.js','.css','.svg','.png','.webp','.txt'].includes(extname(entry.name)))continue;
+  if(!['.html','.js','.css','.svg','.png','.webp','.txt','.otf'].includes(extname(entry.name)))continue;
   assets[filename]=readFileSync(path).toString('base64');
  }
 }
@@ -18,7 +18,7 @@ if(!assets['index.html'])throw new Error('Game page is missing');
 const {zones,themeGear,pandaGear,shopItems,isSpecialItem}=createRequire(import.meta.url)('../dist/world.js');
 const source=readFileSync(new URL('../worker/index.js',import.meta.url),'utf8');
 const advanced=readFileSync(new URL('../dist/weld.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../dist/advanced.js',import.meta.url),'utf8');
-const town=readFileSync(new URL('../dist/plots.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../worker/town.js',import.meta.url),'utf8').replace('__ANSWERS__',JSON.stringify(zones.slice(0,102).map(z=>z.answer)));
+const town=readFileSync(new URL('../dist/plots.js',import.meta.url),'utf8')+'\n'+readFileSync(new URL('../worker/town.js',import.meta.url),'utf8').replace('__ANSWERS__',JSON.stringify(zones.slice(0,108).map(z=>z.answer)));
 const restaurant=['dist/menu.js','worker/hotpot.js'].map(f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')).join('\n');
 const arcade=['dist/omok.js','dist/ring-rules.js','worker/arcade.js'].map(f=>readFileSync(new URL('../'+f,import.meta.url),'utf8')).join('\n');
 const metrics=readFileSync(new URL('../worker/metrics.js',import.meta.url),'utf8').replace('__RELEASE__',JSON.stringify(createRequire(import.meta.url)('../package.json').version));

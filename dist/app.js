@@ -129,7 +129,7 @@ function handle({data}){
    const img=document.createElement('img');img.src='data:image/png;base64,'+data.src;img.alt='실행으로 생성된 그래프';ui.plots.append(img);break;
   }
   case 'failed':if(!hasOutput)ui.output.textContent='실행을 끝내지 못했어요.';renderPythonError(el('error-help'),data.text,runCode);clearTimeout(timer);setBusy(false);ui.status.textContent='오류를 고친 뒤 다시 실행해 보세요.';break;
-  case 'done':lastSuccessfulCode=runCode;clearTimeout(timer);setBusy(false);if(!completed())message('좋아요. 실행 결과를 보고 숫자를 입력해 보세요.');ui.status.textContent='실행 완료';if(!hasOutput&&!ui.plots.children.length)ui.output.textContent='출력할 값이 없어요. print()로 확인해 보세요.';break;
+  case 'done':lastSuccessfulCode=runCode;clearTimeout(timer);setBusy(false);if(!completed())message('좋아요. 실행 결과를 보고 숫자를 입력해 보세요.');ui.status.textContent='실행 완료';if(!hasOutput)ui.output.textContent=ui.plots.children.length?'그래프 실행 결과':'출력할 값이 없어요. print()로 확인해 보세요.';break;
  }
 }
 function run(){
@@ -137,7 +137,7 @@ function run(){
  if(!ui.editor.value.trim()){clearResult('실행할 코드를 입력해 주세요.');return;}
  persist();lastSuccessfulCode=null;runCode=ui.editor.value;clearResult('실행 준비 중…');setBusy(true);ui.status.textContent='실행 준비 중…';
  try{
-  if(!worker){worker=new Worker('./worker.js');worker.onmessage=handle;worker.onerror=()=>{stop('Python을 불러오지 못했어요.');write('인터넷 연결을 확인한 뒤 다시 실행해 주세요.');};}
+  if(!worker){worker=new Worker('./worker.js?v=6.6.0');worker.onmessage=handle;worker.onerror=()=>{stop('Python을 불러오지 못했어요.');write('인터넷 연결을 확인한 뒤 다시 실행해 주세요.');};}
   timer=setTimeout(()=>{stop('실행 시간 초과');write('\n실행을 중지했어요. 코드에 반복문이 있는지 확인하고 다시 실행해 보세요.');},90000);
   worker.postMessage({code:runCode});
  }catch(e){stop('실행 환경을 열지 못했어요.');write(String(e));}

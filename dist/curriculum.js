@@ -128,7 +128,7 @@ const curriculumChapters=[
  ["첫 이틀의 매출", "매점을 연 지 사흘이 지났어요. 판다가 첫 이틀 동안 하루에 얼마나 팔았는지 궁금해해요.\ndf에서 앞의 두 줄만 골라요. 그 두 줄의 sales 평균을 출력해요.", "import pandas as pd\nfrom io import StringIO\nraw = \"day,sales\\nMon,10\\nTue,20\\nWed,50\\n\"\ndf = pd.read_csv(StringIO(raw))", "15", "print(df.head(2)[\"sales\"].mean())", "head(2)에서 sales 열을 골라 mean을 붙여 봐.", "첫 두 행만 평균에 포함해."],
  ["필터링·정렬·groupby", "매점 대회에서는 한 번에 10개 이상 판 기록만 점수에 넣어요. A팀이 자기 점수를 기다리고 있어요.\nsales가 10 이상인 줄만 골라요. team별로 sales를 더하고 A팀의 합을 출력해요.", "import pandas as pd\ndf = pd.DataFrame({\"team\": [\"A\", \"B\", \"A\", \"A\"], \"sales\": [7, 11, 12, 14]})", "26", "filtered = df[df[\"sales\"] >= 10]\ntotals = filtered.groupby(\"team\")[\"sales\"].sum()\nprint(totals.loc[\"A\"])", "먼저 df[조건]으로 고른 뒤 groupby(\"team\")으로 팀별로 묶어요.", "행을 거르고 모둠별로 계산해."],
  ["결측치·병합", "두 장부가 바람에 섞였어요. 같은 번호끼리 짝을 지으면 각자 받은 돈을 찾을 수 있대요.\nsales에 bonus를 id로 연결해요. 보너스가 없으면 extra를 0으로 채워요. 모든 사람의 amount와 extra를 합쳐 출력해요.", "import pandas as pd\nsales = pd.DataFrame({\"id\": [1, 2, 3], \"amount\": [10, 20, 30]})\nbonus = pd.DataFrame({\"id\": [1, 3], \"extra\": [2, 5]})", "67", "merged = sales.merge(bonus, on=\"id\", how=\"left\")\nextra = merged[\"extra\"].fillna(0)\ntotal = merged[\"amount\"] + extra\nprint(total.sum())", "left merge 뒤 fillna(0)으로 빈 보너스를 채워요.", "공통 열을 찾고 빈칸 처리 규칙을 정해."],
- ["시각화·EDA 결전", "블랙홀이 매점 보고서를 꿀꺽 삼켰어요. 판다가 남은 표를 펼치며 말했어요. “그림으로 다시 그려 보자!”\nsales 열의 평균을 출력해요. 원한다면 day별 sales를 막대그래프로도 그려 보세요.", "import pandas as pd\nimport matplotlib.pyplot as plt\ndf = pd.DataFrame({\"day\": [\"Mon\", \"Tue\", \"Wed\"], \"sales\": [10, 20, 30]})", "20", "df.plot.bar(x=\"day\", y=\"sales\")\nprint(df[\"sales\"].mean())", "그래프를 그린 뒤 마지막에 평균을 print()로 출력해요.", "같은 매출 자료로 그림과 숫자를 만들어."]]}
+ ["시각화·EDA 결전", "블랙홀이 매점 보고서를 꿀꺽 삼켰어요. 판다가 남은 표를 펼치며 말했어요. “그림으로 다시 그려 보자!”\nsales 열의 평균을 출력해요. 원한다면 day별 sales를 막대그래프로도 그려 보세요.", "import pandas as pd\nimport matplotlib.pyplot as plt\ndf = pd.DataFrame({\"day\": [\"Mon\", \"Tue\", \"Wed\"], \"sales\": [10, 20, 30]})", "20", "plt.bar(df[\"day\"], df[\"sales\"])\nplt.show()\nprint(df[\"sales\"].mean())", "그래프를 그린 뒤 마지막에 평균을 print()로 출력해요.", "같은 매출 자료로 그림과 숫자를 만들어."]]}
 ];
 // Each row follows the five chapter routes, then its optional dungeon.
 // Tuples are [center, surface height, width]. A fourth value assigns a quest target.
@@ -298,6 +298,11 @@ upperLessons.forEach(([paths,name,npc,host,topic,tasks],j)=>{
   return [x+40+dx+((id===74||id===99)&&n===0?-126:0),y,...rest]
  })));
 });
+curriculumChapters.push({name:'그래프 그리기',boss:'색연필 도둑 삐뚤몬',tasks:[["막대그래프", "빵집 주인 토리가 오늘 팔린 빵을 셌어요. 어떤 빵이 인기가 많은지 한눈에 보고 싶대요.\n빵 이름 breads를 가로축, 판매량 sales를 세로축으로 막대그래프를 그려 주세요.", "breads = [\"Bread\", \"Cake\", \"Cookie\"]\nsales = [8, 12, 6]", "graph:bar", "plt.bar(breads, sales)\nplt.show()", "plt.bar(가로축, 세로축)으로 막대를 그려요.", "막대그래프는 종류마다 얼마나 많은지 비교할 때 써요.", {"kind": "bar", "label": "막대그래프", "x": ["Bread", "Cake", "Cookie"], "y": [8, 12, 6]}], ["선그래프", "토리가 사흘 동안 팔린 우유를 기록했어요. 하루하루 얼마나 바뀌었는지 보고 싶대요.\n날짜 days를 가로축, 판매량 milk를 세로축으로 선그래프를 그려 주세요.", "days = [1, 2, 3, 4, 5]\nmilk = [4, 7, 5, 9, 12]", "graph:line", "plt.plot(days, milk)\nplt.show()", "plt.plot(가로축, 세로축)을 사용해요.", "시간에 따라 값이 오르거나 내리는지 살펴봐요.", {"kind": "plot", "label": "선그래프", "x": [1, 2, 3, 4, 5], "y": [4, 7, 5, 9, 12]}], ["산점도", "꽃집 토끼가 햇빛을 많이 받은 꽃일수록 키가 더 큰지 궁금해요.\nsun은 햇빛을 받은 시간, height는 꽃의 키예요. sun을 가로축, height를 세로축으로 산점도를 그려 주세요.", "sun = [1, 2, 3, 4, 5]\nheight = [3, 4, 7, 6, 10]", "graph:scatter", "plt.scatter(sun, height)\nplt.show()", "plt.scatter(x, y)를 쓰면 짝마다 점 하나가 찍혀요.", "두 숫자 사이에 어떤 관계가 있는지 점으로 살펴봐요.", {"kind": "scatter", "label": "산점도", "x": [1, 2, 3, 4, 5], "y": [3, 4, 7, 6, 10]}], ["히스토그램", "학교 선생님이 친구들의 시험 점수를 모았어요. 어느 점수대에 친구가 많이 모였는지 보고 싶대요.\nscores의 점수 분포를 히스토그램으로 그려 주세요. 구간 개수는 자유롭게 골라요.", "scores = [45, 50, 50, 60, 65, 65, 70, 75, 85, 90, 95, 100]", "graph:hist", "plt.hist(scores, bins=5)\nplt.title(\"Score distribution\")\nplt.show()", "plt.hist(숫자 목록, bins=구간 수)로 그려요.", "여러 값이 어느 구간에 얼마나 모였는지 비교하는 그림이에요.", {"kind": "hist", "label": "히스토그램", "x": [45, 50, 50, 60, 65, 65, 70, 75, 85, 90, 95, 100]}], ["상자그림", "과수원에서 사과의 무게를 쟀어요. 유난히 큰 사과가 있는지 상자로 살펴보고 싶대요.\nweights에 있는 모든 사과 무게로 상자그림을 그려 주세요.", "weights = [90, 95, 100, 102, 105, 108, 110, 160]", "graph:box", "plt.boxplot(weights)\nplt.ylabel(\"Weight (g)\")\nplt.show()", "plt.boxplot(숫자 목록)으로 그려요.", "가운데 값과 데이터가 퍼진 정도, 멀리 떨어진 값을 확인하는 그림이에요.", {"kind": "boxplot", "label": "상자그림", "x": [90, 95, 100, 102, 105, 108, 110, 160]}], ["원그래프 결전", "색연필 도둑이 축제 안내판을 지웠어요. 토리가 과일 가게에서 사과, 배, 귤의 판매 비중을 다시 그려 달라고 부탁해요.\nfruits는 과일 이름, amounts는 각각의 판매량이에요. 원그래프를 그리고 과일 이름을 labels로 붙여 주세요.", "fruits = [\"Apple\", \"Pear\", \"Orange\"]\namounts = [30, 20, 50]", "graph:pie", "plt.pie(amounts, labels=fruits, autopct=\"%1.0f%%\")\nplt.title(\"Fruit sales\")\nplt.show()", "plt.pie(수량 목록, labels=이름 목록)으로 그려요. autopct는 선택이에요.", "원을 판매 비율대로 나눠 그려요. 이름을 붙이면 어느 조각인지 알아볼 수 있어요.", {"kind": "pie", "label": "원그래프", "x": [30, 20, 50], "labels": ["Apple", "Pear", "Orange"]}]]});
+routes.push(['알록달록 그래프 마을','물결 선다리','점점 꽃밭','분포의 모래언덕','상자 과수원','색연필 미술관','색연필 도둑 삐뚤몬','그래프 마법사','알록달록 축제']);
+guidesByChapter.push('그림지기 토리');festivals.push({host:'팔레트',kind:'pair',title:'알록달록 축제'});festivalHosts.push('팔레트');
+villageHouses.push([168,690]);stationOrder.push([2,0,1]);plazas.push([375,283,174,[950,1055,1440],[[1003,218],[1440,130]],[[1020,134],[1400,176]],[1020,1350,1440]]);
+trails.push(trails[7].map((row,r)=>row.map(([x,y,...rest])=>[x+12+(r===3?0:75),y,...rest])));
 function scaffold(solution,hint,idea){
  const lines=solution.trim().split('\n');
  const steps=lines.length===1?'한 줄로 출력할 수 있어요.':('예시 풀이는 '+lines.length+'줄이에요. 위에서부터 차례대로 작성해 봐요.');
@@ -371,6 +376,7 @@ const modelIdeas=[
  ]
 ];
 const endings=[
+
  '마지막 상자에 배송표가 붙었어. 이제 우편차가 출발할 수 있어!',
  '중복된 초대장을 걷어 내고 축제 좌석도 다 마련했어!',
  '신호가 제때 꺼졌어. 막차가 드디어 종점에 도착했어!',
@@ -387,21 +393,22 @@ const endings=[
  '한 그루씩 표를 다시 세서 독재자가 숨긴 투표 기록을 찾았어!',
  '필요한 등대 수를 알아냈어. 이제 슬라임들이 집을 찾을 수 있어!',
  '훈련과 검증 성적의 차이가 드러났어. 구조팀이 경보기를 다시 점검한대.',
- '최종 학습 한 번까지 전력이 딱 맞아. 성문에 불이 들어왔어!'
+ '최종 학습 한 번까지 전력이 딱 맞아. 성문에 불이 들어왔어!',
+ '안내판에 알록달록한 그래프가 돌아왔어. 이제 그래프로 데이터를 살펴보자!'
 ];
 function makeCurriculum(templates){
  const palette=templates.filter(z=>!z.boss);
- return curriculumChapters.flatMap((chapter,c)=>chapter.tasks.map(([title,story,setup,answer,solution,hint,idea],n)=>{
+ return curriculumChapters.flatMap((chapter,c)=>chapter.tasks.map(([title,story,setup,answer,solution,hint,idea,graphTask],n)=>{
   const proto=templates[Math.min(palette.length-1,(c*5+n)%palette.length)];
   const boss=n===5,climb=n===4;
   const type=['gather',...['order','hunt','hold'].map((_,j)=>['order','hunt','hold'][(j+c)%3]),'climb','strike'][n];
-  const token=['햇살 씨앗','꼬마 버섯','물방울','음표','별사탕','눈꽃','붕어빵','별똥별','데이터 칩','이웃 별','밀가루 포대','승차권','나뭇잎','투표함','슬라임','구급 상자','톱니바퀴'][c];
+  const token=['햇살 씨앗','꼬마 버섯','물방울','음표','별사탕','눈꽃','붕어빵','별똥별','데이터 칩','이웃 별','밀가루 포대','승차권','나뭇잎','투표함','슬라임','구급 상자','톱니바퀴','색연필'][c];
   const item={gather:token,order:'번호 순서대로',hunt:'몬스터 처치',hold:'멈춰서 충전',climb:'정상 보물',strike:'봉인 타격'}[type];
   const mission={gather:'마을에서 '+token+' 3개를 찾아요.',order:'1번, 2번, 3번 발판을 차례로 밟아요.',hunt:'몬스터 세 마리를 물리쳐요.',hold:'발판마다 빛이 다 찰 때까지 서 있어요. 모두 세 곳이에요.',climb:'발판을 타고 꼭대기에 올라가 보물 상자를 열어요.',strike:'발판 위에 있는 봉인 세 개를 공격해서 깨요.'}[type];
   const layout=n===0?{}:fieldLayout(c,n-1);
   if(n===0){layout.chapter=c;placeRestaurant(layout,null);}
   return {...proto,...layout,name:routes[c][n],village:n===0,guideX:n===0?layout.guideX:195,honor:routes[c][7],eventKind:festivals[c].kind,eventHost:festivalHosts[c],eventName:routes[c][8],npc:guidesByChapter[c],
-   title,story,mission,setup,code:'',answer,solution,hints:scaffold(solution,hint,idea||modelIdeas[c-10]?.[n]||story.split(/(?<=[.!?]) /).slice(1).join(' ').replace('출력해 줘.','구하는 게 목표야.')),
+   title,story,mission,setup,code:'',answer,solution,graphTask,hints:scaffold(solution,hint,idea||modelIdeas[c-10]?.[n]||story.split(/(?<=[.!?]) /).slice(1).join(' ').replace('출력해 줘.','구하는 게 목표야.')),
    boss:boss?chapter.boss:undefined,chapter:c,questType:type,order:c%2?[1,0,2]:[0,2,1],
    desc:story.split('\n')[0],
    finish:boss?endings[c]+' 방패가 풀렸어! 보스에게 도전해 봐.':title+' 해결! 다음은 ‘'+chapter.tasks[n+1][0]+'’이야.',

@@ -155,7 +155,7 @@ const shopItems=[
  {id:'rose-flat',name:'꽃잎 리본 구두',slot:'feet',price:22},
  {id:'narrow-shades',name:'날렵한 선글라스',slot:'glasses',price:24},{id:'heart-shades',name:'하트 선글라스',slot:'glasses',price:25},{id:'photo-bunny',name:'네컷 토끼 귀 소품',slot:'head',price:22},{id:'photo-mustache',name:'네컷 콧수염 소품',slot:'accessory',price:18},{id:'scarf-charm',name:'리본 스카프',slot:'accessory',price:20}
 ];
-const bossZones=zones.map((z,i)=>z.boss?i:null).filter(i=>i!==null),bossMax=i=>24+Math.floor(i/6)*12;
+const bossZones=zones.map((z,i)=>z.boss?i:null).filter(i=>i!==null),bossMax=i=>24+(Math.floor(i/6)===17?7:Math.floor(i/6))*12;
 const fresh=()=>({rings:[],tickets:0,curriculumVersion:2,legacyReview:[],zone:0,qs:zones.map(()=>0),bags:zones.map(()=>0),crown:false,finale:false,bossDefeated:false,bossHP:24,bossHPs:{},bossWins:[],monsterDrops:[],animal:null,coins:0,owned:[],equipped:{outfit:null,head:null,accessory:null,weapon:null,charm:null},rewardClaims:[],advancedClaims:[],position:{x:103}});
 function canTravel(s,i){
  if(advancedRules.isDungeon(i))return advancedRules.unlocked(s,advancedRules.stageOf(i));
@@ -180,7 +180,7 @@ function restoreProgress(data){
  s.bossWins=Array.isArray(data.bossWins)?[...new Set(data.bossWins.filter(i=>bossZones.includes(i)))]:[];
  if(data.bossDefeated===true&&s.qs[5]===3&&!s.bossWins.includes(5))s.bossWins.push(5);
  s.bossHPs={};for(const i of bossZones){const hp=Number(data.bossHPs?.[i]);s.bossHPs[i]=s.bossWins.includes(i)?0:Number.isInteger(hp)&&hp>0&&hp<=bossMax(i)?hp:bossMax(i);}
- s.bossDefeated=s.bossWins.includes(bossZones.at(-1));s.bossHP=s.bossHPs[s.zone]??12;
+ s.bossDefeated=s.bossWins.includes(101);s.bossHP=s.bossHPs[s.zone]??12;
  s.monsterDrops=Array.isArray(data.monsterDrops)?[...new Set(data.monsterDrops.filter(x=>typeof x==='string'&&/^\d{1,3}:\d{1,2}$/.test(x)))]:[];
  s.finale=data.finale===true&&s.bossDefeated;
  s.animal=animals.includes(data.animal)?data.animal:(data.animal===null?null:'rabbit');

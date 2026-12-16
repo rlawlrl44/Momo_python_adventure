@@ -11,8 +11,8 @@ import pandas as pd
 warnings.filterwarnings("ignore")
 root=Path(__file__).resolve().parents[1]
 js="""const w=require('./dist/world'),a=require('./dist/advanced');
-const rows=w.zones.slice(0,102).map((q,i)=>({...q,key:q.title,index:i}));
-for(let c=0;c<17;c++)for(let r=0;r<16;r++)for(let n=0;n<10;n++){let q=a.quest('a'+c+'-'+r+'-'+n);rows.push({...q,key:q.id});}
+const rows=w.zones.slice(0,108).map((q,i)=>({...q,key:q.title,index:i}));
+for(let c=0;c<a.stageCount;c++)for(let r=0;r<16;r++)for(let n=0;n<10;n++){let q=a.quest('a'+c+'-'+r+'-'+n);rows.push({...q,key:q.id});}
 console.log(JSON.stringify(rows.map(({key,index,chapter,setup,story,solution})=>({key,index,chapter,setup,story,solution}))));"""
 quests=json.loads(subprocess.check_output(['node','-e',js],cwd=root))
 columns={'day':'요일','sales':'매출','team':'팀 이름','id':'사람 또는 상품을 구분하는 번호','amount':'기본 금액','extra':'추가 금액(보너스)','name':'이름','qty':'수량','item':'상품 이름','price':'가격','PIPE_NO':'파이프 번호 (같은 번호는 같은 파이프)','FIN_JGMT':'원래 검사 판정 (0 불량, 1 양품)','K':'이웃 수','accuracy':'정확도','defects':'불량으로 예측한 수','키':'꽃의 높이','잎':'잎의 개수','품종':'꽃의 품종 번호 (0 또는 1)','값':'측정한 수치','물건':'상품 이름','개수':'판매 개수','모둠':'모둠 이름','점수':'받은 점수','가격':'상품 가격','수량':'상품 수량','코드':'상품을 구분하는 번호','단가':'한 개의 가격','구역':'장소 이름','방문':'방문한 사람 수'}
@@ -102,7 +102,7 @@ def describe(q,scope):
             literal=python_literal(val)
             if literal is not None and len(literal)<=800:
                 # Intro problems use bare assignments; analytical variables keep their role as Python comments.
-                note='  # '+role(name,q,val) if q['chapter']>=7 or name=='sensors' else ''
+                note='  # '+role(name,q,val) if (q['chapter']>=7 and q['chapter']!=17) or name=='sensors' else ''
                 parts.append(f'{name} = {literal}{note}')
                 continue
             kind='리스트' if isinstance(val,list) else '딕셔너리' if isinstance(val,dict) else '튜플' if isinstance(val,tuple) else '집합' if isinstance(val,set) else '범위' if isinstance(val,range) else '값'

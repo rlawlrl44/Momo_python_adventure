@@ -11,21 +11,22 @@ const bookNotes=[
 ['NumPy 배열에 숫자를 더하면 모든 원소에 같은 계산이 적용돼요. 이를 브로드캐스팅이라고 해요.','Series는 이름표가 붙은 한 줄의 값이에요. mean은 평균, median은 정렬했을 때 중앙값이에요.','head는 첫 행들을, info는 자료형과 값이 있는 개수를, describe는 요약 통계를 보여 줘요.','조건으로 행을 고른 다음 groupby로 묶고 그룹별로 집계해요.','isna로 빈칸을 먼저 세세요. merge는 공통 열로 표를 합쳐요. 양쪽 키가 중복되면 행이 늘 수 있어요.','범주별 크기는 막대, 시간에 따른 변화는 선, 두 수치의 관계는 산점도로 살펴요.']
 ];
 bookNotes.push(...curriculumChapters.slice(8).map(ch=>ch.tasks.map(t=>t[5])));
+bookNotes.push(['plt.bar(x, y)는 항목별 크기를 비교해요.','plt.plot(x, y)는 값의 흐름을 선으로 나타내요.','plt.scatter(x, y)는 두 값의 관계를 점으로 나타내요.','plt.hist(values, bins=5)는 숫자의 분포를 보여 줘요.','plt.boxplot(values)는 중앙값, 사분위수와 이상치를 볼 수 있어요.','plt.pie(values, labels=names)는 전체에서 각 항목이 차지하는 비율을 보여 줘요.']);
 function books(page=zones[state.zone].chapter,back){
  if(!state.animal)return;
- show('모모의 서재','파이썬 문법집','전 17권 · 원하는 단원을 골라 개념과 예제 코드를 확인해요.');
+ show('모모의 서재','파이썬 문법집','전 18권 · 원하는 단원을 골라 개념과 예제 코드를 확인해요.');
  if(back)ui.panel.append(action('작성하던 문제로 돌아가기',back));
  const shelf=node('div','','shelf');ui.panel.append(shelf);
- curriculumChapters.forEach((chapter,i)=>{
+ advanced.stageOrder.forEach(i=>{const chapter=curriculumChapters[i];
 
   const b=action(chapter.name,()=>books(i,back),'volume');
   b.append(node('small',routes[i][0]));b.setAttribute('aria-pressed',String(page===i));shelf.append(b);
  });
 
  const c=curriculumChapters[page];ui.panel.append(node('h3',c.name+' · '+routes[page][7]));
- c.tasks.forEach(([title,story,setup,answer,solution,hint],j)=>{
+ c.tasks.forEach(([title,story,setup,answer,solution,hint,idea,graphTask],j)=>{
   const d=node('details','','lesson');d.open=j===0;
-  d.append(node('summary',title),node('p',bookNotes[page][j]),node('strong','따라 해 보기'),node('p',story.split('\n')[0],'story-tale'),storyRequest(story),node('pre',[page===9?setup:lessonData(setup),solution].filter(Boolean).join('\n')),node('b','결과  '+answer),node('p',hint));ui.panel.append(d);
+  d.append(node('summary',title),node('p',bookNotes[page][j]),node('strong','따라 해 보기'),node('p',story.split('\n')[0],'story-tale'),storyRequest(story),node('pre',[page===9?setup:lessonData(setup),solution].filter(Boolean).join('\n')),node('b','결과  '+(graphTask?.label||answer)),node('p',hint));ui.panel.append(d);
  });
 }
 const mountSpeed={horse:20,deer:30,fox:40,dragon:50};

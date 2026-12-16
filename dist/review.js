@@ -60,7 +60,7 @@ function reviewEntry(parent,q,label,id,draft,passed,explanation){
   else if(saved){el.append(node('small','이 브라우저에 마지막으로 저장한 코드'),node('pre',saved));}
   else el.append(node('p','이 브라우저에 남아 있는 작성 코드가 없어요.'));
   if(!passed)return;
-  el.append(node('strong','모범 풀이 · 전체 코드'),node('pre',example),node('strong','정답'),node('pre',String(q.answer)),node('strong','풀이 문법'));
+  el.append(node('strong','모범 풀이 · 전체 코드'),node('pre',example),node('strong','정답'),node('pre',String(q.graphTask?.label||q.answer)),node('strong','풀이 문법'));
   const notes=node('ul');
   const tips=[explanation,q.id?q.hints?.at(-1):null,...syntaxNotes.filter(([rx])=>rx.test(example)).map(([,tip])=>tip)];
   for(const tip of new Set(tips.filter(Boolean)))notes.append(node('li',tip));
@@ -103,7 +103,7 @@ function showReviews(focusId){
   for(const b of tabs.children){const on=Number(b.dataset.stage)===selected;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));}
   empty.hidden=count>0;total.textContent='기록 '+count+'개';
  }
- for(const stage of [-1,...advanced.names.keys(),-2]){
+ for(const stage of [-1,...advanced.stageOrder,-2]){
   if(stage===-2&&!entries.some(e=>e[2]===-2))continue;
   const b=action(stage===-1?'전체':stage===-2?'이전 원정':zones[stage*6].name,()=>{selected=stage;update()},'shop-category');
   b.dataset.stage=stage;tabs.append(b);
@@ -112,9 +112,9 @@ function showReviews(focusId){
 }
 
 // Only the first lesson of each chapter offers a choice.
-const firstGaps=['+ -','append remove','>= <=','return yield','pi e','write read','start box','sum mean','0 1','head sum','predict fit','predict predict_proba','predict fit','estimators_ classes_','set list','accuracy_score recall_score','len sum'];
+const firstGaps=['+ -','append remove','>= <=','return yield','pi e','write read','start box','sum mean','0 1','head sum','predict fit','predict predict_proba','predict fit','estimators_ classes_','set list','accuracy_score recall_score','len sum','bar plot'];
 function starterFor(q,id){
- if(!Number.isInteger(id)||id<0||id>=102||id%6||q.id)return null;
+ if(!Number.isInteger(id)||id<0||id>=108||id%6||q.id)return null;
  const options=firstGaps[id/6].split(' '),answer=options[0];
  const at=q.solution.lastIndexOf(answer);
  if(at<0)return null;

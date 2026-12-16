@@ -2,9 +2,9 @@ const assert=require('node:assert/strict');
 const {spawnSync}=require('node:child_process');
 const w=require('../dist/world.js');
 const s=w.fresh();
-assert.equal(w.zones.length,119);
+assert.equal(w.zones.length,126);
 assert.equal(w.zones[0].name,"기초 문법 마을");
-assert.deepEqual(w.bossZones,[5,11,17,23,29,35,41,47,53,59,65,71,77,83,89,95,101]);
+assert.deepEqual(w.bossZones,[5,11,17,23,29,35,41,47,53,59,65,71,77,83,89,95,101,107]);
 assert.equal(new Set(w.zones.slice(0,102).map(z=>z.title)).size,102,'every map has a distinct coding objective');
 assert.equal(w.canTravel(s,1),true,'free travel');
 for(let i=0;i<102;i++){
@@ -32,8 +32,8 @@ assert.equal(w.claim(restored,47),false,'reward cannot be claimed twice after re
 const old=w.restoreProgress({zone:5,qs:[3,3,3,3,3,3],bags:[7,7,7,7,7,7],bossWins:[5],coins:123,animal:'tiger'});
 assert.equal(old.coins,123);assert.equal(old.zone,5);assert.equal(w.canTravel(old,6),true);
 const era=w.restoreProgress({qs:Array(56).fill(0),bags:Array(56).fill(0),zone:55,bossWins:[47],advancedClaims:['a7-0-0'],coins:135});
-assert.equal(era.zone,109);assert.equal(era.coins,135);assert.deepEqual(era.advancedClaims,['a7-0-0']);
-assert.equal(w.restoreProgress(era).zone,109);
+assert.equal(era.zone,115);assert.equal(era.coins,135);assert.deepEqual(era.advancedClaims,['a7-0-0']);
+assert.equal(w.restoreProgress(era).zone,115);
 const wardrobe=w.fresh();wardrobe.coins=50;assert.equal(w.buy(wardrobe,'blue-coat'),true);assert.equal(wardrobe.equipped.outfit,'blue-coat');assert.equal(w.equip(wardrobe,'blue-coat'),true);
 console.log('102 distinct Python solutions, staged bosses, migrated progress and one-time rewards verified.');
 

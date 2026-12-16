@@ -288,7 +288,8 @@ async function api(request, env, url) {
     const progress=stateOf(user),item=Array.from({length:dropItems.length},(_,n)=>dropItems[(hash[1]+n)%dropItems.length]).find(id=>!progress.owned.includes(id));
     if(!item)return json({dropped:false});
     // Keep pre-6.3 dungeon keys 48–55 stable for previously awarded drops.
-    const dropKey=zone>=102?(zone<110?zone-54:zone-42):zone>=60?zone+17:zone>=48?zone+8:zone;
+    const legacyZone=zone>=108&&zone<125?zone-6:zone;
+    const dropKey=(zone>=102&&zone<108)||zone===125?1000+zone:legacyZone>=102?(legacyZone<110?legacyZone-54:legacyZone-42):legacyZone>=60?legacyZone+17:legacyZone>=48?legacyZone+8:legacyZone;
     const grant=db.prepare('INSERT OR IGNORE INTO monster_drops(player_id,zone,foe,item_id) VALUES(?,?,?,?)').bind(user.id,dropKey,foe,item);
     const [inserted]=await db.batch([grant,db.prepare(`UPDATE players SET state_json=json_set(state_json,
       '$.monsterDrops',json_insert(COALESCE(json_extract(state_json,'$.monsterDrops'),'[]'),'$[#]',?),
@@ -442,7 +443,7 @@ async function api(request, env, url) {
   }
   return bad('요청한 기능을 찾지 못했어요.',404);
 }
-const types={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',svg:'image/svg+xml',png:'image/png',webp:'image/webp',txt:'text/plain; charset=utf-8'};
+const types={html:'text/html; charset=utf-8',css:'text/css; charset=utf-8',js:'text/javascript; charset=utf-8',svg:'image/svg+xml',png:'image/png',webp:'image/webp',otf:'font/otf',txt:'text/plain; charset=utf-8'};
 export default {
  async fetch(request,env){
   const url=new URL(request.url);
