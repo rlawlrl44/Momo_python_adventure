@@ -111,3 +111,12 @@ for(const [i,output] of [[2,'hello momo'],[5,'12'],[57,'160'],[58,'80'],[59,'70'
  assert.ok(w.checkQuest(s,i,output),i+' accepts a simple result');
 }
 console.log('All 2,822 data references + single-answer changed lessons verified.');
+
+const assignmentPanel=vm.runInNewContext('lessonDataPanel',context);
+const sample=assignmentPanel(w.zones[5]);
+assert.equal(sample.children.length,1);
+assert.equal(sample.children[0].tag,'pre');
+assert.equal(sample.children[0].text,'count = 9\nextra = 3');
+assert.ok(dataFor(w.zones[54]).includes('데이터프레임 이름: weld'));
+assert.match(dataFor(w.zones[54]),/sensors = \[/);
+console.log('Exact Python assignment display in the quest and review UI verified.');

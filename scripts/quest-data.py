@@ -43,6 +43,24 @@ def brief(x):
         d={k:v for k,v in vars(x).items() if not k.startswith('_') and isinstance(v,(str,int,float,bool))}
         if d:return type(x).__name__+'('+', '.join(k+'='+brief(v) for k,v in d.items())+')'
     return type(x).__name__
+def python_literal(x):
+    """Return exact, replayable Python literals only; never disguise previews as assignments."""
+    if isinstance(x,np.generic):x=x.item()
+    if x is None or isinstance(x,(bool,int,str)):return repr(x)
+    if isinstance(x,float):return repr(x) if np.isfinite(x) else None
+    if isinstance(x,range):return repr(x)
+    if isinstance(x,(list,tuple,set,dict)):
+        if len(x)>80:return None
+        if isinstance(x,dict):
+            pairs=[(python_literal(k),python_literal(v)) for k,v in x.items()]
+            if any(k is None or v is None for k,v in pairs):return None
+            return '{'+', '.join(k+': '+v for k,v in pairs)+'}'
+        values=[python_literal(v) for v in x]
+        if any(v is None for v in values):return None
+        if isinstance(x,list):return '['+', '.join(values)+']'
+        if isinstance(x,tuple):return '('+', '.join(values)+(',' if len(values)==1 else '')+')'
+        return '{'+', '.join(sorted(values))+'}' if values else 'set()'
+    return None
 def describe(q,scope):
     parts=[]
     # Only authored symbols; never show package imports, intermediate synthetic RNG internals, file handles.
@@ -81,6 +99,12 @@ def describe(q,scope):
         elif isinstance(val,np.ndarray):
             parts.append(f'{name} · NumPy 배열, {role(name,q,val)} · 크기 {val.shape}\n값: {brief(val)}')
         elif isinstance(val,(str,int,float,list,tuple,dict,set,range,np.generic)) or hasattr(val,'__dict__'):
+            literal=python_literal(val)
+            if literal is not None and len(literal)<=800:
+                # Intro problems use bare assignments; analytical variables keep their role as Python comments.
+                note='  # '+role(name,q,val) if q['chapter']>=7 or name=='sensors' else ''
+                parts.append(f'{name} = {literal}{note}')
+                continue
             kind='리스트' if isinstance(val,list) else '딕셔너리' if isinstance(val,dict) else '튜플' if isinstance(val,tuple) else '집합' if isinstance(val,set) else '범위' if isinstance(val,range) else '값'
             if hasattr(val,'__dict__') and name in ('account','hero'):
                 methods=' / 사용 가능한 메서드: '+('deposit(금액)' if name=='account' else 'heal(회복량)')

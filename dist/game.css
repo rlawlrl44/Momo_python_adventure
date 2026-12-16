@@ -280,3 +280,5 @@ dialog:has(.quest-editor){overflow-x:hidden}
 .quest-context .data-preview{min-width:0;margin:.25rem 0 .45rem;padding:.4rem .6rem;background:#fffdf5;border:1px solid #c6d5bd;border-radius:.55rem}
 .quest-context .data-preview summary{cursor:pointer;font-size:.9rem;color:#365e49;font-weight:700}
 .quest-context .data-table-preview{white-space:pre!important;max-height:none!important;overflow-x:auto;margin:.45rem 0 0!important;padding:.45rem;font-size:.86rem;max-width:100%}
+
+.quest-context .data-assignments{margin:0!important;max-width:100%;max-height:none!important;white-space:pre-wrap!important;overflow-wrap:anywhere;padding:.7rem .85rem;background:#fffdf6;border:1px solid #c6d5bd;border-radius:.55rem;font:15px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;color:#213e34;user-select:text}

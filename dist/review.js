@@ -134,8 +134,16 @@ function lessonDataFor(q){
 function lessonDataPanel(q){
  const box=node('div','','quest-context');
  const data=lessonDataFor(q);
+ let assignments=[];
+ function flushAssignments(){
+  if(!assignments.length)return;
+  box.append(node('pre',assignments.join('\n'),'data-assignments'));
+  assignments=[];
+ }
  for(const part of data.split(/\n\n+/).filter(Boolean)){
   const [header,...lines]=part.split('\n');
+  if(!lines.length&&/^[\p{L}_][\p{L}\p{N}_]* = /u.test(header)){assignments.push(header);continue;}
+  flushAssignments();
   if(header.startsWith('실제 데이터')||header.startsWith('CSV 열 이름:')&&lines.includes('실제 데이터:')){
    if(header.startsWith('CSV 열 이름:'))box.append(node('p',header,'data-column-name'));
    const preview=node('details','','data-preview');
@@ -148,6 +156,7 @@ function lessonDataPanel(q){
   box.append(node('p',header.trim(),klass));
   if(lines.length)box.append(node('p',lines.join('\n'),'data-value'));
  }
+ flushAssignments();
  return box;
 }
 function visibleSubmission(q,code){
