@@ -137,7 +137,7 @@ function run(){
  if(!ui.editor.value.trim()){clearResult('실행할 코드를 입력해 주세요.');return;}
  persist();lastSuccessfulCode=null;runCode=ui.editor.value;clearResult('실행 준비 중…');setBusy(true);ui.status.textContent='실행 준비 중…';
  try{
-  if(!worker){worker=new Worker('./worker.js?v=6.6.0');worker.onmessage=handle;worker.onerror=()=>{stop('Python을 불러오지 못했어요.');write('인터넷 연결을 확인한 뒤 다시 실행해 주세요.');};}
+  if(!worker){worker=new Worker('./worker.js?v=6.6.1');worker.onmessage=handle;worker.onerror=()=>{stop('Python을 불러오지 못했어요.');write('인터넷 연결을 확인한 뒤 다시 실행해 주세요.');};}
   timer=setTimeout(()=>{stop('실행 시간 초과');write('\n실행을 중지했어요. 코드에 반복문이 있는지 확인하고 다시 실행해 보세요.');},90000);
   worker.postMessage({code:runCode});
  }catch(e){stop('실행 환경을 열지 못했어요.');write(String(e));}

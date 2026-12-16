@@ -396,6 +396,8 @@ const endings=[
  '최종 학습 한 번까지 전력이 딱 맞아. 성문에 불이 들어왔어!',
  '안내판에 알록달록한 그래프가 돌아왔어. 이제 그래프로 데이터를 살펴보자!'
 ];
+// All towns share the same arcade. Keep their historic game titles and experiment routes.
+festivalHosts.fill('모모 오락실');
 function makeCurriculum(templates){
  const palette=templates.filter(z=>!z.boss);
  return curriculumChapters.flatMap((chapter,c)=>chapter.tasks.map(([title,story,setup,answer,solution,hint,idea,graphTask],n)=>{
@@ -407,6 +409,13 @@ function makeCurriculum(templates){
   const mission={gather:'마을에서 '+token+' 3개를 찾아요.',order:'1번, 2번, 3번 발판을 차례로 밟아요.',hunt:'몬스터 세 마리를 물리쳐요.',hold:'발판마다 빛이 다 찰 때까지 서 있어요. 모두 세 곳이에요.',climb:'발판을 타고 꼭대기에 올라가 보물 상자를 열어요.',strike:'발판 위에 있는 봉인 세 개를 공격해서 깨요.'}[type];
   const layout=n===0?{}:fieldLayout(c,n-1);
   if(n===0){layout.chapter=c;placeRestaurant(layout,null);}
+  // Reused paths sometimes originated as a monster-hunt route without target coordinates.
+  // Place three distinct quest objects on actual walkable platforms, not in mid-air.
+  if(['order','hold','strike'].includes(type)&&
+     (layout.items.length!==3||layout.items.filter(Boolean).length!==3)){
+   const ledges=[...layout.platforms].sort((a,b)=>(a[0]+a[2]/2)-(b[0]+b[2]/2));
+   layout.items=[ledges[0],ledges[Math.floor((ledges.length-1)/2)],ledges.at(-1)].map(([x,y,w])=>[Math.round(x+w/2),y-25]);
+  }
   return {...proto,...layout,name:routes[c][n],village:n===0,guideX:n===0?layout.guideX:195,honor:routes[c][7],eventKind:festivals[c].kind,eventHost:festivalHosts[c],eventName:routes[c][8],npc:guidesByChapter[c],
    title,story,mission,setup,code:'',answer,solution,graphTask,hints:scaffold(solution,hint,idea||modelIdeas[c-10]?.[n]||story.split(/(?<=[.!?]) /).slice(1).join(' ').replace('출력해 줘.','구하는 게 목표야.')),
    boss:boss?chapter.boss:undefined,chapter:c,questType:type,order:c%2?[1,0,2]:[0,2,1],

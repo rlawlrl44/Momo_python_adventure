@@ -11,7 +11,7 @@ const eventRules=[
 ];
 function prettyScore(i,s){
  if(i===2)return '오차 '+(s/100).toFixed(2)+'초';
- if(i===5)return s+' ms';
+ if(i===5)return (s/1000).toFixed(3)+'초';
  if(i===7)return (30-s)+'개';
  return (s/1000).toFixed(2)+'초';
 }
@@ -49,7 +49,7 @@ function forestRun(i){
  if(!canTravel(state,i*6))return;
  show(routes[i][0]+' · '+festivalHosts[i],routes[i][8],eventRules[i]);
  const area=node('div','','festival'),mascot=node('canvas');mascot.width=134;mascot.height=105;
- mascot.setAttribute('aria-label',festivalHosts[i]);festivalArt(mascot.getContext('2d'),67,100,festivals[i].kind,0);
+ mascot.setAttribute('aria-label',festivalHosts[i]);paintedWorld.miniGameCabinet(mascot.getContext('2d'),67,100,0);
  const btn=action('도전 시작',async()=>{
   btn.disabled=true;
   try{
@@ -109,7 +109,7 @@ function playFestival(i,session,area){
   grid.style.gridTemplateColumns='1fr';let ready=0,total=0,early=false;
   const bell=pad('기다려요',b=>{
    if(!ready){if(!early){penalty+=1000;early=true;hint.textContent='조금 빨랐어요 · +1초';}return;}
-   const response=Math.max(80,ms()-ready);total+=response;chime(880);hint.textContent=response+' ms';
+   const response=Math.max(80,ms()-ready);total+=response;chime(880);hint.textContent=prettyScore(5,response);
    if(++n===3)return done(Math.round(total/3)+penalty);wait();
   });
   function wait(){early=false;ready=0;msg.textContent=(n+1)+' / 3';bell.classList.remove('lit');bell.textContent='기다려요';later(()=>{bell.classList.add('lit');bell.textContent='❄ 첫눈이다!';ready=ms()},950+rand(2100));}wait();
@@ -120,19 +120,38 @@ function playFestival(i,session,area){
   const bake=pad('노릇하게 굽기',()=>{if(order.join()===batch.join()){chime(750);if(++n===5)done();else orderNext();}else{batch=[];penalty+=1000;hint.textContent='주문과 달라요 · 다시 넣기 +1초';}});bake.style.gridColumn='1/-1';orderNext();
  }else{
   const field=node('canvas');field.width=450;field.height=225;field.className='meteor';area.insertBefore(field,grid);
-  const c=field.getContext('2d'),lanes=Array.from({length:30},()=>rand(3));let lane=1,hits=0;
+  const c=field.getContext('2d'),lanes=Array.from({length:30},()=>rand(3));let lane=1,hits=0,impact=null,finishAt=null;
   ['왼쪽','가운데','오른쪽'].forEach((v,k)=>pad(v,()=>lane=k));
   function move(e){if(!alive())return;if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();lane=Math.max(0,Math.min(2,lane+(e.key==='ArrowLeft'?-1:1)));}}
   window.addEventListener('keydown',move);
   function step(){
    const t=ms();if(!alive()){window.removeEventListener('keydown',move);return;}
-   while(n<30&&t>=1000+n*500){if(lanes[n]===lane){hits++;chime(180);}n++;}
-   if(n===30){window.removeEventListener('keydown',move);return done(hits);}
-   msg.textContent=(n-hits)+' / 30';hint.textContent='방향키 또는 아래 버튼 · '+Math.ceil((15500-t)/1000)+'초';
+   while(n<30&&t>=1000+n*500){
+    const missed=lanes[n]===lane;
+    if(missed){hits++;chime(180);}
+    impact={at:t,x:75+150*lane,missed};n++;
+   }
+   if(n===30&&finishAt===null)finishAt=t+660;
+   if(finishAt!==null&&t>=finishAt){window.removeEventListener('keydown',move);return done(hits,'획득 별 '+(30-hits)+'개 · 피격 '+hits+'회');}
+   const recent=impact&&t-impact.at<640;
+   msg.textContent=(n-hits)+' / 30';
+   hint.textContent=(recent&&impact.missed?'피격! 별 1개 놓쳤어요 · ':'')+'피격 '+hits+'회 · '+Math.max(0,Math.ceil((15500-t)/1000))+'초';
    c.fillStyle='#303257';c.fillRect(0,0,450,225);c.fillStyle='#474974';c.fillRect(150,0,150,225);
    c.textAlign='center';c.font='bold 35px system-ui';c.fillStyle='#ffda7b';
    for(let k=n;k<Math.min(n+3,30);k++)c.fillText('★',75+150*lanes[k],190-(1000+k*500-t)*.19);
-   paintedWorld.trailHero(c,75+150*lane,219,state,t);requestAnimationFrame(step);
+   const age=impact?t-impact.at:Infinity;
+   if(impact?.missed&&age<220){c.fillStyle='rgba(246,91,111,'+(.2*(1-age/220))+')';c.fillRect(0,0,450,225);}
+   c.save();const shake=impact?.missed&&age<300?Math.sin(age*.07)*5*(1-age/300):0;
+   paintedWorld.trailHero(c,75+150*lane+shake,219,state,t);c.restore();
+   if(impact&&age<640){
+    const u=age/640,color=impact.missed?'#ff6f88':'#ffe58d';
+    c.save();c.globalAlpha=Math.min(1,(1-u)*2.2);
+    for(let p=0;p<8;p++){const a=p*Math.PI/4,r=10+u*42;c.fillStyle=color;c.beginPath();c.ellipse(impact.x+Math.cos(a)*r,179+Math.sin(a)*r*.7,3+2*(1-u),2.3,0,0,Math.PI*2);c.fill();}
+    c.font='900 28px system-ui';c.lineWidth=5;c.strokeStyle='#3a294d';c.fillStyle=color;c.textAlign='center';
+    const text=impact.missed?'-1':'+1',y=145-38*u;
+    c.strokeText(text,impact.x,y);c.fillText(text,impact.x,y);c.restore();
+   }
+   requestAnimationFrame(step);
   }step();
  }
 }

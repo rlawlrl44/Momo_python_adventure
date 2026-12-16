@@ -78,8 +78,8 @@ for(const face of [-1,1]){
  }
 }
 const towns=zones.filter(z=>z.village);
-assert.equal(new Set(towns.map(z=>z.eventHost)).size,18);
-assert.deepEqual(towns.slice(0,10).map(z=>[z.eventHost,z.eventKind,z.eventName]),[["스프링콩", "sprout", "새싹 징검다리 점프"], ["머쉬매치", "pair", "쌍둥이 버섯의 그림 짝 맞추기"], ["타임캡쳐", "timer", "7.00초를 맞춰라!"], ["에코비트", "note", "메아리 따라 연주하기"], ["넘버팝", "math", "별책 암산 스프린트"], ["스노우핑", "snow", "첫눈 반응 챌린지"], ["팥셰프", "bake", "붕어빵 주문대로 굽기"], ["코멧대시", "comet", "별똥별 피하기"],["칩이","math","데이터 분리 실험실"],["니어","pair","KNN 이웃 실험실"]]);
+assert.deepEqual([...new Set(towns.map(z=>z.eventHost))],['모모 오락실']);
+assert.deepEqual(towns.slice(0,10).map(z=>[z.eventKind,z.eventName]),[["sprout", "새싹 징검다리 점프"], ["pair", "쌍둥이 버섯의 그림 짝 맞추기"], ["timer", "7.00초를 맞춰라!"], ["note", "메아리 따라 연주하기"], ["math", "별책 암산 스프린트"], ["snow", "첫눈 반응 챌린지"], ["bake", "붕어빵 주문대로 굽기"], ["comet", "별똥별 피하기"],["math","데이터 분리 실험실"],["pair","KNN 이웃 실험실"]]);
 assert.equal(new Set(towns.map(z=>JSON.stringify(z.stops))).size,18);
 const rideArt=vm.runInNewContext(['animals','couture','round-art'].map(n=>readFileSync('dist/'+n+'.js','utf8')).join('\n')+';paintedWorld;', {bossZones,bossMax,zones,Path2D:class{ellipse(){}}});
 for(const z of towns){
@@ -96,6 +96,13 @@ for(const mount of ['horse','deer','fox','dragon'])for(const animal of require('
    assert.ok(feet.some(([x,y])=>x===-1&&y===6));
   }
  }
+}
+// Weapon grip is on the trailing side for every mount and both facing directions.
+for(const mount of [null,'horse','deer','fox','dragon'])for(const face of [-1,1]){
+ let sign=1;const stack=[],grips=[];
+ const ctx={...context,save(){stack.push(sign)},restore(){sign=stack.pop()},scale(x){sign*=Math.sign(x)},translate(x,y){if(x===23&&y===-17)grips.push(sign)}};
+ rideArt.draw(ctx,{...view,p:{...view.p,face},s:{...completed,animal:'rabbit',equipped:{mount,weapon:'star-wand'}}});
+ assert.equal(grips.at(-1),face*(mount?-1:1),[mount,face,grips].join('/'));
 }
 for(const item of shopItems.filter(v=>v.slot==='head')){
  let earCount=0;
@@ -123,7 +130,7 @@ const controls=gameSource.slice(gameSource.indexOf('function portalMarker'),game
 // Keep combat out of the simulation, and test without any speed equipment.
 function simulator(z){
  const actor={x:103,y:389,on:true,vy:0},sim={active:()=>({...z,foes:[]}),state:{...fresh(),zone:zones.indexOf(z)},px:actor,npcX:195,gateX:()=>z.span-107,
-  estate:{},groundItems:[],finalZone:47,GROUND:389,input:{left:{size:0},right:{size:0}},jump:false,now:1000,dropUntil:0,charge:0,drops:[],camera:0,
+  estate:{},groundItems:[],finalZone:47,GROUND:389,input:{left:{size:0},right:{size:0}},jump:false,now:1000,dropUntil:0,charge:0,chargeTarget:null,drops:[],camera:0,
   screenWidth:()=>650,clamp:(v,l,h)=>Math.max(l,Math.min(h,v)),hints(){},chime(){},mountSpeed:{}};
  vm.runInNewContext(controls,sim);return sim;
 }

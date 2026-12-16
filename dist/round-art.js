@@ -430,7 +430,11 @@ function momo(c,x,y,a){
  const weapon=a.equipped?.weapon;
  if(weapon||attacking){
   const swing=attacking?Math.sin(Math.PI*a.attackPhase):0;
-  c.save();c.translate(blossom?32:23+swing*4,blossom?-6:-17-swing*3);c.rotate(blossom?.58:.55+swing*.96);
+  c.save();
+  // Mounts face toward the local positive x side. Put an equipped weapon in the rear hand;
+  // the rider's face transform mirrors this naturally in both travel directions.
+  if(riding&&weapon)c.scale(-1,1);
+  c.translate(blossom?32:23+swing*4,blossom?-6:-17-swing*3);c.rotate(blossom?.58:.55+swing*(riding&&weapon ? .55 : .96));
   if(weapon){c.save();const loaf=weapon==='choco-baguette';c.scale(loaf?.49:.43,loaf?.49:.43);c.translate(0,loaf?-35:-27);weaponArt(c,weapon);c.restore();}
   else sparkle(c,7,-19,8,'#ffe39b');
   if(!blossom)ellipse(c,0,0,5,5,arm,ink,1.35);c.restore();
@@ -857,6 +861,86 @@ function villageHouse(c,k,x,shop,t){
  }
  c.restore();
 }
+/* Small original in-world props; their bases line up with the existing collision targets. */
+function miniGameCabinet(c,x,y,t){
+ const edge='#655057',pink='#eea3b3',cream='#fff1cf',mint='#93cdb2',dark='#486b70';
+ c.save();c.translate(x,y);
+ ellipse(c,0,2,35,5,'#405c4735');
+ shape(c,'#73aa97',edge,b=>{b.moveTo(-28,-64);b.lineTo(-22,-79);b.lineTo(23,-79);b.lineTo(32,-64);b.lineTo(28,-39);b.lineTo(36,-28);b.lineTo(29,-3);b.lineTo(-29,-3);b.lineTo(-36,-28);b.lineTo(-29,-39);},2.3);
+ rounded(c,-28,-77,56,17,7,pink,edge,1.9);
+ rounded(c,-23,-73,46,8,4,cream);
+ starlet(c,0,-70,7);
+ for(const d of [-1,1])ellipse(c,d*16,-68,2.2,2.2,'#fff8c8');
+ rounded(c,-24,-61,48,25,6,cream,edge,1.5);
+ rounded(c,-20,-58,40,19,5,dark,edge,1.1);
+ const bob=Math.sin(t/400)*2;
+ line(c,'#b1e7d8',1.5,b=>{b.moveTo(-15,-45);b.quadraticCurveTo(-4,-54,7,-48)});
+ starlet(c,8,-49+bob,6);
+ sparkle(c,-10,-51,3,'#fff0af');
+ shape(c,'#ffedbd',edge,b=>{b.moveTo(-26,-37);b.lineTo(26,-37);b.lineTo(34,-26);b.lineTo(-34,-26);},1.7);
+ ellipse(c,-16,-29,7,3,'#c08096',edge,1.3);
+ line(c,edge,2.5,b=>{b.moveTo(-16,-29);b.lineTo(-18,-40)});
+ ellipse(c,-18,-41,5,5,'#ea91ac',edge,1.3);
+ for(const [i,col] of ['#86cbbb','#ef9d9b','#f3cd73'].entries())ellipse(c,4+i*9,-30,3.4,2.6,col,edge,.9);
+ rounded(c,-26,-25,52,21,5,mint,edge,1.7);
+ rounded(c,-19,-19,38,11,4,'#d8efcd');
+ starlet(c,0,-13,5);
+ rounded(c,-6,-8,12,2,1,'#627f76');
+ c.restore();
+}
+function questNumber(c,x,y,n,active,t){
+ c.save();c.translate(x,y);
+ ellipse(c,0,24,21,4,'#405c4633');
+ // Letter-shaped waypoints with a top flap, scalloped stamp and visible number.
+ const rim=active?'#b17c40':'#87948a',paper=active?'#fff0bc':'#e5ede2';
+ if(active){rounded(c,-23,-19,46,39,12,'#ffe6a050');sparkle(c,25,-18,5+Math.sin(t/220),'#fff0a1');}
+ rounded(c,-20,-17,40,34,7,paper,rim,2);
+ shape(c,active?'#e6b06f':'#b3c9b5',rim,b=>{b.moveTo(-18,-15);b.lineTo(0,-2);b.lineTo(18,-15);},1.5);
+ line(c,rim,1.3,b=>{b.moveTo(-17,13);b.lineTo(-5,3);b.moveTo(17,13);b.lineTo(5,3)});
+ rounded(c,-11,-7,22,21,6,active?'#f8ca76':'#f8f4e6',rim,1.35);
+ c.font='bold 17px system-ui';c.textAlign='center';c.fillStyle='#584b45';c.fillText(String(n),0,9);
+ if(active){shape(c,'#fff0b4',rim,b=>{b.moveTo(-7,-24);b.lineTo(7,-24);b.lineTo(0,-17);},1.1);}
+ c.restore();
+}
+function questCharge(c,x,y,progress,t){
+ c.save();c.translate(x,y);
+ const edge='#4f8076',glow=progress>0;
+ ellipse(c,0,24,25,4,'#405c4833');
+ rounded(c,-23,12,46,12,6,'#6d9b91',edge,1.6);
+ rounded(c,-18,10,36,8,4,'#bfe3c8',edge,1.3);
+ // A faceted mint energy crystal cupped by petals.
+ if(glow){ellipse(c,0,-2,25,24,'#a8f7c85c');sparkle(c,24,-14,5+Math.sin(t/110)*2,'#fff1a6');}
+ for(const d of [-1,1])shape(c,'#b2d7a0',edge,b=>{b.moveTo(0,12);b.quadraticCurveTo(d*25,12,d*22,-5);b.quadraticCurveTo(d*5,-4,0,12);},1.4);
+ shape(c,'#a0f1d5',edge,b=>{b.moveTo(0,-27);b.lineTo(13,-13);b.lineTo(13,2);b.lineTo(0,12);b.lineTo(-13,2);b.lineTo(-13,-13);},1.65);
+ shape(c,'#d4fff0',null,b=>{b.moveTo(0,-25);b.lineTo(-10,-12);b.lineTo(0,-7);b.lineTo(10,-12);});
+ shape(c,'#62b8af',null,b=>{b.moveTo(0,-7);b.lineTo(11,-12);b.lineTo(11,1);b.lineTo(0,10);});
+ shape(c,'#ffef9d','#ae955d',b=>{b.moveTo(2,-15);b.lineTo(-7,-2);b.lineTo(0,-2);b.lineTo(-2,8);b.lineTo(8,-5);b.lineTo(1,-5);},1);
+ // Progress stays visible, even before a player steps on the platform.
+ rounded(c,-22,-36,44,7,3.5,'#eef8e8',edge,1.2);
+ if(progress>0)rounded(c,-20,-34,40*Math.min(1,progress),3,1.5,'#f5cb62');
+ c.restore();
+}
+function questSeal(c,x,y,t){
+ c.save();c.translate(x,y);
+ ellipse(c,0,24,22,4,'#405c4833');
+ rounded(c,-15,14,30,8,4,'#8f728e','#705c70',1.4);
+ shape(c,'#d4b4e0','#735a80',b=>{b.moveTo(-20,-15);b.quadraticCurveTo(0,-26,20,-15);b.lineTo(18,5);b.quadraticCurveTo(11,18,0,21);b.quadraticCurveTo(-11,18,-18,5);},2);
+ shape(c,'#fef0cb','#a7839d',b=>{b.moveTo(-13,-10);b.quadraticCurveTo(0,-17,13,-10);b.lineTo(11,4);b.lineTo(0,13);b.lineTo(-11,4);},1.5);
+ starlet(c,0,-2,8);
+ line(c,'#a26b89',1.5,b=>{b.moveTo(-7,-12);b.lineTo(-2,-5);b.lineTo(-5,2);b.lineTo(4,9)});
+ sparkle(c,21,-14,3+Math.sin(t/300),'#fef2b6');
+ c.restore();
+}
+function questChest(c,x,y){
+ c.save();c.translate(x,y);
+ ellipse(c,0,24,25,4,'#405c4833');
+ rounded(c,-21,0,42,19,5,'#b48167','#725648',1.8);
+ shape(c,'#d89f73','#725648',b=>{b.moveTo(-22,3);b.lineTo(-22,-5);b.quadraticCurveTo(-18,-17,0,-17);b.quadraticCurveTo(18,-17,22,-5);b.lineTo(22,3);},1.8);
+ for(const k of [-12,12])rounded(c,k-2,-14,4,31,2,'#f4d091','#b7935f',.9);
+ rounded(c,-23,-1,46,6,3,'#f6cd7c','#a58155',1.2);rounded(c,-7,-3,14,11,3,'#fff0bc','#a58155',1.2);
+ ellipse(c,0,2,2,2,'#7a5c50');sparkle(c,24,-19,5,'#fff0a1');
+ c.restore();
+}
 function draw(c,o){
  const {w,camera,z,i,p:hero,t,npcX,gateX,q,s,enemyX}=o;const base=palettes[i%palettes.length];const P=i<6?{...base}:{...base,sky:z.sky,far:z.far,hill:z.back,trees:[z.back,z.far,z.grass],earth:z.soil,grass:z.grass,top:z.grass,shade:z.back};const k=z.chapter, cave=z.questType==='advanced';
  {
@@ -905,15 +989,21 @@ function draw(c,o){
  if(z.village){for(const [x,kind,label] of [[z.stops.omok,'omok','오목'],[z.stops.ranking,'ranking','랭킹'],[z.stops.photo,'photo','사진관']]){c.save();c.translate(x,z.floors.social);if(kind==='ranking'){c.translate(0,4);c.scale(1.12,1.14);}else c.scale(.79,.76);townStation(c,0,0,kind,t);c.restore();tag(c,label,x,z.floors.social+8);}}
  z.items.forEach(([x,y],n)=>{if(q!==1||(s.bags[i]&(1<<n)))return;
  if(z.questType==='climb'){
-  rounded(c,x-17,y-11,34,24,5,'#bd7141','#79452e',2);rounded(c,x-18,y-3,36,4,2,'#ffd371');rounded(c,x-4,y-4,8,9,2,'#fff6ab');
+  questChest(c,x,y);
  }else if(z.questType==='gather'){
-  c.save();c.translate(x,y+Math.sin(t/270+n)*4);c.font='25px sans-serif';c.textAlign='center';c.fillText(['🌱','🍄','💧','🎵','⭐','❄️','🐟','🌠','💾','⭐','🥖','🎫','🍃','🌲','🫧','🧪','⚙️','🖍️'][k],0,8);c.restore();
- }else{
-  const number=z.order.indexOf(n)+1;
-  ellipse(c,x,y,18,18,z.questType==='strike'?'#ffb99d':z.questType==='hold'?'#afffe2':number===1+z.order.filter(j=>s.bags[i]&(1<<j)).length?'#ffdd78':'#fff5da','#735574',2);
-  c.save();c.textAlign='center';c.fillStyle='#513653';c.font='bold 18px sans-serif';
-  c.fillText(z.questType==='order'?String(number):z.questType==='hold'?'Ⅱ':'⚔',x,y+6);c.restore();
-  if(z.questType==='hold'&&o.charge&&Math.abs(hero.x-x)<30)rounded(c,x-17,y-26,34*o.charge/45,5,2,'#ffdf60');
+  // Chapter collectibles keep their recognizable symbols, on a softly illustrated prize pedestal.
+  c.save();c.translate(x,y+Math.sin(t/270+n)*3);ellipse(c,0,23,17,4,'#405c4730');
+  rounded(c,-19,9,38,10,5,'#b6d6bd','#799685',1.3);rounded(c,-15,7,30,5,2,'#e9edc6');
+  c.font='28px sans-serif';c.textAlign='center';c.fillText(['🌱','🍄','💧','🎵','⭐','❄️','🐟','🌠','💾','⭐','🥖','🎫','🍃','🌲','🫧','🧪','⚙️','🖍️'][k],0,7);
+  sparkle(c,18,-13,3,'#fff2b2');c.restore();
+ }else if(z.questType==='order'){
+  const number=z.order.indexOf(n)+1,next=z.order.find(j=>!(s.bags[i]&(1<<j)));
+  questNumber(c,x,y,number,n===next,t);
+ }else if(z.questType==='hold'){
+  const nearby=Math.abs(hero.x-x)<30&&Math.abs(y-(hero.y-25))<26;
+  questCharge(c,x,y,nearby?(o.charge||0)/45:0,t);
+ }else if(z.questType==='strike'){
+  questSeal(c,x,y,t);
  }});
  z.foes.forEach((e,n)=>{if(!o.defeated?.has(n)){const fx=enemyX(e,t);slime(c,fx,389,k,t,n);const hp=o.foeHP?.[n]??1,max=o.foeMax??Math.max(1,Math.ceil(1+i/3));rounded(c,fx-18,348,36,5,3,'#fff5dd','#536e5a');rounded(c,fx-16,349,32*Math.max(0,hp/max),3,2,'#e88894');}});
  for(const drop of o.drops||[]){
@@ -938,7 +1028,7 @@ function draw(c,o){
  portal(c,gateX,389,true,t);
  if(isDungeon)tag(c,'던전 출구',gateX,290);
 
- if(z.village&&typeof festivalArt==='function'){c.save();c.translate(z.stops.forest,389);c.scale(.88,.88);festivalArt(c,0,0,z.eventKind,t);c.restore();namePlate(c,z.eventHost,z.stops.forest,310);}
+ if(z.village){miniGameCabinet(c,z.stops.forest,389,t);namePlate(c,z.eventHost,z.stops.forest,300);}
  resident(c,npcX,389,k,t);
  tag(c,z.npc,npcX,302,q===0||q===2);
  const attackPhase=Math.max(0,(hero.attackUntil-t)/380);
@@ -961,7 +1051,7 @@ function previewAvatar(canvas,animal,equipped,options={}){
  const sky=c.createLinearGradient(0,0,w,h);sky.addColorStop(0,'#d9f0e3');sky.addColorStop(1,'#fff0d7');
  rounded(c,2,2,w-4,h-4,18,sky,'#c0d3b0',2);
  ellipse(c,w/2,h*.84,w*.27,h*.055,'#80ac8a65');
- c.save();c.translate(equipped?.weapon?w*.43:w/2,equipped?.charm?h*.87:h*.82);c.scale(scale,scale);
+ c.save();c.translate(equipped?.weapon&&!equipped?.mount?w*.43:w/2,equipped?.charm?h*.87:h*.82);c.scale(scale,scale);
  momo(c,0,0,{time:options.time||0,face:1,vy:0,hurt:0,walk:false,grounded:true,animal,equipped,expression:options.expression,pose:options.pose});
  c.restore();
 }
@@ -1424,5 +1514,5 @@ function itemArt(c,id,worn=false){
  }
  c.restore();
 }
-function trailHero(c,x,y,s,t){momo(c,x,y,{time:t,face:1,vy:0,hurt:0,walk:false,grounded:true,animal:s.animal,equipped:{...s.equipped,mount:null,weapon:null}})}return {draw,previewAvatar,itemIcon,trailHero,portrait};
+function trailHero(c,x,y,s,t){momo(c,x,y,{time:t,face:1,vy:0,hurt:0,walk:false,grounded:true,animal:s.animal,equipped:{...s.equipped,mount:null,weapon:null}})}return {draw,previewAvatar,itemIcon,trailHero,portrait,miniGameCabinet};
 })();

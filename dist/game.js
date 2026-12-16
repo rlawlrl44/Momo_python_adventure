@@ -116,7 +116,7 @@ function nearby(){
 function hints(){
  const label=state.equipped.mount==='dragon'?'비행':'점프';
  if(ui.jump.textContent!==label)ui.jump.textContent=label;
- const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({capsule:'가챠샵 · ↑',claw:'인형뽑기 · ↑',hotpot:'훠궈어때 · 무료 입장 ↑',house:'현관 · ↑',loot:'장비 줍기 · ↑',forest:active().eventHost+' · '+active().eventName+' · ↑',npc:active().npc+' · ↑',gate:advanced.isDungeon(state.zone)?'던전 출구 · ↑':state.zone===finalZone?'첫 마을로 · ↑':'다음 지역 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
+ const p=nearby();ui.near.hidden=!p||ui.modal.open;if(p)ui.near.textContent=({capsule:'가챠샵 · ↑',claw:'인형뽑기 · ↑',hotpot:'훠궈어때 · 무료 입장 ↑',house:'현관 · ↑',loot:'장비 줍기 · ↑',forest:'모모 오락실 · ↑',npc:active().npc+' · ↑',gate:advanced.isDungeon(state.zone)?'던전 출구 · ↑':state.zone===finalZone?'첫 마을로 · ↑':'다음 지역 · ↑',back:'이전 지역 · ↑',board:'컴퓨터 게시판 · ↑',special:'스페셜 상점 · ↑',omok:'오목 NPC · ↑',ranking:'랭킹 NPC · ↑',photo:'사진관 NPC · ↑'})[p.type];}
 const flightKeys=new Set();
 function resetKeys(){flightKeys.clear();input.left.clear();input.right.clear();jump=false;downHeld=false;clearTimeout(altJumpTimer);if(typeof mobileDirections!=='undefined')mobileDirections.clear();}
 function travel(i){
@@ -132,12 +132,13 @@ function show(kicker,title,body){
  resetKeys();
  ui.modal.classList.remove('photo-modal','map-modal');
  const art=node('div','','quest-art');
- const img=node('img');const banner=kicker==='마을 사진관'?'photo-studio':title==='오목 두기'?'omok-garden':title==='원정대 랭킹'?'ranking':title==='장비창'||kicker==='장비창'?'closet':title==='친구와 함께 놀기'?'friends':title.includes('게시판')?'board':title.includes('문법집')||kicker.includes('코딩')?'study':(title+kicker).includes('퀘스트')?'quest':null;
+ const img=node('img');const banner=kicker.includes('모모 오락실')||kicker==='마을 이벤트'?'mini-arcade':kicker==='마을 사진관'?'photo-studio':title==='오목 두기'?'omok-garden':title==='원정대 랭킹'?'ranking':title==='장비창'||kicker==='장비창'?'closet':title==='친구와 함께 놀기'?'friends':title.includes('게시판')?'board':title.includes('문법집')||kicker.includes('코딩')?'study':(title+kicker).includes('퀘스트')?'quest':null;
  img.src=banner?'./'+banner+'.webp':'./quest-garden.svg';img.alt='';
  if(banner==='photo-studio'||banner==='omok-garden'){
   img.alt=banner==='photo-studio'?'사진관에서 플래시가 터지는 순간 포즈를 취하는 모모와 곰 친구':'정원에서 흑돌과 백돌을 번갈아 놓으며 오목을 두는 모모와 곰 친구';
   art.style.height='auto';art.style.aspectRatio='1500 / 297';img.style.objectFit='contain';
  }
+ if(banner==='mini-arcade'){img.alt='오락기 버튼을 누르며 미니게임을 즐기는 모모와 친구';art.style.height='auto';art.style.aspectRatio='3.5 / 1';img.style.objectFit='cover';img.style.objectPosition='center';}
  if(banner==='ranking'){img.alt='금빛 트로피를 든 모모와 시상대 위 친구들';art.style.height='auto';art.style.aspectRatio='5 / 1';img.style.objectPosition='center 46%';}
  art.append(img);
  ui.panel.replaceChildren(art,node('div',kicker,'kicker'),node('h2',title),node('p',body));if(!ui.modal.open)ui.modal.showModal();hints();
@@ -696,7 +697,7 @@ function showCorrectAnswer(i,code,output,editor,run){
  const result=node('div','','answer-review');
  result.append(node('strong','정답이에요! 다른 방식으로 풀어도 결과가 맞으면 성공이에요.'),
   node('p',zones[i].graphTask?'그래프 정답: '+zones[i].graphTask.label:'내가 출력한 답: '+lastLine+' · 목표 답: '+zones[i].answer),node('p','내가 작성한 전체 코드:'),node('pre',code));
- if(zones[i].solution&&!code.includes(zones[i].solution.trim()))result.append(node('p','문제에서 연습하려던 풀이 예시:'),node('pre',zones[i].solution));
+ if(zones[i].solution)result.append(node('p','모범 풀이 · 함께 비교해 봐요:'),node('pre',zones[i].solution));
  if(i===58)result.append(node('p','K=5는 검증 정확도 80%, 전부 양품으로 찍으면 75%예요. 실제 불량은 5건인데 모델은 3건만 불량으로 판정했어요.'));
  if(i===59)result.append(node('p','K=15는 검증에서 95%, 마지막 시험에서 70%를 맞혔어요. 검증과 테스트 결과는 다를 수 있어요.'));
  const next=action('정답 확인했어요 · Enter로 보상 화면',()=>rewardScreen(i));
@@ -808,7 +809,7 @@ function interact(target){
  if(!p){flash('NPC나 포털 가까이에서 ↑를 눌러요.',1300);return;}
  if(p.type==='hotpot')return openHotpot();
  if(p.type==='house')return frontDoor();
- if(p.type==='forest')return villageEvent(i/6);
+ if(p.type==='forest')return festivalMenu(i/6);
  if(p.type==='loot')return trade('pickup',p.loot.item,p.loot.id);
  if(p.type==='board'){void openBoard();return;}
  if(p.type==='special'){openShop(null,true);return;}
@@ -829,13 +830,14 @@ function interact(target){
   receive.dataset.questAccept='true';
   receive.setAttribute('aria-keyshortcuts','Enter');
   const choices=node('div','','modal-actions quest-choices');
-  choices.append(receive,action('바로 코딩하기',()=>{if(accept(state,i)){state.bags[i]=7;commit();status();notebook(i);}},'secondary'));
+  const direct=action('바로 코딩하기',()=>{if(accept(state,i)){state.bags[i]=7;commit();status();notebook(i);}},'secondary');
+  direct.dataset.startCoding='true';direct.setAttribute('aria-keyshortcuts','Enter');choices.append(receive,direct);
   ui.panel.append(choices);
   receive.focus();
   return;
  }
  if(q===1&&count(state,i)===3){notebook(i);return;}
- if(q===1){show('진행 중',z.npc,z.questType==='climb'?'높은 발판 끝의 보물을 찾아 줘. ↓를 누른 채 Alt를 누르면 발판을 내려가요.':z.mission+' '+count(state,i)+' / 3');ui.panel.append(action('바로 코딩하기',()=>{state.bags[i]=7;commit();status();notebook(i);}));return;}
+ if(q===1){show('진행 중',z.npc,z.questType==='climb'?'높은 발판 끝의 보물을 찾아 줘. ↓를 누른 채 Alt를 누르면 발판을 내려가요.':z.mission+' '+count(state,i)+' / 3');const direct=action('바로 코딩하기 · Enter',()=>{state.bags[i]=7;commit();status();notebook(i);});direct.dataset.startCoding='true';direct.setAttribute('aria-keyshortcuts','Enter');ui.panel.append(direct);direct.focus();return;}
  if(q===2){reopenCorrectAnswer(i);return;}
  show('완료한 퀘스트',z.npc,z.finish);
 }
@@ -920,7 +922,7 @@ function notebook(i,extra,practice=false){
   const code=prelude?prelude+'\n'+submitted:submitted;errBox.hidden=true;
   let out='',timer,graphMatched=false,plotCount=0;
   graphs.textContent='';graphs.hidden=true;
-  if(!worker)worker=new Worker('./worker.js?v=6.6.0');const id=++token;
+  if(!worker)worker=new Worker('./worker.js?v=6.6.1');const id=++token;
   res.textContent='';label.textContent='Python 준비 중…';
   function finish(s){clearTimeout(timer);if(id===token){label.textContent=s;run.disabled=false;}}
   worker.onerror=()=>{if(id!==token)return;worker.terminate();worker=null;finish('Python을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');};
@@ -1011,8 +1013,11 @@ const direction = e=>['ArrowLeft','KeyA'].includes(e.code)?'left':['ArrowRight',
 addEventListener('keydown',e=>{
  if(ui.modal.open){
   if(e.key==='Enter'&&!e.repeat&&!e.isComposing&&e.keyCode!==229&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey){
-   const receive=ui.panel.querySelector('[data-quest-accept], [data-success-next], [data-reward-claim]');
-   if(receive&&(e.target===receive||!(e.target instanceof HTMLButtonElement))){e.preventDefault();receive.click();}
+   const selector='[data-quest-accept], [data-start-coding], [data-success-next], [data-reward-claim]';
+   const target=e.target;
+   // A focused choice takes priority. Otherwise keep the existing default accept/reward behavior.
+   const receive=target?.matches?.(selector)?target:ui.panel.querySelector(selector);
+   if(receive&&!receive.disabled&&(target===receive||!target?.closest?.('button,a,summary,input,textarea,select,[contenteditable="true"],[role="button"]'))){e.preventDefault();receive.click();}
   }
   return;
  }
@@ -1040,7 +1045,7 @@ addEventListener('keydown',e=>{
 });
 addEventListener('keyup',e=>{flightKeys.delete(e.code);const d=direction(e);if(d)input[d].delete(e.code);if(e.code==='ArrowDown')downHeld=false;});addEventListener('blur',resetKeys);
 function enemyX(e,t){return e[0]+Math.sin(t/870+e[0])*e[1];}
-let charge=0;
+let charge=0,chargeTarget=null;
 function advanceTask(i,n){
  if(n==null||!pick(state,i,n))return;
  commit();status();chime(640);flash(count(state,i)===3?'임무 성공! NPC에게 돌아가 코딩해 봐요.':zones[i].item+' '+count(state,i)+' / 3',1600);
@@ -1078,14 +1083,15 @@ function step(dt){
   if((state.bags[i]&(1<<n))||Math.abs(x-px.x)>=30||Math.abs(y-(px.y-25))>=26)return;
   if(z.questType==='order'&&n!==z.order.find(j=>!(state.bags[i]&(1<<j))))return;
   if(z.questType==='hold'){
-   if(!px.on||dir)return;
+   if(!px.on||dir||input.left.size||input.right.size)return;
+   const target=i+':'+n;if(chargeTarget!==target){charge=0;chargeTarget=target;}
    charging=true;charge+=dt;
    if(charge<45)return;
    charge=0;
   }
   advanceTask(i,n);
  });
- if(!charging)charge=0;
+ if(!charging){charge=0;chargeTarget=null;}
  for(let n=drops.length-1;n>=0;n--)if(Math.abs(drops[n].x-px.x)<30&&px.y>GROUND-72){
   pendingPickups.push({zone:state.zone,foe:drops[n].foe,uid:crypto.randomUUID()});const amount=drops[n].value;drops.splice(n,1);state.coins+=amount;commit();status();flash('🪙 '+amount+'코인 획득!',1400);chime(820);
  }
@@ -1111,10 +1117,12 @@ function frame(t){
 status();hints();show('우리 반 원정대','저장된 기록 확인 중','서버에서 마지막 플레이 위치를 불러오고 있어요.');ui.close.hidden=true;void bootstrap();requestAnimationFrame(frame);
 
 function festivalMenu(page){
- show('마을 이벤트','오늘은 어떤 게임을 할까요?','레벨 1부터 모든 게임에 참여할 수 있어요. 게임을 선택하면 규칙과 시작 버튼이 나와요.');
+ show('모모 오락실','오늘은 어떤 게임을 할까요?','레벨 1부터 모든 게임에 참여할 수 있어요. 게임을 선택하면 규칙과 시작 버튼이 나와요.');
  const menu=node('div','','shop-categories');
  for(let i=0;i<8;i++)menu.append(action(festivals[i].title,()=>forestRun(i),'secondary'));
- ui.panel.append(menu,action('지도 보기',()=>{hide();map(page)}));
+ ui.panel.append(menu);
+ if(page>=8&&page!==17)ui.panel.append(action('현재 마을의 머신러닝 실험실',()=>villageEvent(page),'secondary'));
+ ui.panel.append(action('지도 보기',()=>{hide();map(page)}));
 }
 function villageEvent(stage){
  if(stage===17)return festivalMenu(stage);

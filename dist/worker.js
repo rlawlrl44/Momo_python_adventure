@@ -1,4 +1,4 @@
-importScripts('./plot-runtime.js?v=6.6.0');
+importScripts('./plot-runtime.js?v=6.6.1');
 const root = 'https://cdn.jsdelivr.net/pyodide/v0.27.7/full/';
 let runtime;
 let coreReady=false, graphFontReady=false;
